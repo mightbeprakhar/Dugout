@@ -1,1 +1,38 @@
 # Dugout
+
+An IPL auction night you play with friends. Replay the IPL 2027 auction live against nine AI franchises: solo, on one shared screen, or online with everyone on their own phone.
+
+## Play locally
+
+```bash
+npm install
+npm run dev
+```
+
+That starts the web app on http://localhost:3000 and the room server (PartyKit) on port 1999. Solo and shared-screen play work without the room server; online rooms need it.
+
+To play online rooms with phones on the same Wi‑Fi, open `http://<your-computer's-LAN-IP>:3000` on the phones. The app looks for the room server on the same host, port 1999.
+
+## Modes
+
+- **Solo**: you take one franchise, the other nine are AI.
+- **Pass and play**: up to three people on one screen, each with their own bid button and key (1, 2, 3).
+- **Online rooms**: create a room, share the link or the 5-letter code, friends claim franchises from their phones. Unclaimed franchises are AI. The room server runs the hammer clock so everyone sees the same countdown; if the host leaves, someone else becomes host and the auction carries on. Dropped connections rejoin as the same person.
+
+Keys on a laptop: Space bid, P pass, S skip the rest of the set, Esc pause.
+
+## Deploy
+
+1. **Room server**: `npx partykit login`, then `npm run deploy:party`. Note the host it prints (`dugout.<user>.partykit.dev`).
+2. **Web app**: deploy to Vercel (or any Next.js host) with `NEXT_PUBLIC_PARTYKIT_HOST` set to that host.
+
+## Checks
+
+```bash
+npm test          # engine + room flow
+npm run typecheck
+npm run build
+npm run sim -- 0.7 50   # AI-only auctions vs reality
+```
+
+See `CLAUDE.md` for the architecture and the rules of the codebase.

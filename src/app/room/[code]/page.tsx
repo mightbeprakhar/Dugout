@@ -1,0 +1,70 @@
+'use client';
+// An online room: name → lobby (claim franchises) → live auction → results and vote.
+
+import { useRouter } from 'next/navigation';
+import { use, useEffect, useMemo, useState } from 'react';
+import { Backdrop } from '../../../components/Backdrop';
+import { Game } from '../../../components/Game';
+import { Lobby } from '../../../components/Lobby';
+import { useOnlineRoom } from '../../../client/useOnlineRoom';
+import type { Control } from '../../../client/types';
+import { memberId, savedName, saveName } from '../../../lib/identity';
+
+export default function RoomPage({ params }: { params: Promise<{ code: string }> }) {
+  const { code: raw } = use(params);
+  const code = raw.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 8);
+  const [me, setMe] = useState('');
+  const [name, setName] = useState<string | null>(null);
+
+  useEffect(() => { setMe(memberId()); setName(savedName()); }, []);
+
+  if (name === null) return <Shell>Opening room {code}…</Shell>;
+  if (!name) return <NameForm code={code} onDone={n => { saveName(n); setName(n.trim()); }} />;
+  return <Room code={code} me={me} name={name} />;
+}
+
+function Room({ code, me, name }: { code: string; me: string; name: string }) {
+  const router = useRouter();
+  const client = useOnlineRoom(code, me, name);
+  const [slow, setSlow] = useState(false);
+  const myTeam = client.view?.members.find(m => m.id === me)?.team ?? null;
+  const controls: Control[] = useMemo(() => (myTeam ? [{ team: myTeam, memberId: me }] : []), [myTeam, me]);
+
+  useEffect(() => { const id = setTimeout(() => setSlow(true), 5000); return () => clearTimeout(id); }, []);
+
+  if (!client.view) {
+    return (
+      <Shell>
+        <span>Joining room {code}…</span>
+        {slow && <span className="mt-2 block max-w-[40ch] text-sm text-mute">Still trying to reach the room server. Check your connection; if you’re running Dugout yourself, make sure the PartyKit server is up.</span>}
+      </Shell>
+    );
+  }
+  if (client.view.stage === 'lobby') return <Lobby client={client} code={code} onExit={() => router.push('/')} />;
+  return <Game client={client} controls={controls} roomCode={code} onExit={() => router.push('/')} />;
+}
+
+function Shell({ children }: { children: React.ReactNode }) {
+  return (
+    <div className="grid min-h-dvh place-items-center px-6 text-center text-chalk/85">
+      <Backdrop />
+      <div>{children}</div>
+    </div>
+  );
+}
+
+function NameForm({ code, onDone }: { code: string; onDone: (n: string) => void }) {
+  const [v, setV] = useState('');
+  return (
+    <div className="grid min-h-dvh place-items-center px-5">
+      <Backdrop />
+      <form onSubmit={e => { e.preventDefault(); if (v.trim()) onDone(v); }} className="grid w-full max-w-sm gap-4">
+        <p className="text-mute">Room <span className="font-mono tracking-widest text-chalk">{code}</span></p>
+        <h1 className="font-display text-5xl font-black uppercase leading-[0.9] text-spot">What should the room call you?</h1>
+        <input autoFocus value={v} onChange={e => setV(e.target.value)} maxLength={20} placeholder="Your name" aria-label="Your name"
+          className="min-h-14 rounded-xl border border-line bg-hall-2 px-4 text-lg" />
+        <button disabled={!v.trim()} className="font-display min-h-14 rounded-xl bg-brass text-2xl font-extrabold uppercase tracking-wide text-hall disabled:opacity-40">Join the room</button>
+      </form>
+    </div>
+  );
+}

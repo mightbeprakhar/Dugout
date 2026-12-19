@@ -1,0 +1,466 @@
+// A room: the auction engine plus the hammer clock, the AI's timing, seats and votes.
+//
+// The same class runs on the PartyKit server for online rooms and inside the browser for solo and
+// shared-screen play, so there is exactly one implementation of the game flow. It has no I/O: the
+// host environment gives it a scheduler and calls broadcast hooks.
+
+import { aiStep, aiWantsToBid, bid as engineBid, canBid, closeLot, createAuction, nextBidLakh, nextLot, player, simulateLot, simulateUntil } from '../engine/auction';
+import type { AuctionState, SeasonData, TeamId } from '../engine/types';
+import { availableSeasons, getSeason } from '../data/load';
+import { HAMMER_MS, REVEAL_MS } from './protocol';
+import type { ClientMsg, GameEvent, Member, PublicAuction, PublicLot, RoomSettings, RoomView, Speed, Stage } from './protocol';
+
+export interface Scheduler {
+  now(): number;
+  set(fn: () => void, ms: number): unknown;
+  clear(handle: unknown): void;
+}
+
+export const realScheduler: Scheduler = {
+  now: () => Date.now(),
+  set: (fn, ms) => setTimeout(fn, ms),
+  clear: h => clearTimeout(h as ReturnType<typeof setTimeout>),
+};
+
+export interface CoreOptions {
+  id: string;
+  scheduler?: Scheduler;
+  /** Called after every change. auctionChanged says whether the heavy part of the view changed. */
+  onChange?: (core: RoomCore, auctionChanged: boolean) => void;
+  random?: () => number;
+  /** Shared screen / solo: every member may use host controls. */
+  local?: boolean;
+  seed?: number | string;
+}
+
+export interface Snapshot {
+  v: 1;
+  id: string;
+  hostId: string | null;
+  settings: RoomSettings;
+  members: Member[];
+  stage: Stage;
+  state: AuctionState | null;
+  passed: TeamId[];
+  votes: Record<string, TeamId>;
+  remainingMs: number;
+  auctionRev: number;
+  seq: number;
+}
+
+const SPEEDS: Speed[] = ['normal', 'fast', 'turbo'];
+const MAX_MEMBERS = 40;
+
+export class RoomCore {
+  readonly id: string;
+  hostId: string | null = null;
+  settings: RoomSettings = { season: 2027, realism: 0.7, speed: 'normal' };
+  members: Member[] = [];
+  stage: Stage = 'lobby';
+  state: AuctionState | null = null;
+  passed = new Set<TeamId>();
+  votes: Record<string, TeamId> = {};
+  event: RoomView['event'] = null;
+  auctionRev = 0;
+  seq = 0;
+
+  private sched: Scheduler;
+  private onChange?: CoreOptions['onChange'];
+  private random: () => number;
+  private local: boolean;
+  private seed?: number | string;
+  private deadline = 0;
+  private totalMs = HAMMER_MS.normal;
+  private pausedRemaining = 0;
+  private pauseRequested = false;
+  private timers: { ai?: unknown; hammer?: unknown; next?: unknown } = {};
+  private eventSeq = 0;
+
+  constructor(opts: CoreOptions) {
+    this.id = opts.id;
+    this.sched = opts.scheduler ?? realScheduler;
+    this.onChange = opts.onChange;
+    this.random = opts.random ?? Math.random;
+    this.local = !!opts.local;
+    this.seed = opts.seed;
+  }
+
+  get data(): SeasonData { return getSeason(this.settings.season); }
+
+  // ---------- connections ----------
+
+  connect(id: string, name: string): void {
+    const clean = name.trim().replace(/\s+/g, ' ').slice(0, 20) || 'Player';
+    let m = this.members.find(x => x.id === id);
+    if (!m) {
+      if (this.members.length >= MAX_MEMBERS) this.members = this.members.filter(x => x.online || x.team);
+      m = { id, name: clean, online: true, team: null };
+      this.members.push(m);
+    } else {
+      m.name = clean;
+      m.online = true;
+    }
+    if (!this.hostId || !this.members.some(x => x.id === this.hostId && x.online)) this.hostId = id;
+    this.changed(false);
+    this.checkFastResolve();
+  }
+
+  disconnect(id: string): void {
+    const m = this.members.find(x => x.id === id);
+    if (!m) return;
+    m.online = false;
+    if (!m.team && this.stage === 'lobby') this.members = this.members.filter(x => x !== m);
+    if (this.hostId === id) this.hostId = this.members.find(x => x.online)?.id ?? this.hostId;
+    this.changed(false);
+    this.checkFastResolve();
+  }
+
+  // ---------- messages ----------
+
+  /** Apply a client message. Returns an error to show that client, or null. */
+  handle(memberId: string, msg: ClientMsg): string | null {
+    const m = this.members.find(x => x.id === memberId);
+    if (!m) return 'Join the room first';
+    const isHost = this.local || this.hostId === memberId;
+    switch (msg.t) {
+      case 'hello': this.connect(memberId, msg.name); return null;
+      case 'ping': return null;
+      case 'claim': return this.claim(m, msg.team);
+      case 'settings': return isHost ? this.updateSettings(msg.settings) : 'Only the host can change settings';
+      case 'start': return isHost ? this.start() : 'Only the host can start';
+      case 'bid': return m.team === msg.team ? this.humanBid(msg.team, msg.amountLakh) : 'That is not your franchise';
+      case 'pass': return m.team === msg.team ? this.pass(msg.team) : 'That is not your franchise';
+      case 'sim': return isHost ? this.sim(msg.until) : 'Only the host can skip ahead';
+      case 'pause': return isHost ? this.pause() : 'Only the host can pause';
+      case 'resume': return isHost ? this.resume() : 'Only the host can resume';
+      case 'vote': return this.vote(m, msg.team);
+      case 'rematch': return isHost ? this.rematch() : 'Only the host can start a new auction';
+    }
+  }
+
+  private claim(m: Member, team: TeamId | null): string | null {
+    if (this.stage !== 'lobby') return 'Franchises are locked once the auction starts';
+    if (team !== null) {
+      if (!this.data.teams.some(t => t.id === team)) return 'Unknown franchise';
+      const holder = this.members.find(x => x.team === team);
+      if (holder && holder !== m) return `${holder.name} already has ${team}`;
+    }
+    m.team = team;
+    this.changed(false);
+    return null;
+  }
+
+  private updateSettings(s: Partial<RoomSettings>): string | null {
+    if (this.stage !== 'lobby' && (s.season !== undefined || s.realism !== undefined)) return 'Season and realism are set before the auction starts';
+    if (s.season !== undefined && availableSeasons.includes(s.season)) this.settings.season = s.season;
+    if (typeof s.realism === 'number' && Number.isFinite(s.realism)) this.settings.realism = Math.max(0, Math.min(1, s.realism));
+    if (s.speed && SPEEDS.includes(s.speed)) {
+      this.settings.speed = s.speed;
+      if (this.stage === 'bidding') { this.totalMs = this.hammerMs(); this.deadline = Math.min(this.deadline, this.sched.now() + this.totalMs); this.schedule(); }
+    }
+    this.changed(false);
+    return null;
+  }
+
+  /** Local play: set everything up front, before members join. */
+  updateSettingsDirect(s: Partial<RoomSettings>): void { this.updateSettings(s); }
+
+  // ---------- flow ----------
+
+  start(): string | null {
+    if (this.stage !== 'lobby') return 'The auction has already started';
+    const humans = this.members.filter(m => m.team).map(m => m.team!);
+    if (!humans.length) return 'Pick a franchise first';
+    const seed = this.seed ?? `${this.id}:${Math.floor(this.random() * 1e9)}`;
+    this.state = createAuction(this.data, { realism: this.settings.realism, humans }, seed);
+    this.votes = {};
+    this.startLot();
+    return null;
+  }
+
+  private hammerMs(): number {
+    return Math.round(HAMMER_MS[this.settings.speed] * (this.state?.round === 2 ? 0.6 : 1));
+  }
+
+  private startLot(keepEvent = false): void {
+    const s = this.state!;
+    this.clearTimers();
+    this.auctionRev++;
+    if (s.phase === 'finished' || !s.lot) return this.toResults();
+    this.passed.clear();
+    this.totalMs = this.hammerMs();
+    if (!keepEvent) this.emit({ kind: 'lot', playerId: s.lot.playerId });
+    if (this.pauseRequested) {
+      this.pauseRequested = false;
+      this.stage = 'paused';
+      this.pausedRemaining = this.totalMs;
+      this.changed(true);
+      return;
+    }
+    this.stage = 'bidding';
+    this.deadline = this.sched.now() + this.totalMs;
+    this.schedule();
+    this.changed(true);
+    this.checkFastResolve();
+  }
+
+  /** (Re)arm the hammer and, if an AI team wants in, its next bid. */
+  private schedule(): void {
+    const s = this.state;
+    if (!s || this.stage !== 'bidding') return;
+    this.sched.clear(this.timers.ai);
+    this.sched.clear(this.timers.hammer);
+    const remaining = Math.max(0, this.deadline - this.sched.now());
+    this.timers.hammer = this.sched.set(() => this.hammer(), remaining);
+    if (aiWantsToBid(this.data, s)) {
+      const delay = Math.min((0.2 + 0.5 * this.random()) * this.totalMs, Math.max(0, remaining - 180));
+      this.timers.ai = this.sched.set(() => this.aiTurn(), delay);
+    }
+  }
+
+  private aiTurn(): void {
+    const s = this.state;
+    if (!s || this.stage !== 'bidding') return;
+    const team = aiStep(this.data, s);
+    if (team) this.afterBid(team);
+    else this.schedule(); // a team hesitated and dropped out; others may still want in
+  }
+
+  private humanBid(team: TeamId, amountLakh: number): string | null {
+    const s = this.state;
+    if (!s || this.stage !== 'bidding' || !s.lot || s.lot.status !== 'open') return 'Bidding is closed for this lot';
+    const next = nextBidLakh(this.data, s);
+    if (amountLakh !== next) return 'Someone got there first';
+    const r = engineBid(this.data, s, team);
+    if (!r.ok) return refusalText(r.reason);
+    this.passed.delete(team);
+    this.afterBid(team);
+    return null;
+  }
+
+  private afterBid(team: TeamId): void {
+    const s = this.state!;
+    this.deadline = this.sched.now() + this.totalMs;
+    this.emit({ kind: 'bid', team, amountLakh: s.lot!.bidLakh! });
+    this.schedule();
+    this.changed(false);
+    this.checkFastResolve();
+  }
+
+  private pass(team: TeamId): string | null {
+    if (this.stage !== 'bidding' && this.stage !== 'paused') return null;
+    this.passed.add(team);
+    this.changed(false);
+    this.checkFastResolve();
+    return null;
+  }
+
+  /** Human teams that could still bid on this lot: online, not passed, not already leading. */
+  activeHumans(): TeamId[] {
+    const s = this.state;
+    if (!s?.lot || s.lot.status !== 'open') return [];
+    return this.members
+      .filter(m => m.team && m.online && !this.passed.has(m.team) && s.lot!.leader !== m.team && s.teams[m.team]?.human)
+      .map(m => m.team!)
+      .filter(t => canBid(this.data, s, t).ok);
+  }
+
+  /** If no human is in the running and no human leads, settle the lot among the AI teams at once. */
+  private checkFastResolve(): void {
+    const s = this.state;
+    if (!s || this.stage !== 'bidding' || !s.lot || s.lot.status !== 'open') return;
+    if (this.activeHumans().length) return;
+    if (s.lot.leader && s.teams[s.lot.leader]?.human) return;
+    const anyHumanCould = this.members.some(m => m.team && canBid(this.data, s, m.team).ok);
+    simulateLot(this.data, s);
+    this.reveal(anyHumanCould ? 0.6 : 0.35);
+  }
+
+  private hammer(): void {
+    const s = this.state;
+    if (!s || this.stage !== 'bidding') return;
+    closeLot(this.data, s);
+    this.reveal(1);
+  }
+
+  private reveal(scale: number): void {
+    const s = this.state!;
+    const lot = s.lot!;
+    this.clearTimers();
+    this.stage = 'hammer';
+    this.auctionRev++;
+    this.emit(lot.status === 'sold'
+      ? { kind: 'sold', playerId: lot.playerId, team: lot.leader!, priceLakh: lot.bidLakh! }
+      : { kind: 'unsold', playerId: lot.playerId });
+    this.timers.next = this.sched.set(() => this.advance(), Math.round(REVEAL_MS[this.settings.speed] * scale));
+    this.changed(true);
+  }
+
+  private advance(): void {
+    const s = this.state;
+    if (!s || this.stage !== 'hammer') return;
+    nextLot(this.data, s);
+    this.startLot();
+  }
+
+  private sim(until: 'set' | 'end'): string | null {
+    const s = this.state;
+    if (!s || !['bidding', 'hammer', 'paused'].includes(this.stage)) return 'Nothing to skip';
+    this.clearTimers();
+    const before = s.log.length;
+    if (until === 'end') simulateUntil(this.data, s, () => false);
+    else {
+      const startRound = s.round;
+      const set = s.lot ? player(this.data, s.lot.playerId).set : '';
+      simulateUntil(this.data, s, p => s.round !== startRound || p.set !== set);
+    }
+    this.emit({ kind: 'sim', lots: s.log.length - before });
+    this.pauseRequested = false;
+    this.startLot(true);
+    return null;
+  }
+
+  private pause(): string | null {
+    if (this.stage === 'bidding') {
+      this.clearTimers();
+      this.pausedRemaining = Math.max(800, this.deadline - this.sched.now());
+      this.stage = 'paused';
+      this.changed(false);
+    } else if (this.stage === 'hammer') {
+      this.pauseRequested = true;
+    }
+    return null;
+  }
+
+  private resume(): string | null {
+    this.pauseRequested = false;
+    if (this.stage !== 'paused') return null;
+    this.stage = 'bidding';
+    this.deadline = this.sched.now() + Math.max(this.pausedRemaining, 1200);
+    this.schedule();
+    this.changed(false);
+    this.checkFastResolve();
+    return null;
+  }
+
+  private toResults(): void {
+    this.clearTimers();
+    this.stage = 'results';
+    this.emit({ kind: 'finished' });
+    this.changed(true);
+  }
+
+  private vote(m: Member, team: TeamId): string | null {
+    if (this.stage !== 'results') return 'Voting opens when the auction ends';
+    if (m.team === team) return 'You can’t vote for your own squad';
+    if (!this.state?.teams[team]) return 'Unknown franchise';
+    this.votes[m.id] = team;
+    this.changed(false);
+    return null;
+  }
+
+  private rematch(): string | null {
+    this.clearTimers();
+    this.stage = 'lobby';
+    this.state = null;
+    this.votes = {};
+    this.event = null;
+    this.passed.clear();
+    this.changed(true);
+    return null;
+  }
+
+  // ---------- helpers ----------
+
+  private emit(e: GameEvent): void { this.event = { ...e, seq: ++this.eventSeq }; }
+
+  private clearTimers(): void {
+    this.sched.clear(this.timers.ai);
+    this.sched.clear(this.timers.hammer);
+    this.sched.clear(this.timers.next);
+    this.timers = {};
+  }
+
+  private changed(auctionChanged: boolean): void {
+    this.seq++;
+    if (auctionChanged) this.auctionRev++;
+    this.onChange?.(this, auctionChanged);
+  }
+
+  /** Stop all timers, e.g. when the room is torn down. */
+  dispose(): void { this.clearTimers(); }
+
+  // ---------- views & persistence ----------
+
+  view(includeAuction: boolean): RoomView {
+    const s = this.state;
+    const lot: PublicLot | null = s?.lot ? { playerId: s.lot.playerId, bidLakh: s.lot.bidLakh, leader: s.lot.leader, bids: s.lot.bids.slice(-12), status: s.lot.status } : null;
+    const v: RoomView = {
+      id: this.id,
+      hostId: this.local ? (this.members[0]?.id ?? null) : this.hostId,
+      settings: { ...this.settings },
+      members: this.members.map(m => ({ ...m })),
+      stage: this.stage,
+      auctionRev: this.auctionRev,
+      lot,
+      clock: this.stage === 'bidding' ? { remainingMs: Math.max(0, this.deadline - this.sched.now()), totalMs: this.totalMs }
+        : this.stage === 'paused' ? { remainingMs: this.pausedRemaining, totalMs: this.totalMs } : null,
+      passed: [...this.passed],
+      event: this.event,
+      votes: { ...this.votes },
+      seq: this.seq,
+    };
+    if (includeAuction) v.auction = s ? publicAuction(s) : null;
+    return v;
+  }
+
+  snapshot(): Snapshot {
+    return {
+      v: 1, id: this.id, hostId: this.hostId, settings: { ...this.settings }, members: this.members.map(m => ({ ...m })),
+      stage: this.stage, state: this.state ? structuredClone(this.state) : null, passed: [...this.passed], votes: { ...this.votes },
+      remainingMs: this.stage === 'bidding' ? Math.max(0, this.deadline - this.sched.now()) : this.stage === 'paused' ? this.pausedRemaining : this.totalMs,
+      auctionRev: this.auctionRev, seq: this.seq,
+    };
+  }
+
+  /** Load a snapshot. A running auction comes back paused so nobody loses a lot to the clock. */
+  restore(snap: Snapshot, opts: { keepOnline?: boolean } = {}): void {
+    this.clearTimers();
+    this.hostId = snap.hostId;
+    this.settings = { ...snap.settings };
+    this.members = snap.members.map(m => ({ ...m, online: opts.keepOnline ? m.online : false }));
+    this.state = snap.state;
+    this.passed = new Set(snap.passed);
+    this.votes = { ...snap.votes };
+    this.auctionRev = snap.auctionRev + 1;
+    this.seq = snap.seq;
+    this.stage = snap.stage;
+    if (this.state && (this.stage === 'bidding' || this.stage === 'hammer' || this.stage === 'paused')) {
+      if (this.state.lot && this.state.lot.status !== 'open') nextLot(this.data, this.state);
+      if (this.state.phase === 'finished' || !this.state.lot) { this.stage = 'results'; }
+      else {
+        this.totalMs = this.hammerMs();
+        this.stage = 'paused';
+        this.pausedRemaining = snap.stage === 'hammer' ? this.totalMs : Math.max(1500, snap.remainingMs);
+      }
+    }
+    this.changed(true);
+  }
+}
+
+export function publicAuction(s: AuctionState): PublicAuction {
+  const teams: PublicAuction['teams'] = {};
+  for (const t of Object.values(s.teams)) teams[t.id] = { id: t.id, human: t.human, purseLakh: t.purseLakh, startPurseLakh: t.startPurseLakh };
+  return { season: s.season, realism: s.settings.realism, round: s.round, order: s.order, cursor: s.cursor, teams, log: s.log, phase: s.phase };
+}
+
+export function refusalText(reason: string): string {
+  switch (reason) {
+    case 'already-leading': return 'You already hold the top bid';
+    case 'squad-full': return 'Your squad is full';
+    case 'overseas-full': return 'No overseas slots left';
+    case 'purse': return 'Not enough purse left to fill a full squad';
+    case 'no-open-lot': case 'not-running': return 'Bidding is closed for this lot';
+    default: return 'Bid not allowed';
+  }
+}
