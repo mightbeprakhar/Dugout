@@ -5,18 +5,18 @@
     "kind": "groups",
     "groups": [
       [
-        "MI",
-        "KKR",
-        "RR",
-        "DC",
-        "LSG"
+        "CSK",
+        "GT",
+        "PBKS",
+        "RCB",
+        "SRH"
       ],
       [
-        "CSK",
-        "SRH",
-        "RCB",
-        "PBKS",
-        "GT"
+        "MI",
+        "LSG",
+        "DC",
+        "RR",
+        "KKR"
       ]
     ],
     "description": "10 teams in two groups of five (the real 2022 groups): 14 league matches each, 70 in all. Top four reach Qualifier 1, Eliminator, Qualifier 2 and the Final."
@@ -35,5 +35,9 @@
   },
   "notes": [
     "The 2022 league stage was played only in Mumbai and Pune; the simulator spreads league games over those four grounds with no home advantage."
-  ]
+  ],
+  "scoring": {
+    "firstInnings": 171.1,
+    "shift": 0.003
+  }
 }

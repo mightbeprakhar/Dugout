@@ -31,14 +31,12 @@
     "acceleratedRound": true
   },
   "sources": {
-    "results": "IPL 2024 auction sold list (github.com/kumawatmanish05/IplAuction_2024Analysis)",
+    "ledger": "IPL auction ledger 2008-2026 (github.com/Akshitha133/ipl-moneyball, data/ipl_auction_cleaned_v2.csv): sold, unsold, retained, drafted and traded players with prices, compiled from iplt20.com auction pages (2021 on) and Wikipedia personnel lists backed by ESPNcricinfo and Cricbuzz (2008-2020)",
     "squads": "Cricsheet IPL ball-by-ball data, 2008-2026 (cricsheet.org, via the github.com/ritesh-ojha/IPL-DATASET mirror): squads who played each season, and every player's record before the auction",
-    "retained": "Derived: players from the 2023 squads who played for the same franchise in 2024, plus pre-auction trades seen in 2024 squads",
     "purses": "Remaining purses after the Nov 2023 retentions and trades, as announced",
     "notes": [
-      "Only the 72 players who were sold are in the pool: the 333-player list, the unsold players and the real lot order are not in our sources, so sets and order are arranged by us in the IPL style.",
-      "Base prices are estimated from the sale price and the slabs; capped status is a guess from the base price.",
-      "Retained squads are derived from who played in 2024, so retained players who never played are missing and late replacements may be included."
+      "The pool is every player on the auction list (sold or unsold, from iplt20.com); the real lot order is not in our sources, so sets and order are arranged by us in the IPL style.",
+      "Capped status is a guess from the base price."
     ]
   }
 }

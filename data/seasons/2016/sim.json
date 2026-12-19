@@ -1,0 +1,31 @@
+{
+  "season": 2016,
+  "impactPlayer": false,
+  "format": {
+    "kind": "roundRobin",
+    "description": "8 teams, each plays the others home and away: 14 league matches each, 56 in all. Top four reach Qualifier 1, Eliminator, Qualifier 2 and the Final."
+  },
+  "home": {
+    "DD": "kotla",
+    "GL": "rajkot",
+    "KKR": "eden",
+    "KXIP": "pca",
+    "MI": "wankhede",
+    "RPS": "mca",
+    "RCB": "chinnaswamy",
+    "SRH": "uppal"
+  },
+  "playoffs": {
+    "q1": "chinnaswamy",
+    "eliminator": "kotla",
+    "q2": "kotla",
+    "final": "chinnaswamy"
+  },
+  "notes": [
+    "Some 2016 games moved out of Maharashtra because of the drought; the simulator keeps teams at home."
+  ],
+  "scoring": {
+    "firstInnings": 164.3,
+    "shift": -0.059
+  }
+}

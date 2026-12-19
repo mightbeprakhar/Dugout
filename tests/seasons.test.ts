@@ -8,7 +8,7 @@ import { makeFixtures, simulateSeasons } from '../src/sim/season';
 
 describe('season data', () => {
   it('has the past auctions and 2027', () => {
-    expect(availableSeasons).toEqual(expect.arrayContaining([2014, 2018, 2022, 2023, 2024, 2025, 2027]));
+    expect(availableSeasons.slice().sort()).toEqual([2008, 2009, 2010, 2011, 2012, 2013, 2014, 2015, 2016, 2017, 2018, 2019, 2020, 2021, 2022, 2023, 2024, 2025, 2026, 2027]);
   });
 
   for (const year of availableSeasons) {
@@ -55,6 +55,40 @@ describe('season data', () => {
     expect(getSeasonMeta(2018).teams).toHaveLength(8);
     expect(getSeasonMeta(2025).teams.find(t => t.id === 'RCB')!.name).toBe('Royal Challengers Bengaluru');
     expect(getSeasonMeta(2022).teams.find(t => t.id === 'RCB')!.name).toBe('Royal Challengers Bangalore');
+    expect(getSeasonMeta(2019).teams.map(t => t.id)).toEqual(expect.arrayContaining(['DC', 'KXIP']));
+    expect(getSeasonMeta(2021).teams.map(t => t.id)).toEqual(expect.arrayContaining(['DC', 'PBKS']));
+  });
+
+  it('brings back the franchises that are gone', () => {
+    const ids = (y: number) => getSeasonMeta(y).teams.map(t => t.id);
+    expect(ids(2008)).toContain('DCH');
+    expect(ids(2011)).toEqual(expect.arrayContaining(['KTK', 'PWI', 'DCH']));
+    expect(ids(2011)).toHaveLength(10);
+    expect(ids(2012)).toHaveLength(9);
+    expect(ids(2013)).toEqual(expect.arrayContaining(['SRH', 'PWI']));
+    expect(ids(2013)).not.toContain('DCH');
+    expect(ids(2016)).toEqual(expect.arrayContaining(['GL', 'RPS']));
+    expect(ids(2016)).not.toContain('CSK');
+    expect(getSeasonMeta(2016).teams.find(t => t.id === 'RPS')!.name).toBe('Rising Pune Supergiants');
+    expect(getSeasonMeta(2017).teams.find(t => t.id === 'RPS')!.name).toBe('Rising Pune Supergiant');
+  });
+
+  it('converts the dollar auctions to rupees at the rate of the day', () => {
+    const d = getSeason(2008);
+    const dhoni = d.pool.find(p => p.name === 'MS Dhoni')!;
+    expect(d.results.find(r => r.playerId === dhoni.id)).toMatchObject({ team: 'CSK', priceLakh: 600 }); // $1.5M at ₹40
+    expect(d.teams.find(t => t.id === 'MI')!.retained.map(r => r.name)).toContain('Sachin Tendulkar'); // icon player
+    const j = getSeason(2012);
+    expect(j.results.find(r => r.playerId === j.pool.find(p => p.name === 'Ravindra Jadeja')!.id)).toMatchObject({ team: 'CSK', priceLakh: 980 }); // $2M at ₹49
+  });
+
+  it('knows who was overseas in the early seasons', () => {
+    const d = getSeason(2011);
+    const os = (n: string) => [...d.pool, ...d.teams.flatMap(t => t.retained)].find(p => p.name === n)!.overseas;
+    expect(os('Muttiah Muralitharan')).toBe(true);
+    expect(os('Tim Paine')).toBe(true);
+    expect(os('Robin Uthappa')).toBe(false);
+    expect(os('Ravindra Jadeja')).toBe(false);
   });
 
   it('uses real IPL records for player skills, relative to their era', () => {
@@ -88,6 +122,50 @@ describe('season formats', () => {
     expect(f).toHaveLength(70);
     expect(new Set(f.map(x => x.venue.id))).toEqual(new Set(['wankhede', 'brabourne', 'dypatil', 'mca']));
     expect(f.every(x => x.venue.home === '')).toBe(true);
+  });
+
+  it('9-team seasons play 72 league games, 16 each', () => {
+    const teams = getSeason(2012).teams.map(t => t.id);
+    const f = makeFixtures(getSeasonModel(2012), teams);
+    expect(f).toHaveLength(72);
+    for (const t of teams) expect(f.filter(x => x.home === t || x.away === t)).toHaveLength(16);
+  });
+
+  it('2009 and 2020 are played abroad with no home grounds', () => {
+    for (const [y, grounds] of [[2009, ['kingsmead', 'newlands', 'wanderers']], [2020, ['dubai', 'abudhabi', 'sharjah']]] as const) {
+      const f = makeFixtures(getSeasonModel(y), getSeason(y).teams.map(t => t.id));
+      expect(f).toHaveLength(56);
+      expect(f.every(x => x.venue.home === '')).toBe(true);
+      for (const g of grounds) expect(f.some(x => x.venue.id === g)).toBe(true);
+    }
+  });
+
+  it('reads the real groups from the fixtures', () => {
+    const f = getSeasonModel(2022).format;
+    expect(f.kind).toBe('groups');
+    if (f.kind === 'groups') expect(f.groups.some(g => ['MI', 'KKR', 'RR', 'DC', 'LSG'].every(t => g.includes(t)))).toBe(true);
+  });
+
+  it('2008-2010 end in semi-finals and a final', () => {
+    const d = getSeason(2008);
+    const s = createAuction(d, { realism: 1, humans: [] }, 'semis');
+    simulateUntil(d, s, () => false);
+    const out = simulateSeasons({ season: 2008, teams: Object.values(s.teams).map(t => ({ id: t.id, squad: t.squad })) }, getSeasonModel(2008), 'semis', 40);
+    expect(out.sample!.playoffs.map(p => p.stage)).toEqual(['Semi-final 1', 'Semi-final 2', 'Final']);
+    expect(out.teams.reduce((a, t) => a + t.final, 0)).toBeCloseTo(2, 5);
+  });
+
+  it('scores like each era did', () => {
+    const run = (y: number) => {
+      const d = getSeason(y);
+      const s = createAuction(d, { realism: 1, humans: [] }, `era${y}`);
+      simulateUntil(d, s, () => false);
+      return simulateSeasons({ season: y, teams: Object.values(s.teams).map(t => ({ id: t.id, squad: t.squad })) }, getSeasonModel(y), `era${y}`, 80).avgFirstInnings;
+    };
+    const s09 = run(2009), s26 = run(2026);
+    expect(Math.abs(s09 - 150.3)).toBeLessThan(6);
+    expect(Math.abs(s26 - 195.8)).toBeLessThan(6);
+    expect(s26 - s09).toBeGreaterThan(30);
   });
 
   it('simulates an 8-team season with odds that add up', () => {

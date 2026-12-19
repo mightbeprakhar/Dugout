@@ -1,6 +1,6 @@
 # Dugout
 
-An IPL auction night you play with friends. Replay an IPL auction live against AI franchises (2027, 2025, 2024, 2023, 2022, 2018 or 2014, each with its own teams, purses and Right to Match rules): solo, on one shared screen, or online with everyone on their own phone.
+An IPL auction night you play with friends. Replay any IPL auction from 2008 to 2027 live against AI franchises, each with that year's teams (Deccan Chargers, Kochi Tuskers, Rising Pune and the rest), purses and Right to Match rules: solo, on one shared screen, or online with everyone on their own phone.
 
 ## Play locally
 
@@ -23,7 +23,7 @@ Keys on a laptop: Space bid, P pass, S skip the rest of the set, Esc pause. When
 
 ## After the auction
 
-The season simulator plays every squad's season 1,000 times, ball by ball, in the background (a Web Worker), with injuries, overseas players arriving late or leaving early, rain with DLS, super overs and the playoffs. You get each franchise's title, final and top-four odds, expected points, where it's likely to finish, its key players, the orange and purple cap races, and one full season played out. Players are rated from their real IPL record before that auction (Cricsheet ball-by-ball data), so a 2014 replay knows nothing about 2015. Everyone in an online room sees the same odds.
+The season simulator plays every squad's season 1,000 times, ball by ball, in the background (a Web Worker), with injuries, overseas players arriving late or leaving early, rain with DLS, super overs and the playoffs. You get each franchise's title, final and top-four odds, expected points, where it's likely to finish, its key players, the orange and purple cap races, and one full season played out. Players are rated from their real IPL record before that auction (Cricsheet ball-by-ball data), so a 2014 replay knows nothing about 2015, and every season scores like it really did (about 150 a first innings in 2009, 196 in 2026). Everyone in an online room sees the same odds.
 
 ## Deploy
 

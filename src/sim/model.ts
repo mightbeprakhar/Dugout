@@ -33,7 +33,12 @@ export interface Venue {
   pace: number; // pace bowlers' effectiveness multiplier
   spin: number; // spinners' effectiveness multiplier
   rain: number; // chance per match that weather interferes
+  /** Era scoring: added to batter-minus-bowler on every ball, so each season scores like it really did. */
+  shift?: number;
 }
+
+/** Playoffs: Qualifier 1, Eliminator, Qualifier 2 and Final (2011 on), or two semi-finals and a final (2008-2010). */
+export type Playoffs = { q1: string; eliminator: string; q2: string; final: string } | { semi1: string; semi2: string; final: string };
 
 export type SeasonFormat =
   | { kind: 'groups'; groups: [TeamId[], TeamId[]]; description: string }
@@ -57,7 +62,9 @@ export interface SimFile {
   home?: Record<TeamId, string>;
   /** Seasons played at neutral grounds (2022): league games rotate over these, with no home advantage. */
   neutral?: string[];
-  playoffs: { q1: string; eliminator: string; q2: string; final: string };
+  playoffs: Playoffs;
+  /** Real average first-innings score that season (Cricsheet) and the shift that makes the simulator match it. */
+  scoring?: { firstInnings: number; shift: number; note?: string };
   notes: string[];
 }
 

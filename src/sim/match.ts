@@ -167,7 +167,7 @@ export function innings(
         agg = ph === 2 ? (wk <= 6 ? 0.35 : 0.1) : 0.05;
       }
       if (wk >= 7 && ph < 2) agg -= 0.3;
-      const r = ball(rng, s.bat * homeBat - eb + form, ph, agg, faced[striker]! < 6, v.runs);
+      const r = ball(rng, s.bat * homeBat - eb + form + (v.shift ?? 0), ph, agg, faced[striker]! < 6, v.runs);
       faced[striker]!++;
       if (stats) { stats.balls[s.idx]! += 1; stats.bowled[b.idx]! += 1; }
       if (r < 0) {
@@ -220,7 +220,7 @@ function superOver(rng: Rng, bat: Side, bowl: Side, v: Venue, target: number | n
   while (legal < 6 && wk < 2) {
     if (next(rng) < 0.03) { runs++; continue; }
     legal++;
-    const r = ball(rng, batters[striker]!.bat - eb, 2, 0.8, false, v.runs);
+    const r = ball(rng, batters[striker]!.bat - eb + (v.shift ?? 0), 2, 0.8, false, v.runs);
     if (r < 0) { wk++; striker = 2; }
     else { runs += r; if (r & 1) { const t = striker; striker = non; non = t; } }
     if (target !== null && runs >= target) break;

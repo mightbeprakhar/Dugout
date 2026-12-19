@@ -46,7 +46,7 @@ export function slug(name: string): string {
 export const FRANCHISE_OF_CRICSHEET: Record<string, string> = {
   'Chennai Super Kings': 'CSK', 'Mumbai Indians': 'MI', 'Royal Challengers Bangalore': 'RCB', 'Royal Challengers Bengaluru': 'RCB',
   'Kolkata Knight Riders': 'KKR', 'Sunrisers Hyderabad': 'SRH', 'Rajasthan Royals': 'RR', 'Delhi Daredevils': 'DC', 'Delhi Capitals': 'DC',
-  'Kings XI Punjab': 'PBKS', 'Punjab Kings': 'PBKS', 'Gujarat Titans': 'GT', 'Lucknow Super Giants': 'LSG', 'Deccan Chargers': 'DEC',
+  'Kings XI Punjab': 'PBKS', 'Punjab Kings': 'PBKS', 'Gujarat Titans': 'GT', 'Lucknow Super Giants': 'LSG', 'Deccan Chargers': 'DCH',
   'Kochi Tuskers Kerala': 'KTK', 'Pune Warriors': 'PWI', 'Rising Pune Supergiants': 'RPS', 'Rising Pune Supergiant': 'RPS', 'Gujarat Lions': 'GL',
 };
 
@@ -68,6 +68,10 @@ export interface Cricsheet {
   byName: Map<string, Set<string>>; // normalised cricsheet name -> ids
   league: Map<number, { bat: BatLine; bowl: BowlLine }>;
   venues: Map<string, Map<number, VenueSeason>>;
+  /** Every match: season, the two franchises, and the playoff stage (none for league games). */
+  fixtures: { year: number; teams: [string, string]; stage?: string }[];
+  /** Completed first innings per season (20 overs or all out, no rain rule): total runs and count. */
+  firstInnings: Map<number, { runs: number; wkts: number; n: number }>;
 }
 
 const emptyBat = (): BatLine => ({ r: 0, b: 0, o: 0, inn: 0, f4: 0, s6: 0 });
@@ -87,7 +91,7 @@ interface Delivery {
   wickets?: { kind: string; player_out: string }[];
 }
 interface Match {
-  info: { season: string | number; venue: string; city?: string; teams: string[]; players: Record<string, string[]>; registry: { people: Record<string, string> } };
+  info: { season: string | number; venue: string; city?: string; teams: string[]; players: Record<string, string[]>; registry: { people: Record<string, string> }; event?: { stage?: string }; outcome?: { method?: string } };
   innings: { team: string; super_over?: boolean; overs: { over: number; deliveries: Delivery[] }[] }[];
 }
 
@@ -96,6 +100,8 @@ export function readCricsheet(dir: string): Cricsheet {
   const byName = new Map<string, Set<string>>();
   const league = new Map<number, { bat: BatLine; bowl: BowlLine }>();
   const venues = new Map<string, Map<number, VenueSeason>>();
+  const fixtures: Cricsheet['fixtures'] = [];
+  const firstInnings: Cricsheet['firstInnings'] = new Map();
   const files = readdirSync(dir).filter(f => f.endsWith('.json'));
   for (const f of files) {
     const m = JSON.parse(readFileSync(join(dir, f), 'utf8')) as Match;
@@ -118,6 +124,18 @@ export function readCricsheet(dir: string): Cricsheet {
     for (const [team, list] of Object.entries(m.info.players)) {
       const fr = FRANCHISE_OF_CRICSHEET[team] ?? team;
       for (const name of list) { const s = ps(name); s.m++; s.teams.add(fr); }
+    }
+    const fr2 = m.info.teams.map(t => FRANCHISE_OF_CRICSHEET[t] ?? t) as [string, string];
+    fixtures.push({ year, teams: fr2, ...(m.info.event?.stage ? { stage: m.info.event.stage } : {}) });
+    const first = m.innings[0];
+    if (first && !first.super_over && !m.info.outcome?.method) {
+      let r = 0, w = 0;
+      for (const o of first.overs) for (const d of o.deliveries) { r += d.runs.total; w += d.wickets?.length ?? 0; }
+      if (first.overs.length >= 20 || w >= 10) {
+        const fi = firstInnings.get(year) ?? { runs: 0, wkts: 0, n: 0 };
+        fi.runs += r; fi.wkts += w; fi.n++;
+        firstInnings.set(year, fi);
+      }
     }
     let lg = league.get(year);
     if (!lg) { lg = { bat: emptyBat(), bowl: emptyBowl() }; league.set(year, lg); }
@@ -157,7 +175,7 @@ export function readCricsheet(dir: string): Cricsheet {
     }
   }
   people.delete(`name:`);
-  return { people, byName, league, venues };
+  return { people, byName, league, venues, fixtures, firstInnings };
 }
 
 function fieldersOf(w: { kind: string; player_out: string; fielders?: { name: string }[] }): string[] {

@@ -1,0 +1,30 @@
+{
+  "season": 2010,
+  "impactPlayer": false,
+  "format": {
+    "kind": "roundRobin",
+    "description": "8 teams, each plays the others home and away: 14 league matches each, 56 in all. Top four reach the semi-finals (1st v 4th, 2nd v 3rd), then the Final."
+  },
+  "home": {
+    "CSK": "chepauk",
+    "DCH": "uppal",
+    "DD": "kotla",
+    "KXIP": "pca",
+    "KKR": "eden",
+    "MI": "brabourne",
+    "RR": "sms",
+    "RCB": "chinnaswamy"
+  },
+  "playoffs": {
+    "semi1": "dypatil",
+    "semi2": "dypatil",
+    "final": "dypatil"
+  },
+  "notes": [
+    "Deccan played some home games away from Hyderabad in 2010; the simulator keeps them at Uppal."
+  ],
+  "scoring": {
+    "firstInnings": 164.8,
+    "shift": -0.039
+  }
+}

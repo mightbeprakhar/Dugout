@@ -13,7 +13,8 @@
     "typecheck": "tsc --noEmit",
     "sim": "tsx scripts/sim-auction.ts",
     "season": "tsx scripts/sim-season.ts",
-    "data:seasons": "tsx scripts/data/build-seasons.ts"
+    "data:seasons": "tsx scripts/data/build-seasons.ts",
+    "data:calibrate": "tsx scripts/data/calibrate.ts"
   },
   "dependencies": {
     "@fontsource-variable/big-shoulders-display": "^5.3.1",

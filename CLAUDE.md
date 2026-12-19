@@ -8,7 +8,7 @@ The game is called **Dugout**.
 
 ## Current state
 
-Phases 1–3 are playable, and phase 4 has started: seven auctions (2014, 2018, 2022, 2023, 2024, 2025, 2027) can be replayed solo, on a shared screen (up to 3) and in online rooms, with each era's teams (Delhi Daredevils, Kings XI Punjab), purses, overseas caps and Right to Match. Then the season simulator plays every squad's season 1,000 times on real IPL numbers as of that auction (Cricsheet ball-by-ball) and the results screen shows title odds, finishing positions, key players, cap races and a sample season, next to the room vote and the reality check.
+Phases 1–3 are playable, and phase 4 is mostly done: every IPL auction from 2008 to 2027 can be replayed solo, on a shared screen (up to 3) and in online rooms, with each era's teams (Deccan Chargers, Kochi Tuskers, Pune Warriors, Gujarat Lions, Rising Pune, Delhi Daredevils, Kings XI Punjab), purses (dollar auctions converted to rupees), overseas caps and Right to Match. Then the season simulator plays every squad's season 1,000 times on real IPL numbers as of that auction (Cricsheet ball-by-ball), in that season's format (8, 9 or 10 teams; semi-finals up to 2010; South Africa 2009, UAE 2020) and scoring like that season really did and the results screen shows title odds, finishing positions, key players, cap races and a sample season, next to the room vote and the reality check.
 
 - `src/engine/` — the auction engine in pure TypeScript, tested. **Build the UI on top of it; don't re-implement auction rules in components.**
 - `src/room/core.ts` — `RoomCore`: engine + hammer clock + AI timing + seats + votes, with an injected scheduler. **The one implementation of game flow.** It runs on the PartyKit server (`party/server.ts`) for online rooms and in the browser (`src/client/useLocalRoom.ts`) for solo/shared play. `src/room/protocol.ts` has the messages and the public view.
@@ -16,12 +16,12 @@ Phases 1–3 are playable, and phase 4 has started: seven auctions (2014, 2018, 
 - `src/sim/` — the season simulator (phase 3), pure TypeScript:
   - `model.ts` — `SimPlayer` profiles, venues, season formats (`groups` of 5, or an 8-team `roundRobin`). `profileFor()` turns a squad entry into batting/bowling skills, from the season's `stats.json` when the player has IPL history, else from the rating.
   - `match.ts` — ball-by-ball T20 engine, simplified DLS, super overs. Allocation-free hot path.
-  - `season.ts` — fixtures (two groups, round robin, or neutral venues as in 2022), side selection (keeper, ≥5 bowlers, ≤4 overseas, Impact Player), injuries, overseas availability, weather, table with NRR, playoffs, tallies. `SeasonSim` runs in chunks so the UI can stream.
+  - `season.ts` — fixtures (two groups, round robin of 8 or 9, or neutral venues as in 2009, 2020–22), playoffs (semis or qualifiers), side selection (keeper, ≥5 bowlers, ≤4 overseas, Impact Player), injuries, overseas availability, weather, table with NRR, playoffs, tallies. `SeasonSim` runs in chunks so the UI can stream.
   - `worker.ts` + `useSeasonSim.ts` — runs it in a Web Worker and streams summaries to the results screen.
   - Seeded from the auction log, so every device in a room gets identical odds.
 - `src/data/load.ts` — seasons are loaded lazily, one chunk each (`loadSeason(year)`, then `getSeason`/`getSeasonModel`). `data/seasons/index.json` is the always-bundled catalog the pickers read. Server, scripts and tests import `src/data/all.ts`, which registers every season synchronously. In components use `useSeason(year)` (`src/client/useSeason.ts`).
 - `data/seasons/<year>/` — `season.json` (rules, RTM, sources + notes), `teams.json` (retained squads, purses, RTM cards), `pool.json`, `results.json` (real buyers/prices), `sim.json` (format, home grounds, playoff venues, Impact Player), `stats.json` (per-player IPL record and skills before that auction), `bundle.ts` (imports them for the lazy chunk). 2027 is the real register in official set order; others are built by the data pipeline. `data/venues.json` holds every ground.
-- `scripts/data/` — the pipeline that builds past seasons and every `stats.json` from public mirrors (see `scripts/data/README.md`). Re-run with `npm run data:seasons -- <sources-dir>`.
+- `scripts/data/` — the pipeline that builds past seasons and every `stats.json` from public mirrors (see `scripts/data/README.md`). Re-run with `npm run data:seasons -- <sources-dir> [years]`, then `npm run data:calibrate`.
 - `docs/prototype/index.html` — the original single-file prototype, kept for reference.
 
 ## Room model
@@ -39,7 +39,7 @@ Phases 1–3 are playable, and phase 4 has started: seven auctions (2014, 2018, 
 1. **The 2027 auction, solo vs AI** — broadcast-quality visuals, motion and sound. ✓
 2. **Play together** — online rooms (PartyKit), shared-screen play for up to 3, voting, results cards. ✓
 3. **Season model** — Monte Carlo, ball-by-ball, injuries, rain/DLS, super overs, title odds per squad. ✓
-4. **Every season + all-time draft** — past auctions with era rules and defunct teams; time-accurate stats; all-time draft mode. *In progress: 7 seasons, RTM, real stats done; 2008–13, 2015–17, 2019–21, 2026 and the all-time draft to do.*
+4. **Every season + all-time draft** — past auctions with era rules and defunct teams; time-accurate stats; all-time draft mode. *Done: all 20 seasons, RTM, real stats, era scoring. To do: the all-time draft.*
 
 ## Stack
 
@@ -66,8 +66,9 @@ Next.js (App Router) + TypeScript + Tailwind + Framer Motion; Canvas/WebGL for b
 - `npm test` — vitest (engine, data integrity, room flow). Keep it green; add tests for every rule change.
 - `npm run typecheck`
 - `npm run sim -- <realism> <runs> [season]` — AI-only auctions vs reality (sold count, spend, real-buyer hit rate). Re-run after changing AI logic.
-- `npm run season -- <runs> <realism> [season]` — AI-only auction, then the season simulator: title odds, average first-innings score, top players, timing. Re-run after changing the match engine; keep the first-innings average near 185/6 for 2025/2027 (Impact Player era); older seasons land around 172–176.
-- `npm run data:seasons -- <sources-dir>` — rebuild past seasons, `stats.json` files and the catalog from the source mirrors.
+- `npm run season -- <runs> <realism> [season]` — AI-only auction, then the season simulator: title odds, average first-innings score, top players, timing. Re-run after changing the match engine; each season should land near its real average first innings (`sim.json` `scoring.firstInnings`).
+- `npm run data:seasons -- <sources-dir> [years]` — rebuild past seasons, `stats.json` files and the catalog from the source mirrors.
+- `npm run data:calibrate -- [years]` — fit each season's scoring shift so its simulated first innings matches the real one. Re-run after rebuilding data or changing the match engine.
 
 ## Data rules
 
@@ -89,15 +90,16 @@ Indigo night hall, brass for money, floodlight cream for the spotlight, ball red
 
 ## Season model calibration
 
-`D0`, the ball weights and the phase multipliers in `src/sim/match.ts` are tuned so an average first innings is ~186/6 and top batters land around 550–650 runs. `FORM` adds day-to-day variance so favourites win ~60% of games, not more. Change them only with `npm run season` before and after, and keep `tests/sim.test.ts` green.
+`D0`, the ball weights and the phase multipliers in `src/sim/match.ts` set the shape of an innings (tuned to ~186/6 with top batters around 550–650 runs). On top of that each season has an era shift (`sim.json` `scoring.shift`, added to batter-minus-bowler on every ball) fitted by `npm run data:calibrate` to that season's real average first innings: from ~150 in 2009 to ~196 in 2026 (2027 uses 2026's). `FORM` adds day-to-day variance so favourites win ~60% of games, not more. Change them only with `npm run season` before and after, and keep `tests/sim.test.ts` green.
 
 ## Known gaps
 
 - `bidSteps` in 2027 `season.json` are approximate — verify against official rules.
-- Stats use IPL matches only (no other T20 leagues), so players new to the IPL fall back to a rating estimated from price. Skills are era-relative (scaled to each season's league averages). Venue factors are still hand-set, not fitted.
-- Past pools: 2014, 2018 and 2024 contain only the players who were sold, with estimated base prices and generated sets; 2022 and 2023 hold players who went under the hammer, not the full register. 2024 retentions are derived from who played for each team. 2014/2018 RTM card counts are approximate.
-- Missing seasons: 2008–2013 and 2015–2017 (Deccan Chargers, Kochi, Pune Warriors, Gujarat Lions, Rising Pune), 2019–2021, and the 2026 auction (no results source found).
-- Fixture lists are generated: assumed groups and playoff venues for group seasons (`sim.json` notes). All-rounders without stats get a stable hash for bowling type.
+- Stats use IPL matches only (no other T20 leagues), so players new to the IPL fall back to a rating estimated from price; 2008 has no earlier IPL, so every 2008 rating comes from the price. Skills are era-relative (scaled to each season's league averages). Venue factors are still hand-set, not fitted.
+- Pools: only 2025 and 2026 have the official list with sets and lot order. 2021–2024 have every player who went under the hammer; 2008–2020 mostly only the sold players, with estimated base prices where missing. Sets and order are generated for all but 2025–2027.
+- Retentions: 2009–2010, 2012–2013 and 2015–2017 combine the ledger with players Cricsheet shows playing for the franchise the season before and after; 2011 adds everyone who played for the team that season (so a few in-season replacements start in squads). Retained players who never played are missing there.
+- Purses: 2009–2010, 2012–2013 and 2015–2017 are estimates (real spend plus headroom); 2008 gives everyone ₹24 Cr; 2011 is the $9M cap less retentions. 2014/2018 RTM card counts are approximate. Squad and overseas limits for old seasons are widened to fit what really happened.
+- Fixture lists are generated. Groups are read from the real fixtures (2011 had no closed groups, so it's approximated). All-rounders without stats get a stable hash for bowling type. A few derived players show scorecard names ("CM Gautam").
 - DLS uses the Duckworth–Lewis model form with approximate parameters, not the official Standard Edition table.
 - Nahid Rana (RR, ₹15 Cr) is in reported results but not in our copy of the register.
 - AI-only sims sell ~60 players for ~₹170 Cr vs the real 68 for ₹223 Cr; tune spend upward.

@@ -31,11 +31,11 @@
     "acceleratedRound": true
   },
   "sources": {
-    "pool": "IPL 2023 auction dataset (github.com/Yashmenaria1/IPL-Data-Exploration, a Kaggle compilation): retained players, and every player who went under the hammer with base price, nationality and buyer",
+    "ledger": "IPL auction ledger 2008-2026 (github.com/Akshitha133/ipl-moneyball, data/ipl_auction_cleaned_v2.csv): sold, unsold, retained, drafted and traded players with prices, compiled from iplt20.com auction pages (2021 on) and Wikipedia personnel lists backed by ESPNcricinfo and Cricbuzz (2008-2020)",
     "squads": "Cricsheet IPL ball-by-ball data, 2008-2026 (cricsheet.org, via the github.com/ritesh-ojha/IPL-DATASET mirror): squads who played each season, and every player's record before the auction",
     "purses": "Remaining purses after the Nov 2022 retentions, as announced",
     "notes": [
-      "The pool is the 151 players who went under the hammer, not the full 405-player list; the real lot order is not in it, so sets and order are arranged by us in the IPL style.",
+      "The pool is every player on the auction list (sold or unsold, from iplt20.com); the real lot order is not in our sources, so sets and order are arranged by us in the IPL style.",
       "Capped/uncapped status is inferred from the base price."
     ]
   }

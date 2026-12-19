@@ -56,12 +56,25 @@ const pending = new Map<number, Promise<Bundle>>();
 // One entry per season folder. Each import becomes its own chunk.
 const loaders: Record<number, () => Promise<SeasonFiles>> = {
   2027: () => import('../../data/seasons/2027/bundle').then(m => m.default),
+  2026: () => import('../../data/seasons/2026/bundle').then(m => m.default),
   2025: () => import('../../data/seasons/2025/bundle').then(m => m.default),
   2024: () => import('../../data/seasons/2024/bundle').then(m => m.default),
   2023: () => import('../../data/seasons/2023/bundle').then(m => m.default),
   2022: () => import('../../data/seasons/2022/bundle').then(m => m.default),
+  2021: () => import('../../data/seasons/2021/bundle').then(m => m.default),
+  2020: () => import('../../data/seasons/2020/bundle').then(m => m.default),
+  2019: () => import('../../data/seasons/2019/bundle').then(m => m.default),
   2018: () => import('../../data/seasons/2018/bundle').then(m => m.default),
+  2017: () => import('../../data/seasons/2017/bundle').then(m => m.default),
+  2016: () => import('../../data/seasons/2016/bundle').then(m => m.default),
+  2015: () => import('../../data/seasons/2015/bundle').then(m => m.default),
   2014: () => import('../../data/seasons/2014/bundle').then(m => m.default),
+  2013: () => import('../../data/seasons/2013/bundle').then(m => m.default),
+  2012: () => import('../../data/seasons/2012/bundle').then(m => m.default),
+  2011: () => import('../../data/seasons/2011/bundle').then(m => m.default),
+  2010: () => import('../../data/seasons/2010/bundle').then(m => m.default),
+  2009: () => import('../../data/seasons/2009/bundle').then(m => m.default),
+  2008: () => import('../../data/seasons/2008/bundle').then(m => m.default),
 };
 
 /** Turn a season's files into what the engine and simulator use, and remember it. */
@@ -80,7 +93,7 @@ export function registerSeason(f: SeasonFiles): void {
   const ground = (id: string, home: string): Venue => {
     const g = grounds.find(v => v.id === id);
     if (!g) throw new Error(`Unknown ground ${id} in ${year}`);
-    return { ...g, home };
+    return { ...g, home, shift: f.sim.scoring?.shift ?? 0 };
   };
   const venues: Venue[] = [];
   for (const [team, id] of Object.entries(f.sim.home ?? {})) venues.push(ground(id, team));

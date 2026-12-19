@@ -1,0 +1,28 @@
+{
+  "season": 2020,
+  "impactPlayer": false,
+  "format": {
+    "kind": "roundRobin",
+    "description": "8 teams, each plays the others home and away: 14 league matches each, 56 in all. Top four reach Qualifier 1, Eliminator, Qualifier 2 and the Final. Played in the UAE."
+  },
+  "neutral": [
+    "dubai",
+    "abudhabi",
+    "sharjah",
+    "dubai",
+    "abudhabi"
+  ],
+  "playoffs": {
+    "q1": "dubai",
+    "eliminator": "abudhabi",
+    "q2": "abudhabi",
+    "final": "dubai"
+  },
+  "notes": [
+    "The 2020 season was played in the UAE because of the pandemic: league games rotate over Dubai, Abu Dhabi and Sharjah with no home advantage."
+  ],
+  "scoring": {
+    "firstInnings": 169.5,
+    "shift": 0.045
+  }
+}

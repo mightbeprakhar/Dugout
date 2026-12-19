@@ -60,7 +60,7 @@ interface Fixture { home: TeamId; away: TeamId; venue: Venue }
 /**
  * League fixtures in the season's format, in a fixed, evenly spread order:
  * - groups (2022 on): two groups of five, 14 games each;
- * - roundRobin (8-team seasons): everyone home and away, 14 games each.
+ * - roundRobin (8 or 9 teams): everyone home and away, 14 or 16 games each.
  */
 export function makeFixtures(model: SeasonModel, teamIds: TeamId[]): Fixture[] {
   const list: { home: TeamId; away: TeamId }[] = [];
@@ -242,13 +242,26 @@ export class SeasonSim {
     const P = this.model.playoffs;
     const seed = (i: number) => ctx.get(table[i]!.id)!;
     const ko = (x: TeamCtx, y: TeamCtx, v: string) => { const r = play(x, y, venue(v), true); return { r, w: r.winner === null ? x.id : r.winner } as const; };
-    const q1 = ko(seed(0), seed(1), P.q1);
-    const el = ko(seed(2), seed(3), P.eliminator);
-    const q1Loser = q1.w === seed(0).id ? seed(1) : seed(0);
-    const q2 = ko(q1Loser, ctx.get(el.w)!, P.q2);
-    const fin = ko(ctx.get(q1.w)!, ctx.get(q2.w)!, P.final);
+    let stages: { stage: string; r: ReturnType<typeof ko>['r']; w: TeamId }[];
+    let fin: ReturnType<typeof ko>, finalists: [TeamId, TeamId];
+    if ('semi1' in P) { // 2008-2010: 1st v 4th and 2nd v 3rd, winners meet in the final
+      const s1 = ko(seed(0), seed(3), P.semi1);
+      const s2 = ko(seed(1), seed(2), P.semi2);
+      fin = ko(ctx.get(s1.w)!, ctx.get(s2.w)!, P.final);
+      finalists = [s1.w, s2.w];
+      stages = [{ stage: 'Semi-final 1', ...s1 }, { stage: 'Semi-final 2', ...s2 }];
+    } else {
+      const q1 = ko(seed(0), seed(1), P.q1);
+      const el = ko(seed(2), seed(3), P.eliminator);
+      const q1Loser = q1.w === seed(0).id ? seed(1) : seed(0);
+      const q2 = ko(q1Loser, ctx.get(el.w)!, P.q2);
+      fin = ko(ctx.get(q1.w)!, ctx.get(q2.w)!, P.final);
+      finalists = [q1.w, q2.w];
+      stages = [{ stage: 'Qualifier 1', ...q1 }, { stage: 'Eliminator', ...el }, { stage: 'Qualifier 2', ...q2 }];
+    }
+    stages.push({ stage: 'Final', ...fin });
     const champ = fin.w;
-    const runnerUp = fin.w === q1.w ? q2.w : q1.w;
+    const runnerUp = fin.w === finalists[0] ? finalists[1] : finalists[0];
 
     // tallies
     table.forEach((t, i) => {
@@ -274,12 +287,7 @@ export class SeasonSim {
     if (!this.sample) {
       this.sample = {
         table: table.map(t => ({ id: t.id, played: t.played, won: t.won, lost: t.lost, nr: t.nr, points: t.points, nrr: Math.round(t.nrr * 1000) / 1000 })),
-        playoffs: [
-          { stage: 'Qualifier 1', line: describe(q1.r), winner: q1.w },
-          { stage: 'Eliminator', line: describe(el.r), winner: el.w },
-          { stage: 'Qualifier 2', line: describe(q2.r), winner: q2.w },
-          { stage: 'Final', line: describe(fin.r), winner: fin.w },
-        ],
+        playoffs: stages.map(s => ({ stage: s.stage, line: describe(s.r), winner: s.w })),
         champion: champ,
       };
     }
