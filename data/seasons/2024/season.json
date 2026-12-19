@@ -1,0 +1,42 @@
+{
+  "season": 2024,
+  "type": "mini",
+  "auctionDate": "2023-12-19",
+  "venue": "Coca-Cola Arena, Dubai",
+  "rules": {
+    "squadMax": 25,
+    "squadMin": 18,
+    "overseasMax": 8,
+    "overseasInXIMax": 4,
+    "rtmCards": 0,
+    "minPlayerPriceLakh": 20,
+    "bidSteps": [
+      {
+        "belowLakh": 100,
+        "stepLakh": 5
+      },
+      {
+        "belowLakh": 200,
+        "stepLakh": 10
+      },
+      {
+        "belowLakh": 500,
+        "stepLakh": 20
+      },
+      {
+        "belowLakh": null,
+        "stepLakh": 25
+      }
+    ],
+    "acceleratedRound": true
+  },
+  "sources": {
+    "ledger": "IPL auction ledger 2008-2026 (github.com/Akshitha133/ipl-moneyball, data/ipl_auction_cleaned_v2.csv): sold, unsold, retained, drafted and traded players with prices, compiled from iplt20.com auction pages (2021 on) and Wikipedia personnel lists backed by ESPNcricinfo and Cricbuzz (2008-2020)",
+    "squads": "Cricsheet IPL ball-by-ball data, 2008-2026 (cricsheet.org, via the github.com/ritesh-ojha/IPL-DATASET mirror): squads who played each season, and every player's record before the auction",
+    "purses": "Remaining purses after the Nov 2023 retentions and trades, as announced",
+    "notes": [
+      "The pool is every player on the auction list (sold or unsold, from iplt20.com); the real lot order is not in our sources, so sets and order are arranged by us in the IPL style.",
+      "Capped status is a guess from the base price."
+    ]
+  }
+}

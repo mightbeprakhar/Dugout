@@ -1,1 +1,45 @@
 # Dugout
+
+An IPL auction night you play with friends. Replay any IPL auction from 2008 to 2027 live against AI franchises, each with that year's teams (Deccan Chargers, Kochi Tuskers, Rising Pune and the rest), purses and Right to Match rules: solo, on one shared screen, or online with everyone on their own phone.
+
+## Play locally
+
+```bash
+npm install
+npm run dev
+```
+
+That starts the web app on http://localhost:3000 and the room server (PartyKit) on port 1999. Solo and shared-screen play work without the room server; online rooms need it.
+
+To play online rooms with phones on the same Wi‑Fi, open `http://<your-computer's-LAN-IP>:3000` on the phones. The app looks for the room server on the same host, port 1999.
+
+## Modes
+
+- **Solo**: you take one franchise, the other nine are AI.
+- **Pass and play**: up to three people on one screen, each with their own bid button and key (1, 2, 3).
+- **Online rooms**: create a room, share the link or the 5-letter code, friends claim franchises from their phones. Unclaimed franchises are AI. The room server runs the hammer clock so everyone sees the same countdown; if the host leaves, someone else becomes host and the auction carries on. Dropped connections rejoin as the same person.
+
+Every AI franchise bids in its own style, measured from its real auctions: KKR moves early and brings old faces home, Rajasthan plays Moneyball, Gujarat pays what it takes for bowlers, Punjab spends freely on stars. The style shows on each team tile and in the auction rail, and a player's last franchise shows as an "Ex-" chip on the lot.
+
+Keys on a laptop: Space bid, P pass, S skip the rest of the set, Esc pause. When a Right to Match call is yours, Space uses the card and P lets the player go.
+
+## After the auction
+
+The season simulator plays every squad's season 1,000 times, ball by ball, in the background (a Web Worker), with injuries, overseas players arriving late or leaving early, rain with DLS, super overs and the playoffs. You get each franchise's title, final and top-four odds, expected points, where it's likely to finish, its key players, the orange and purple cap races, and one full season played out. Players are rated from their real IPL record before that auction (Cricsheet ball-by-ball data), so a 2014 replay knows nothing about 2015, and every season scores like it really did (about 150 a first innings in 2009, 196 in 2026). Everyone in an online room sees the same odds.
+
+## Deploy
+
+1. **Room server**: `npx partykit login`, then `npm run deploy:party`. Note the host it prints (`dugout.<user>.partykit.dev`).
+2. **Web app**: deploy to Vercel (or any Next.js host) with `NEXT_PUBLIC_PARTYKIT_HOST` set to that host.
+
+## Checks
+
+```bash
+npm test          # engine + room flow
+npm run typecheck
+npm run build
+npm run sim -- 0.7 50 2018     # AI-only auctions vs reality (season optional)
+npm run season -- 1000 0.7 2025 # AI-only auction, then 1,000 simulated seasons
+```
+
+Season data is built by `scripts/data/` (see its README). See `ARCHITECTURE.md` for the architecture and the rules of the codebase.

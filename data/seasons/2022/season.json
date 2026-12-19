@@ -1,0 +1,42 @@
+{
+  "season": 2022,
+  "type": "mega",
+  "auctionDate": "2022-02-12",
+  "venue": "ITC Gardenia, Bengaluru",
+  "rules": {
+    "squadMax": 25,
+    "squadMin": 18,
+    "overseasMax": 8,
+    "overseasInXIMax": 4,
+    "rtmCards": 0,
+    "minPlayerPriceLakh": 20,
+    "bidSteps": [
+      {
+        "belowLakh": 100,
+        "stepLakh": 5
+      },
+      {
+        "belowLakh": 200,
+        "stepLakh": 10
+      },
+      {
+        "belowLakh": 500,
+        "stepLakh": 20
+      },
+      {
+        "belowLakh": null,
+        "stepLakh": 25
+      }
+    ],
+    "acceleratedRound": true
+  },
+  "sources": {
+    "pool": "IPL 2022 auction dataset (github.com/jprakashkce/IPL_2022-AuctionAnalysis, the widely shared Kaggle compilation): every listed player with base price, type, 2021 team and buyer, plus retained and draft picks",
+    "squads": "Cricsheet IPL ball-by-ball data, 2008-2026 (cricsheet.org, via the github.com/ritesh-ojha/IPL-DATASET mirror): squads who played each season, and every player's record before the auction",
+    "purses": "Remaining purses after retentions and the GT/LSG draft, as announced",
+    "notes": [
+      "The dataset has the players who went under the hammer (sold or unsold), not the full 590 register; the real lot order and sets are not in it, so sets and order are arranged by us in the IPL style.",
+      "Capped/uncapped status is inferred from the base price; nationality comes from other seasons' lists where the dataset lacks it."
+    ]
+  }
+}

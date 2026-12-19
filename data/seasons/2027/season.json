@@ -1,0 +1,31 @@
+{
+  "season": 2027,
+  "type": "mini",
+  "auctionDate": "2026-12-16",
+  "venue": "ITC Grand, Goa",
+  "rules": {
+    "squadMax": 25,
+    "squadMin": 18,
+    "overseasMax": 8,
+    "overseasInXIMax": 4,
+    "rtmCards": 0,
+    "minPlayerPriceLakh": 30,
+    "bidSteps": [
+      { "belowLakh": 100, "stepLakh": 5 },
+      { "belowLakh": 200, "stepLakh": 10 },
+      { "belowLakh": 500, "stepLakh": 20 },
+      { "belowLakh": null, "stepLakh": 25 }
+    ],
+    "acceleratedRound": true
+  },
+  "sources": {
+    "retentionsAndPurses": "Official retention lists, 17 Nov 2026 (as reported by OneIndia and PTI)",
+    "pool": "BCCI auction register dated 3 Dec 2026 (as reported by Khel Now)",
+    "results": "Reported sales from the 16 Dec 2026 auction (NRI Globe compilation); outlets disagree on a few players",
+    "notes": [
+      "bidSteps are approximate and need checking against the official 2027 auction rules",
+      "retained ratingEstimate values are hand-set tiers (90/82/74/65), placeholders until the stats pipeline exists",
+      "Nahid Rana (RR, 15 Cr) appears in reported results but not in the register we have, so he is left out"
+    ]
+  }
+}

@@ -1,0 +1,47 @@
+{
+  "season": 2018,
+  "type": "mega",
+  "auctionDate": "2018-01-27",
+  "venue": "ITC Gardenia, Bengaluru",
+  "rules": {
+    "squadMax": 25,
+    "squadMin": 18,
+    "overseasMax": 8,
+    "overseasInXIMax": 4,
+    "rtmCards": 0,
+    "minPlayerPriceLakh": 20,
+    "bidSteps": [
+      {
+        "belowLakh": 100,
+        "stepLakh": 5
+      },
+      {
+        "belowLakh": 200,
+        "stepLakh": 10
+      },
+      {
+        "belowLakh": 500,
+        "stepLakh": 20
+      },
+      {
+        "belowLakh": null,
+        "stepLakh": 25
+      }
+    ],
+    "acceleratedRound": true,
+    "rtm": {
+      "finalRaise": false
+    }
+  },
+  "sources": {
+    "results": "Sold players by season, 2013-2022 (github.com/kalilurrahman/IPLAuctionData, compiled from public auction reports)",
+    "squads": "Cricsheet IPL ball-by-ball data, 2008-2026 (cricsheet.org, via the github.com/ritesh-ojha/IPL-DATASET mirror): squads who played each season, and every player's record before the auction",
+    "retentions": "Retention lists and remaining purses announced 4 Jan 2018 (80 Cr purse; 15 / 11 / 7 Cr deductions for three, 12.5 / 8.5 for two, 12.5 for one)",
+    "notes": [
+      "Only the 169 players who were sold are in the pool: the full 578-player register and the real lot order are not in our sources, so sets and order are arranged by us in the IPL style.",
+      "Base prices are estimated from the sale price and the 2018 slabs, and capped/uncapped status is a guess from the base price.",
+      "RTM cards follow the rule of five retentions and RTMs combined, at most three RTMs; CSK and RR (back from suspension) could match players from their 2015 squads.",
+      "Steve Smith and David Warner were retained but later banned for the 2018 season; the simulator still lets them play."
+    ]
+  }
+}

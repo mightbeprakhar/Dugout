@@ -1,0 +1,25 @@
+// A stable id and display name per device, so a dropped connection rejoins as the same person.
+
+const ID_KEY = 'dugout:id';
+const NAME_KEY = 'dugout:name';
+
+export function memberId(): string {
+  let id = localStorage.getItem(ID_KEY);
+  if (!id) {
+    id = (crypto.randomUUID?.() ?? `${Date.now()}-${Math.random().toString(36).slice(2)}`).replace(/[^\w-]/g, '');
+    localStorage.setItem(ID_KEY, id);
+  }
+  return id;
+}
+
+export const savedName = () => localStorage.getItem(NAME_KEY) ?? '';
+export const saveName = (n: string) => localStorage.setItem(NAME_KEY, n.trim().slice(0, 20));
+
+/** Short room codes people can read out loud: no 0/O, 1/I/L. */
+export function newRoomCode(): string {
+  const abc = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
+  let s = '';
+  const r = crypto.getRandomValues(new Uint32Array(5));
+  for (const n of r) s += abc[n % abc.length];
+  return s;
+}

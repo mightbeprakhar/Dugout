@@ -1,0 +1,51 @@
+{
+  "season": 2027,
+  "impactPlayer": true,
+  "format": {
+    "kind": "groups",
+    "groups": [
+      [
+        "MI",
+        "KKR",
+        "RR",
+        "DC",
+        "LSG"
+      ],
+      [
+        "CSK",
+        "SRH",
+        "RCB",
+        "PBKS",
+        "GT"
+      ]
+    ],
+    "description": "10 teams in two groups of five. Each team plays the four others in its group twice, its counterpart in the other group twice and the other four once: 14 league matches each, 70 in all. Top four reach Qualifier 1 (1 v 2), Eliminator (3 v 4), Qualifier 2 and the Final."
+  },
+  "home": {
+    "CSK": "chepauk",
+    "DC": "kotla",
+    "GT": "motera",
+    "KKR": "eden",
+    "LSG": "ekana",
+    "MI": "wankhede",
+    "PBKS": "mullanpur",
+    "RR": "sms",
+    "RCB": "chinnaswamy",
+    "SRH": "uppal"
+  },
+  "playoffs": {
+    "q1": "uppal",
+    "eliminator": "uppal",
+    "q2": "motera",
+    "final": "motera"
+  },
+  "notes": [
+    "The 2027 fixture list is not published yet. Fixtures are generated in the two-group format used since 2022, with assumed groups; replace with the real schedule once it is out.",
+    "Playoff venues are assumed.",
+    "Player skills come from each player's IPL record up to the 2026 season (stats.json); players with no IPL record keep the placeholder rating."
+  ],
+  "scoring": {
+    "firstInnings": 195.8,
+    "shift": 0.051
+  }
+}

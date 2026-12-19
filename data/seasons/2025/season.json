@@ -1,0 +1,46 @@
+{
+  "season": 2025,
+  "type": "mega",
+  "auctionDate": "2024-11-24",
+  "venue": "Abadi Al Johar Arena, Jeddah",
+  "rules": {
+    "squadMax": 25,
+    "squadMin": 18,
+    "overseasMax": 8,
+    "overseasInXIMax": 4,
+    "rtmCards": 0,
+    "minPlayerPriceLakh": 30,
+    "bidSteps": [
+      {
+        "belowLakh": 100,
+        "stepLakh": 5
+      },
+      {
+        "belowLakh": 200,
+        "stepLakh": 10
+      },
+      {
+        "belowLakh": 500,
+        "stepLakh": 20
+      },
+      {
+        "belowLakh": null,
+        "stepLakh": 25
+      }
+    ],
+    "acceleratedRound": true,
+    "rtm": {
+      "finalRaise": true
+    }
+  },
+  "sources": {
+    "pool": "Official TATA IPL 2025 Auction List with RTM, 19 Nov 2024 (577 players, set order, reserve prices, capped status, 2024 team and RTM eligibility), as transcribed in github.com/Venu200723/ipl-auction",
+    "retentions": "Official IPL 2025 retained players, prices and remaining purses (iplt20.com), and RTM cards per team as reported on 31 Oct 2024",
+    "results": "IPL 2025 mega auction results (github.com/souvik1053/IPL-2025-Mega-Auction-Dataset)",
+    "squads": "Cricsheet IPL ball-by-ball data, 2008-2026 (cricsheet.org, via the github.com/ritesh-ojha/IPL-DATASET mirror): squads who played each season, and every player's record before the auction",
+    "notes": [
+      "RTM follows the 2025 rule: after the hammer the old team can claim its RTM, the winning bidder may raise once, and the old team then matches or lets him go. MI and SRH may only use their RTM on uncapped players.",
+      "bidSteps are approximate."
+    ]
+  }
+}

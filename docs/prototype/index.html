@@ -1,0 +1,606 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>IPL 2027 auction simulator</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Anton&family=Manrope:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+/* Night auction hall: burgundy dominant, rose support, gold accent. Same palette in both themes (night subject). */
+:root{color-scheme:dark;--bg:#1c080f;--p1:#2a0e18e6;--p2:#3b1522;--ink:#fbefe8;--mute:#d3aeb5;--gold:#f6b93b;--rose:#ff6f8f;--line:#ffffff1c;--r:18px}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Manrope,system-ui,sans-serif;overflow-x:clip;min-height:100vh}
+h1,h2,h3,.num{font-family:Anton,Impact,sans-serif;font-weight:400;letter-spacing:.01em;line-height:1.05;margin:0}
+button,select,input{font:inherit;color:inherit}
+button{cursor:pointer;border:0;border-radius:12px;min-height:44px;padding:0 16px;background:var(--p2);font-weight:700}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+button:disabled{opacity:.35;cursor:not-allowed}
+select,input[type=search]{background:var(--p2);border:1px solid var(--line);border-radius:12px;min-height:44px;padding:0 12px;font-size:16px}
+.wrap{max-width:1240px;margin:0 auto;padding:0 clamp(16px,3vw,28px)}
+.mute{color:var(--mute)}.small{font-size:13px}
+.bd{display:inline-grid;place-items:center;flex:none;width:38px;height:38px;border-radius:50%;background:var(--c);color:var(--k);font:13px/1 Anton,sans-serif;letter-spacing:.03em}
+[hidden]{display:none!important}
+.bar,.bar i{display:block}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<canvas id="sky" aria-hidden="true" style="position:fixed;inset:0;width:100%;height:100%;z-index:-1"></canvas>
+
+<style>
+.top{position:sticky;top:0;z-index:20;background:#1c080fcc;backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+.top .wrap{display:flex;gap:12px;align-items:center;min-height:64px;flex-wrap:wrap;padding-block:8px}
+.brand{display:flex;gap:10px;align-items:center;font:22px/1 Anton,sans-serif;margin-right:auto}
+.brand i{width:22px;height:22px;border-radius:50%;background:var(--gold);box-shadow:0 0 18px var(--gold)}
+.prog{font-size:13px;color:var(--mute)}
+.top label{display:flex;gap:6px;align-items:center;font-size:14px}
+@media(max-width:640px){.top .wrap{gap:8px;min-height:56px}.top label span,.prog{display:none}.brand{font-size:18px}.top button,.top select{min-height:40px;padding:0 10px;font-size:14px}}
+</style>
+<header class="top"><div class="wrap">
+  <div class="brand"><i></i>Auction Night ’27</div>
+  <span class="prog" id="prog"></span>
+  <label><span>Speed</span> <select id="spd" aria-label="Speed"><option value="1">Normal</option><option value="2">Fast</option><option value="4">Turbo</option></select></label>
+  <button id="snd" aria-pressed="true">Sound on</button>
+  <button id="pause" hidden>Pause</button>
+</div></header>
+
+<main>
+<style>
+#setup .hero{min-height:min(52vh,460px);display:grid;align-content:end;padding-block:56px 28px}
+#setup h1{font-size:clamp(44px,8vw,96px);max-width:12ch}
+#setup .lede{font-size:clamp(17px,2vw,20px);max-width:60ch;margin:16px 0 0}
+.teams{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:14px;margin-top:20px}
+.tc{position:relative;text-align:left;padding:0;border-radius:var(--r);background:var(--p1);border:2px solid transparent;overflow:hidden;min-height:0;display:grid;transition:transform .15s,border-color .15s}
+.tc:hover{transform:translateY(-3px)}
+.tc[aria-pressed=true]{border-color:var(--c);box-shadow:0 0 0 4px #0006,0 12px 40px -10px var(--c)}
+.tc .band{background:var(--c);color:var(--k);padding:14px 16px 10px;display:flex;justify-content:space-between;align-items:end}
+.tc .band b{font:40px/1 Anton,sans-serif}
+.tc .band span{font-size:13px;font-weight:800}
+.tc .body{padding:12px 16px 16px;display:grid;gap:4px;font-weight:400}
+.tc .purse{font:28px/1 Anton,sans-serif;color:var(--gold)}
+.tc .you{position:absolute;top:10px;right:12px;background:#000c;color:#fff;border-radius:99px;padding:2px 10px;font-size:13px;display:none}
+.tc[aria-pressed=true] .you{display:block}
+.go{display:flex;flex-wrap:wrap;gap:16px;align-items:center;margin:26px 0 12px;padding:18px;border-radius:var(--r);background:var(--p1)}
+.go label{display:flex;gap:8px;align-items:center}
+.go input[type=checkbox]{width:20px;height:20px;accent-color:var(--gold)}
+.cta{background:var(--gold);color:#2a0e18;font:22px/1 Anton,sans-serif;padding:0 28px;min-height:56px;margin-left:auto}
+.note{margin:8px 0 60px}
+</style>
+<section id="setup">
+  <div class="wrap">
+    <div class="hero">
+      <h1>Run the Goa auction your way</h1>
+      <p class="lede">All ten franchises with their real retained squads and purses. All 282 players from the official register, called set by set. Nine AI war rooms chase their own squad gaps and will happily blow the budget.</p>
+    </div>
+    <h2 style="font-size:32px">Pick your franchise</h2>
+    <p class="mute" style="margin:6px 0 0">Choose up to three to play pass-and-play with friends on one screen. Keys 1, 2 and 3 bid for each.</p>
+    <div class="teams" id="teams"></div>
+    <div class="go">
+      <label><input type="checkbox" id="acc" checked> Accelerated round for unsold players</label>
+      <label><input type="checkbox" id="real" checked> Reveal what really happened after each lot</label>
+      <button id="resume" hidden>Resume saved auction</button>
+      <button class="cta" id="start" disabled>Start auction</button>
+    </div>
+    <p class="note small mute">Squads and purses from the 17 Nov 2026 retention lists (trades included); player pool and set order from the 3 Dec 2026 register; real outcomes from reports of the 16 Dec auction. Player ratings and AI valuations are the simulator’s own estimates.</p>
+  </div>
+</section>
+
+<style>
+#auction{padding-block:20px 60px}
+.arena{display:grid;gap:16px;grid-template-columns:minmax(0,1fr)}
+@media(min-width:980px){.arena{grid-template-columns:minmax(0,1.65fr) minmax(0,1fr)}}
+.panel{background:var(--p1);border:1px solid var(--line);border-radius:var(--r);backdrop-filter:blur(8px)}
+.stage{position:relative;overflow:hidden;padding:clamp(18px,3vw,30px);display:grid;gap:14px}
+.stage .set{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;color:var(--mute);font-size:14px;font-weight:700}
+.stage .set b{color:var(--rose)}
+.pname{font-size:clamp(38px,6.6vw,66px);word-break:normal;overflow-wrap:anywhere}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{background:var(--p2);border-radius:99px;padding:4px 12px;font-size:14px;font-weight:700}
+.chip.os{background:var(--rose);color:#2a0e18}
+.rate{display:flex;gap:10px;align-items:center;font-size:14px;color:var(--mute)}
+.rate .m{flex:1;max-width:220px;height:8px;border-radius:9px;background:var(--p2);overflow:hidden}
+.rate .m i{display:block;height:100%;background:var(--gold)}
+.bidrow{display:flex;flex-wrap:wrap;gap:12px 20px;align-items:end;justify-content:space-between;padding:16px 0 4px;border-top:1px solid var(--line)}
+.amt{font-size:clamp(56px,11vw,104px);color:var(--gold);display:block;transition:transform .12s}
+.amt.pop{transform:scale(1.06)}
+.lead{display:flex;gap:10px;align-items:center;font-weight:800;font-size:18px;min-height:40px}
+.going{font:20px/1 Anton,sans-serif;color:var(--rose);min-height:22px;text-align:right}
+.tbar{height:10px;border-radius:9px;background:var(--p2);overflow:hidden}
+.tbar i{display:block;height:100%;width:100%;background:var(--tb,var(--gold));transform-origin:left}
+.btns{display:flex;flex-wrap:wrap;gap:10px}
+.bid{background:var(--c);color:var(--k);font:22px/1 Anton,sans-serif;min-height:58px;padding:0 22px;display:flex;gap:10px;align-items:center;flex:1 1 200px;justify-content:center}
+.bid kbd{font:12px/1 Manrope,sans-serif;font-weight:800;background:#0003;border-radius:6px;padding:4px 6px}
+.ghost{background:transparent;border:1px solid var(--line)}
+.ticker{display:flex;gap:6px;flex-wrap:wrap;min-height:28px}
+.ticker span{font-size:13px;font-weight:800;border-radius:99px;padding:3px 10px;background:var(--c);color:var(--k);animation:in .25s}
+@keyframes in{from{opacity:0;transform:translateY(6px)}}
+.realx{border-radius:12px;background:var(--p2);padding:10px 14px;font-size:15px}
+.stamp{position:absolute;right:6%;top:22%;font:clamp(56px,10vw,110px)/1 Anton,sans-serif;color:var(--c);border:6px solid var(--c);border-radius:14px;padding:6px 18px 10px;transform:rotate(-11deg);pointer-events:none;animation:stamp .35s cubic-bezier(.2,1.6,.4,1);text-shadow:0 4px 30px #000a;background:#1c080f99}
+@keyframes stamp{from{transform:rotate(-11deg) scale(2.4);opacity:0}}
+.flash{position:absolute;inset:auto 0 0 0;background:var(--rose);color:#2a0e18;font:22px/1 Anton,sans-serif;text-align:center;padding:10px}
+.board{padding:14px;display:grid;gap:6px;align-content:start}
+.board h3{font-size:22px;padding:4px 6px 8px}
+.trow{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:12px;align-items:center;padding:8px;border-radius:12px;background:transparent;text-align:left;min-height:56px;font-weight:400;border:2px solid transparent;width:100%}
+.trow:hover{background:var(--p2)}
+.trow.on{border-color:var(--c);background:var(--p2)}
+.trow.me .nm::after{content:" · you";color:var(--gold);font-weight:800}
+.trow .nm{font-weight:800;font-size:15px}
+.trow .bar{height:6px;border-radius:9px;background:#ffffff14;margin-top:5px;overflow:hidden}
+.trow .bar i{display:block;height:100%;background:var(--c);transition:width .4s}
+.trow .pu{font:20px/1 Anton,sans-serif;text-align:right}
+.trow .pu small{display:block;font:12px/1.4 Manrope,sans-serif;color:var(--mute)}
+.lower{display:grid;gap:16px;margin-top:16px;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr))}
+.lower .panel{padding:16px;display:grid;gap:10px;align-content:start}
+.lower h3{font-size:24px}
+.comp{display:flex;height:30px;border-radius:9px;overflow:hidden;font-size:12px;font-weight:800}
+.comp span{display:grid;place-items:center;color:#2a0e18;white-space:nowrap;overflow:hidden}
+.list{display:grid;gap:2px;max-height:380px;overflow:auto;padding-right:4px}
+.li{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:10px;align-items:center;padding:6px 4px;border-bottom:1px solid var(--line);font-size:15px}
+.li .r{font-size:13px;color:var(--mute)}
+.li b{font-weight:800}
+.star{min-height:36px;width:36px;padding:0;background:transparent;font-size:20px;color:var(--mute)}
+.star[aria-pressed=true]{color:var(--gold)}
+.dot{width:10px;height:10px;border-radius:50%;background:var(--c,#ffffff33)}
+.ret{display:flex;flex-wrap:wrap;gap:4px 10px;font-size:13px;color:var(--mute)}
+.myt{display:flex;gap:6px;flex-wrap:wrap}
+.myt button{min-height:36px;padding:0 12px;font-size:14px}
+.myt button[aria-pressed=true]{background:var(--c);color:var(--k)}
+</style>
+<section id="auction" hidden>
+  <div class="wrap">
+    <div class="arena">
+      <div class="panel stage" id="stage">
+        <div class="set"><span id="setl"></span><span id="lotn"></span></div>
+        <h2 class="pname" id="pname"></h2>
+        <div class="chips" id="chips"></div>
+        <div class="rate"><span>Rating</span><span class="m"><i id="rm"></i></span><b id="rv"></b></div>
+        <div class="bidrow">
+          <div><span class="mute small" id="bidl">Opening at</span><span class="amt num" id="amt"></span><div class="lead" id="lead"></div></div>
+          <div class="going" id="going"></div>
+        </div>
+        <div class="tbar"><i id="tb"></i></div>
+        <div class="ticker" id="ticker"></div>
+        <div class="btns" id="bids"></div>
+        <div class="btns">
+          <button class="ghost" id="pass">Pass <span class="mute small">P</span></button>
+          <button class="ghost" id="simset">Sim rest of set <span class="mute small">S</span></button>
+          <button class="ghost" id="simw">Sim to next starred</button>
+          <button class="ghost" id="simall">Sim to the end</button>
+        </div>
+        <div class="realx" id="realx" hidden></div>
+        <div id="stampw"></div>
+      </div>
+      <div class="panel board" id="board"></div>
+    </div>
+    <div class="lower">
+      <div class="panel" id="mine"></div>
+      <div class="panel"><h3>Up next</h3><input type="search" id="q" placeholder="Search the remaining pool" aria-label="Search the remaining pool"><div class="list" id="next"></div><p class="small mute" style="margin:0">Star a player and “Sim to next starred” skips ahead to him.</p></div>
+      <div class="panel"><h3>Hammer log</h3><div class="list" id="log"></div></div>
+    </div>
+  </div>
+</section>
+
+<style>
+#results{padding-block:28px 70px}
+#results h1{font-size:clamp(40px,7vw,80px)}
+.rcard{margin-top:22px;padding:clamp(18px,3vw,30px);display:grid;gap:20px}
+.rtop{display:flex;flex-wrap:wrap;gap:24px;align-items:center}
+.grade{font-size:clamp(90px,16vw,160px);color:var(--gold)}
+.grade small{font-size:.3em;color:var(--mute)}
+.cols{display:grid;gap:20px;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr))}
+.cols h3{font-size:24px;margin-bottom:8px}
+.notes{margin:0;padding-left:20px}
+.lg{display:grid;gap:8px;margin-top:22px;padding:20px}
+.lgr{display:grid;grid-template-columns:28px auto minmax(0,1fr) auto;gap:12px;align-items:center}
+.lgr .bar{height:14px;border-radius:9px;background:#ffffff14;overflow:hidden}
+.lgr .bar i{display:block;height:100%;background:var(--c)}
+.acts{display:flex;gap:12px;flex-wrap:wrap;margin-top:22px}
+.tag{font-size:12px;font-weight:800;border-radius:6px;padding:1px 6px;background:var(--gold);color:#2a0e18;margin-left:6px}
+.tag.bad{background:var(--rose)}
+</style>
+<section id="results" hidden><div class="wrap" id="rwrap"></div></section>
+</main>
+
+<style>
+.modal{position:fixed;inset:0;z-index:40;background:#000a;display:grid;place-items:center;padding:16px}
+.modal .panel{background:#2a0e18;max-width:560px;width:100%;max-height:86vh;overflow:auto;padding:22px;display:grid;gap:10px}
+</style>
+<div class="modal" id="modal" hidden><div class="panel" id="mbody" role="dialog" aria-modal="true"></div></div>
+
+<script>
+{
+/* ---------- data ---------- */
+const TEAMS=[
+{id:'CSK',name:'Chennai Super Kings',c:'#f9cd05',k:'#231900',purse:2805,r:"Ruturaj Gaikwad:B:A;Sanju Samson:W:A;Shivam Dube:A:B;*Noor Ahmad:S:A;*Dewald Brevis:B:B;*Liam Livingstone:A:B;*Jamie Overton:A:C;*Akeal Hosein:S:C;*Jack Edwards:A:C;Anshul Kamboj:P:C;Ayush Mhatre:B:C;Gurjapneet Singh:P:D;Kartik Sharma:W:D;Mukesh Choudhary:P:D;Rahul Chahar:S:C;Ramakrishna Ghosh:A:D;Sarfaraz Khan:B:C;Shreyas Gopal:S:D;Urvil Patel:W:D"},
+{id:'DC',name:'Delhi Capitals',c:'#2f5be8',k:'#fff',purse:3950,r:"KL Rahul:W:A;Rishabh Pant:W:A;Axar Patel:A:A;*David Miller:B:B;*Tristan Stubbs:B:B;*Kyle Jamieson:A:C;*Lungisani Ngidi:P:C;Mukesh Kumar:P:C;Ashutosh Sharma:B:C;Auqib Nabi:P:D;Madhav Tiwari:A:D;Prithvi Shaw:B:C;Sameer Rizvi:B:C;Tripurana Vijay:A:D;Vipraj Nigam:A:C;Zeeshan Ansari:S:D"},
+{id:'GT',name:'Gujarat Titans',c:'#a9bbd9',k:'#0f1a2e',purse:875,r:"Shubman Gill:B:A;Sai Sudharsan:B:A;*Jos Buttler:W:A;*Rashid Khan:S:A;*Kagiso Rabada:P:A;Mohd. Siraj:P:A;Prasidh Krishna:P:B;Washington Sundar:A:B;*Glenn Phillips:A:B;*Jason Holder:A:B;Rahul Tewatia:A:C;Harshal Patel:P:B;R. Sai Kishore:S:C;*Tom Banton:W:C;Anuj Rawat:W:D;Ashok Sharma:P:D;Gurnoor Brar:P:D;Jayant Yadav:A:D;Kumar Kushagra:W:D;Manav Suthar:S:D;Mohd. Arshad Khan:A:D;Nishant Sindhu:A:D"},
+{id:'KKR',name:'Kolkata Knight Riders',c:'#8150cc',k:'#fff',purse:4165,r:"*Sunil Narine:A:A;Varun Chakaravarthy:S:A;*Cameron Green:A:A;Rinku Singh:B:B;Harshit Rana:P:B;Angkrish Raghuvanshi:B:C;*Finn Allen:W:B;*Tim Seifert:W:C;*Rovman Powell:B:C;Vaibhav Arora:P:C;Ramandeep Singh:A:C;Manish Pandey:B:C;Anukul Roy:A:D;Kartik Tyagi:P:D;Prashant Solanki:S:D;Sarthak Ranjan:B:D;Saurabh Dubey:P:D"},
+{id:'LSG',name:'Lucknow Super Giants',c:'#22c3d0',k:'#002b30',purse:4745,r:"*Nicholas Pooran:W:A;*Aiden Markram:B:B;*Mitchell Marsh:A:B;*Josh Inglis:W:B;*Sam Curran:A:B;Kuldeep Yadav:S:A;Mayank Yadav:P:B;Ayush Badoni:B:C;Abdul Samad:B:C;Digvesh Rathi:S:C;Mohsin Khan:P:C;Shahbaz Ahmed:A:C;Akash Singh:P:D;Akshat Raghuvanshi:B:D;Arjun Tendulkar:A:D;Arshin Kulkarni:A:D;Mukul Choudhary:W:D;Prince Yadav:P:D"},
+{id:'MI',name:'Mumbai Indians',c:'#4aa3ff',k:'#04203f',purse:3260,r:"Rohit Sharma:B:A;Jasprit Bumrah:P:A;Suryakumar Yadav:B:A;Tilak Varma:B:A;Arshdeep Singh:P:A;*Quinton de Kock:W:B;*Ryan Rickelton:W:B;*Will Jacks:A:B;*Mitchell Santner:S:B;*Sherfane Rutherford:B:C;*Corbin Bosch:A:C;Shardul Thakur:A:C;Naman Dhir:A:C;Ashwani Kumar:P:D;Raghu Sharma:S:D;Raj Angad Bawa:A:D"},
+{id:'PBKS',name:'Punjab Kings',c:'#ff5a52',k:'#2a0003',purse:1860,r:"Shreyas Iyer:B:A;Hardik Pandya:A:A;Yuzvendra Chahal:S:A;*Marco Jansen:A:A;Prabhsimran Singh:W:B;Priyansh Arya:B:B;*Marcus Stoinis:A:B;*Azmatullah Omarzai:A:B;Shashank Singh:B:B;*Xavier Bartlett:P:C;*Ben Dwarshuis:P:C;*Cooper Connolly:A:C;Harpreet Brar:S:C;Vyshak Vijaykumar:P:C;Yash Thakur:P:C;Musheer Khan:A:D;Harnoor Pannu:B:D;Suryansh Shedge:A:D;Vishnu Vinod:W:D"},
+{id:'RR',name:'Rajasthan Royals',c:'#ff3d9a',k:'#2b0016',purse:2705,r:"Yashasvi Jaiswal:B:A;Ravindra Jadeja:A:A;Riyan Parag:A:B;Dhruv Jurel:W:B;*Jofra Archer:P:A;Vaibhav Sooryavanshi:B:B;Mohd. Shami:P:B;Ravi Bishnoi:S:B;Sandeep Sharma:P:C;*Nandre Burger:P:C;*Donovan Ferreira:W:C;*Lhuan-dre Pretorius:W:C;*Dasun Shanaka:A:C;Shubham Dubey:B:D;Manimaran Siddharth:S:D;Aman Rao Perala:B:D;Brijesh Sharma:P:D;Sushant Mishra:P:D;Yash Raj Punja:S:D"},
+{id:'RCB',name:'Royal Challengers Bengaluru',c:'#d8282f',k:'#fff',purse:1415,r:"Virat Kohli:B:A;Rajat Patidar:B:B;*Phil Salt:W:A;*Josh Hazlewood:P:A;Bhuvneshwar Kumar:P:B;Krunal Pandya:A:B;*Tim David:B:B;Jitesh Sharma:W:C;Devdutt Padikkal:B:C;Venkatesh Iyer:A:C;*Romario Shepherd:A:C;Yash Dayal:P:C;Suyash Sharma:S:C;Rasikh Dar:P:C;*Jacob Duffy:P:C;*Nuwan Thushara:P:C;*Jordan Cox:W:C;Abhinandan Singh:P:D;Kanishk Chouhan:A:D;Vicky Ostwal:S:D"},
+{id:'SRH',name:'Sunrisers Hyderabad',c:'#ff7a1a',k:'#2a1200',purse:4015,r:"Abhishek Sharma:B:A;*Heinrich Klaasen:W:A;*Pat Cummins:P:A;Ishan Kishan:W:B;Nitish Kumar Reddy:A:B;*Nathan Ellis:P:B;*Brydon Carse:A:C;Khaleel Ahmed:P:B;T. Natarajan:P:C;Harsh Dubey:A:C;*Eshan Malinga:P:C;Aniket Verma:B:C;Krains Fuletra:P:D;Praful Hinge:P:D;Sakib Hussain:P:D;Salil Arora:W:D;Shivang Kumar:A:D;Smaran Ravichandran:B:D"}
+];
+// set role|Name~base~country (defaults: base 30, India)
+const POOL=`BA1 B|Bevon Jacobs~200~NZ|Daryl Mitchell~200~NZ|Jake Fraser-McGurk~200~AUS|Karun Nair~75|Pathum Nissanka~75~SL|Shimron Hetmyer~200~WI|Sineth Jayawardena~75~SL
+AL1 A|Ben Stokes~200~ENG|Deepak Hooda~75|Dian Forrester~75~SA|Duan Jansen~100~SA|Nathan Smith~100~NZ|Rachin Ravindra~200~NZ|Shamar Springer~75~WI|Wanindu Hasaranga~200~SL
+WK1 W|Connor Esterhuizen~75~SA|Kusal Mendis~100~SL|Rahul Tripathi~75|Shai Hope~200~WI
+FA1 P|Akash Deep~100|Anrich Nortje~200~SA|Avesh Khan~200|Deepak Chahar~200|Jaydev Unadkat~100|Matheesha Pathirana~200~SL|Trent Boult~200~NZ|Tushar Deshpande~100
+SP1 S|Allah Mohammad Ghazanfar~150~AFG|Arab Gul~75~AFG|Maheesh Theekshana~100~SL|Mujeeb Ur Rahman~200~AFG
+UBA1 B|Himmat Singh|Mahipal Lomror~40|Nitish Rana~50|Pukhraj Mann|Sahil Parakh|Shahrukh Khan|Uday Saharan|Yash Dhull
+UAL1 A|Khilan Patel|Krish Bhagat|M Hemanth Reddy|Manvanth Kumar|Nehal Wadhera|Prashant Veer|Sukhdeep Singh Bajwa|Vikalp Tiwari
+UWK1 W|Abishek Porel~40|Bipin Saurabh|Mohammed Azharuddeen|Ravi Singh|SDNV Prasad|Siddharth Joon|Tejasvi Dahiya|Yash Dalal
+UFA1 P|Abhilash Shetty|Mohammed Izhar|Money Grewal|Naman Tiwari|Onkar Tarmale|Pratyush Kumar|Raj Limbani|Satyanarayana Raju
+USP1 S|Badal Rawat|Balipaudi Yeswanth|Gurdeep Singh Sodhi|Kartik Chadha|Kumar Kartikeya|Mayank Markande|Satvik Deswal|Shivam Shukla
+AL2 A|Dan Lawrence~200~ENG|James Coles~75~ENG|Keemo Paul~150~WI|Michael Bracewell~200~NZ|Nikhil Chaudhary~100~AUS|Tom Curran~200~ENG|Wiaan Mulder~200~SA|Will Sutherland~75~AUS
+FA2 P|Kuldeep Sen~75|Mahli Beardman~200~AUS|Riley Meredith~150~AUS|Shamar Joseph~75~WI|Shivam Mavi~75|Sonny Baker~200~ENG|Spencer Johnson~200~AUS|Umran Malik~75
+UBA2 B|Aaryavir Sehwag|Abhinav Manohar|Ashwin Hebbar|Atharva Taide|Balasubramaniam Sachin|Kodimela Himateja|Shikhar Mohan|Vihaan Malhotra
+UAL2 A|Emanjot Singh Chahal|Karan Lal|Mangesh Yadav|Md Kounain Quraishi|Nachiket Bhute|Samant Jakhar|Sanvir Singh|Yudhvir Singh
+UWK2 W|Andries Gous~50~USA|Aryan Juyal|Harvansh Pangalia|Harvik Desai|Kunal Chandela|Kunal Singh Rathore|Robin Minz|Ruchit Ahir
+UFA2 P|Chetan Sakariya|Harsh Raj|Ishant Sharma~50|M Nidheesh|Rishabh Rajput|Safyan Patel|Simarjeet Singh|Vivek Shelar
+USP2 S|Amit Kumar|Jhathavedh Subramanyan|Karthik B Nair|Mohit Rathee|Rahul Bhutra|Rohan Bhutra|Vignesh Puthur|Vishal Nishad
+AL3 A|Daniel Sams~150~AUS|David Wiese~150~SA|Matthew Forde~125~WI|Mohammad Nabi~100~AFG|Nqobani Mokoena~75~SA|Roston Chase~75~WI
+FA3 P|Adam Milne~200~NZ|Blessing Muzarabani~75~ZIM|Dilshan Madushanka~75~SL|Fazalhaq Farooqi~200~AFG|Gerald Coetzee~200~SA|Ottneil Baartman~100~SA|Umesh Yadav~100|Will O’Rourke~200~NZ
+UBA3 B|Ajay Mandal|Aman Mokhade|Ankit Kumar|Anmolpreet Singh|Jay Jain|Manan Vohra|Paul Walter~50~ENG|Rahul Kumar
+UAL3 A|Arjun Rajput|Ayush Vartak|Deepesh Devendran|Kartik Yadav|Mohit Ulva|R S Ambrish|Tripuresh Singh|Varun Bisht
+UWK3 W|Abhishek Pathak|Aditya Raval|Ashish Siwach|Atish SR|Dinesh Bana|Hardik Tamore|Rituraj Sharma|Tushar Raheja
+UFA3 P|Jakeem Pollard~40~WI|KM Asif|Kuldip Yadav|Navpreet Singh|Pranav Ragavendra|Sahil Bhaskar|Sayan Ghosh|Tom Balkin~30~AUS
+USP3 S|Aniket Rahal|Jassinder Singh|Jikku Bright|Jishan Adil|Khairullah Nikmal~30~AFG|Mayur Patel|Ramesh Kumar|Tejpreet Singh
+AL4 A|Chris Green~75~AUS|Dunith Wellalage~100~SL|Eathan Bosch~75~SA|Jason Smith~75~SA|Zak Foulkes~100~NZ
+FA4 P|Billy Stanlake~125~AUS|Dushmantha Chameera~100~SL|Kwena Maphaka~75~SA|Lizaad Williams~75~SA|Matthew Fisher~100~ENG
+UBA4 B|Aarya Desai|Adarsh Singh|Danish Malewar|Parth Choudhary|Rohan Kunnumal|Sachin Yadav|Salman Nizar|Yajas Sharma
+UAL4 A|Aman Bhadoria|Arjun Azad|Aryaman Singh|Maxwell Swaminathan|Pugazhendi Akash|Ritik Tada|Sunny Sandhu|Yash Kadam
+UFA4 P|Anshuman Hooda|Arbind Rai|Atif Mushtaq|Ishant Bhardwaj|JJ Basson~30~SA|Rakshan Readdi|Vidwath Kaverappa|Vijay Kumar
+FA5 P|Blair Tickner~100~NZ|Jayden Seales~150~WI|Matthew Potts~75~ENG|Reece Topley~75~ENG|Richard Gleeson~150~ENG
+UBA5 B|Anirudh Singh|Anmol Sharma|Matthew de Villiers~30~SA|Musaif Ajaz|Rahul Raj Namala
+UAL5 A|Atharva Ankolekar|Daksh Kamra|Dev Lakra|Eden Apple Tom|Jordan Thompson~50~ENG|Madhav Singh Pathania|Sairaj Patil|Swapnil Singh
+UFA5 P|Divansh Rawat~50|Ganesh Suthar|Jitender Rana|Lalit Yadav|Manit Jasrotia|Parush Mandal
+UBA6 B|Dheeraj Kumar|S Sooraj Varma|Shubham Khajuria|Sumeir Zaveri|Yash Bhatia
+UAL6 A|Aman Khan|Atit Sheth|Chiragvir Dhindsa|Hrithik Shokeen|Mayank Rawat|Praveen Dubey|Tanush Kotian|Yuvraj Chaudhary
+UFA6 P|Ajay Yadav|Gideon Peters~30~SA|Harsh Tanna|Irfan Umair|Sayed Irfan Aftab|Sunil Kumar
+UAL7 A|Divyansh Joshi|Kartik Siddhu|R Rajkumar|Rajandeep Singh|Sammar Gajjar|Shubhang Hegde|Vanshaj Sharma|Yash Dabas
+UAL8 A|Amshi de Silva~40~USA|Aryan Pandey|Ashwanth Valthapa|Harsh Tyagi|Luckyraj Vaghela|Mopada Ravikiran|Rohit Kumar|Yash Rathod
+UAL9 A|Ankit Dabas|Irfan ul-Haq|Jitender Pal|Jonty Sidhu|Pavan Shankar|Rohan Rana|Siddhant Bansal|Sumit Sharma`;
+// real 16 Dec outcomes as reported (lakh)
+const REAL="CSK|Samant Jakhar~520|Avesh Khan~320|Tushar Deshpande~320|Nathan Smith~200|Nitish Rana~50|Prashant Veer~30|Daksh Kamra~30;DC|Sonny Baker~2400|Paul Walter~520|Mahli Beardman~440|Jaydev Unadkat~100|Sukhdeep Singh Bajwa~100|Aryaman Singh~30|Sahil Parakh~30|Vivek Shelar~30|Ashwin Hebbar~30;GT|Anrich Nortje~320|Md Kounain Quraishi~30|Yash Rathod~30;KKR|Ben Stokes~1400|Dan Lawrence~900|Nehal Wadhera~600|Rahul Tripathi~75|Shamar Joseph~75|Onkar Tarmale~30|Yudhvir Singh~30|Sairaj Patil~30;LSG|Siddharth Joon~1975|Uday Saharan~640|Deepak Chahar~400|Spencer Johnson~200|Dushmantha Chameera~100|Raj Limbani~30|Rohan Rana~30|Emanjot Singh Chahal~30;MI|Matheesha Pathirana~2800|Jhathavedh Subramanyan~30|Rahul Kumar~30|Divyansh Joshi~30|Krish Bhagat~30|SDNV Prasad~30|Kartik Yadav~30|Navpreet Singh~30;PBKS|Trent Boult~520|Akash Deep~320|Richard Gleeson~150|Nikhil Chaudhary~100|Tejasvi Dahiya~80|Kartik Chadha~65|Aman Khan~30;RR|James Coles~720|Vikalp Tiwari~260|Pukhraj Mann~30|Kodimela Himateja~30|JJ Basson~30;RCB|Tom Curran~200|Shahrukh Khan~160|Manvanth Kumar~30|Pratyush Kumar~30|Badal Rawat~30;SRH|Balipaudi Yeswanth~1525|Shai Hope~380|Ravi Singh~320|Abishek Porel~300|Shimron Hetmyer~200|Rachin Ravindra~200|Abhilash Shetty~30";
+
+const CN={NZ:'New Zealand',AUS:'Australia',ENG:'England',SA:'South Africa',SL:'Sri Lanka',WI:'West Indies',AFG:'Afghanistan',ZIM:'Zimbabwe',USA:'USA'};
+const SETN={BA:'Capped batters',AL:'Capped all-rounders',WK:'Capped keepers',FA:'Capped pacers',SP:'Capped spinners',UBA:'Uncapped batters',UAL:'Uncapped all-rounders',UWK:'Uncapped keepers',UFA:'Uncapped pacers',USP:'Uncapped spinners'};
+const RN={B:'Batter',W:'Keeper',A:'All-rounder',P:'Pace bowler',S:'Spinner'};
+const RC={W:'#ffd27a',B:'#ffb3c3',A:'#f6b93b',P:'#ff8aa5',S:'#ffe3b0'};
+const TIER={A:90,B:82,C:74,D:65};
+const TM=Object.fromEntries(TEAMS.map(t=>[t.id,t]));
+const jit=n=>([...n].reduce((a,c)=>(a*31+c.charCodeAt(0))>>>0,7)%7)-3;
+const clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
+const rnd=(a,b)=>a+Math.random()*(b-a);
+const gauss=()=>{let u=0,v=0;while(!u)u=Math.random();while(!v)v=Math.random();return Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*v)};
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fmt=l=>l>=100?'₹'+(+(l/100).toFixed(2))+' Cr':'₹'+Math.round(l)+' L';
+const setLabel=s=>SETN[s.replace(/\d+$/,'')]+' '+s.match(/\d+$/)[0];
+const $=s=>document.querySelector(s);
+const bd=id=>`<span class="bd" style="--c:${TM[id].c};--k:${TM[id].k}">${id}</span>`;
+const cv=id=>`--c:${TM[id].c};--k:${TM[id].k}`;
+
+const P=[];
+POOL.trim().split('\n').forEach(line=>{const parts=line.trim().split('|');const [set,r]=parts.shift().split(' ');const U=set[0]==='U';
+  parts.forEach(e=>{const [n,b,c]=e.split('~');const country=c?CN[c]:'India';P.push({i:P.length,set,r,n,base:b?+b:30,c:country,os:country!=='India',u:country==='USA'?'Associate':U?'Uncapped':'Capped',real:null})})});
+const byName=Object.fromEntries(P.map(p=>[p.n,p]));
+const REALT={};
+REAL.split(';').forEach(blk=>{const [t,...xs]=blk.split('|');REALT[t]=[];xs.forEach(x=>{const [n,a]=x.split('~');const p=byName[n];if(p){p.real={t,p:+a};REALT[t].push(p.i)}})});
+P.forEach(p=>{p.rt=clamp(Math.round(p.real?60+9.5*Math.log(1+p.real.p/100):55+6*Math.log(p.base/30)+(p.u==='Capped'?4:0))+jit(p.n),50,95)});
+const retained=t=>t.r.split(';').map(s=>{const os=s[0]==='*';if(os)s=s.slice(1);const [n,r,tier]=s.split(':');return {n,r,os,rt:TIER[tier]+jit(n),ret:1}});
+
+/* ---------- state ---------- */
+let S={phase:'setup',pick:[],speed:1,opts:{acc:true,real:true,snd:true}};
+let dl=0,aiAt=Infinity,nextAt=0,Tcur=1,paused=false,pausedAt=0,heat=0;
+const TS={1:5,2:3,4:1.6};
+const T=()=>TS[S.speed]*1000*(S.round===2?.6:1);
+const human=id=>S.mine.includes(id);
+const osN=T=>T.squad.filter(p=>p.os).length;
+const fits=(T,p)=>T.squad.length<25&&(!p.os||osN(T)<8);
+const maxBid=T=>T.purse-30*Math.max(0,18-(T.squad.length+1));
+const inc=b=>b<100?5:b<200?10:b<500?20:25;
+const nextBid=()=>{const L=S.lot;return L.bid==null?P[L.p].base:L.bid+inc(L.bid)};
+const can=(id,amt)=>{const Tm=S.teams[id];return fits(Tm,P[S.lot.p])&&amt<=maxBid(Tm)};
+const anySlots=()=>TEAMS.some(t=>{const Tm=S.teams[t.id];return Tm.squad.length<25&&maxBid(Tm)>=30});
+const IDEAL={W:2,B:6,A:6,P:6,S:3};
+const counts=Tm=>{const c={W:0,B:0,A:0,P:0,S:0};Tm.squad.forEach(p=>c[p.r]++);return c};
+function need(Tm,p){const d=IDEAL[p.r]-counts(Tm)[p.r];const slots=25-Tm.squad.length;return clamp(.75+.22*d,.5,1.6)*(slots<=2?.7:1)*(p.rt>80?1.15:1)}
+
+function fresh(){
+  const teams={};
+  TEAMS.forEach(t=>{teams[t.id]={purse:t.purse,start:t.purse,squad:retained(t)}});
+  const mk=P.map(p=>{const z=Math.exp(gauss()*.3);return p.real?{mv:Math.round(p.real.p*z),ip:.7}:{mv:Math.round(p.base*(p.u==='Capped'?1.15:1)*z),ip:p.u==='Capped'?.14:.05}});
+  return {phase:'auction',mine:S.pick.slice(),pick:S.pick.slice(),speed:S.speed,opts:{...S.opts},teams,mk,order:P.map(p=>p.i),li:0,round:1,unsold:[],sold:{},log:[],watch:[],lot:null,view:S.pick[0]};
+}
+
+/* ---------- lot engine ---------- */
+function prepLot(){
+  for(;;){
+    if(!anySlots())return false;
+    if(S.li>=S.order.length){
+      if(S.round===1&&S.opts.acc&&S.unsold.length){S.round=2;S.order=S.unsold.slice();S.unsold=[];S.li=0;S.flash=1}else return false;
+    }
+    const p=P[S.order[S.li]];
+    if(!TEAMS.some(t=>fits(S.teams[t.id],p)&&maxBid(S.teams[t.id])>=p.base)){if(S.round===1)S.unsold.push(p.i);S.log.unshift({p:p.i});S.li++;continue}
+    const w={};
+    TEAMS.forEach(t=>{if(human(t.id))return;const Tm=S.teams[t.id];if(!fits(Tm,p))return;const m=S.mk[p.i];const nd=need(Tm,p);
+      if(Math.random()<m.ip*nd*(S.round===2?.6:1)){const v=Math.min(maxBid(Tm),Math.round(m.mv*nd*rnd(.7,1.25)));if(v>=p.base)w[t.id]=v}});
+    S.lot={p:p.i,bid:null,lead:null,w,bids:[],done:false,res:null};
+    return true;
+  }
+}
+function armLot(){const now=performance.now();const any=Object.keys(S.lot.w).length;Tcur=any?T():Math.max(1300,T()*.5);dl=now+Tcur;schedAI()}
+const cands=()=>{const nb=nextBid(),L=S.lot;return Object.keys(L.w).filter(id=>id!==L.lead&&L.w[id]>=nb&&can(id,nb))};
+function schedAI(){aiAt=cands().length?performance.now()+rnd(.22,.7)*T():Infinity}
+function pickAI(c){const nb=nextBid();const ws=c.map(id=>S.lot.w[id]-nb+5);let r=Math.random()*ws.reduce((a,b)=>a+b,0);for(let i=0;i<c.length;i++){r-=ws[i];if(r<=0)return c[i]}return c[0]}
+function place(id,amt,quiet){
+  const L=S.lot;L.bid=amt;L.lead=id;L.bids.push([id,amt]);
+  if(quiet)return;
+  heat=Math.min(1,heat+.22);blip(human(id)?880:560);
+  Tcur=T();dl=performance.now()+Tcur;schedAI();renderBid();renderBoard();
+}
+function aiTick(){
+  const c=cands();if(!c.length){aiAt=Infinity;return}
+  const id=pickAI(c),nb=nextBid();
+  if(nb>.85*S.lot.w[id]&&Math.random()<.25){delete S.lot.w[id];schedAI();return}
+  place(id,nb);
+}
+function humanBid(id){
+  const L=S.lot;if(!L||L.done||paused||L.lead===id)return;
+  const nb=nextBid();if(!can(id,nb))return;place(id,nb);
+}
+function resolveNow(){let g=0;while(g++<500){const c=cands();if(!c.length)break;const id=pickAI(c),nb=nextBid();if(nb>.85*S.lot.w[id]&&Math.random()<.25){delete S.lot.w[id];continue}place(id,nb,true)}}
+function hammer(quiet){
+  const L=S.lot;if(L.done)return;L.done=true;const p=P[L.p];
+  if(L.lead){const Tm=S.teams[L.lead];Tm.purse-=L.bid;Tm.squad.push({n:p.n,r:p.r,os:p.os,rt:p.rt,price:L.bid,pi:p.i});S.sold[p.i]={t:L.lead,p:L.bid};L.res='sold';S.log.unshift({p:p.i,t:L.lead,a:L.bid})}
+  else{L.res='unsold';if(S.round===1)S.unsold.push(p.i);S.log.unshift({p:p.i})}
+  if(S.log.length>400)S.log.length=400;
+  if(quiet)return;
+  const mine=L.lead&&human(L.lead);
+  nextAt=performance.now()+(mine?2300:1500)/S.speed;
+  gavel();if(mine)burst(TM[L.lead].c);
+  renderStamp();renderBoard();renderPanels();persist();
+}
+function advance(){S.li++;if(prepLot()){armLot();renderLot()}else finish()}
+function simUntil(stop){
+  if(S.phase!=='auction')return;
+  let g=0;
+  for(;;){
+    if(!S.lot.done){resolveNow();hammer(true)}
+    S.li++;
+    if(!prepLot())return finish();
+    if(stop(P[S.lot.p])||g++>2000)break;
+  }
+  armLot();renderLot();persist();
+}
+function pass(){const L=S.lot;if(!L||L.done)return;resolveNow();hammer()}
+
+/* ---------- render: setup ---------- */
+function renderSetup(){
+  $('#teams').innerHTML=TEAMS.map(t=>{const r=retained(t),os=r.filter(p=>p.os).length,stars=r.slice().sort((a,b)=>b.rt-a.rt).slice(0,3).map(p=>p.n).join(', ');
+    return `<button class="tc" data-pick="${t.id}" aria-pressed="${S.pick.includes(t.id)}" style="${cv(t.id)}"><span class="you">You</span>
+      <span class="band"><b>${t.id}</b><span>${25-r.length} slots · ${8-os} overseas</span></span>
+      <span class="body"><span style="font-weight:800">${esc(t.name)}</span><span class="purse">${fmt(t.purse)}</span><span class="small mute">${esc(stars)}</span></span></button>`}).join('');
+  $('#start').disabled=!S.pick.length;
+  $('#start').textContent=S.pick.length>1?`Start with ${S.pick.length} franchises`:'Start auction';
+  $('#acc').checked=S.opts.acc;$('#real').checked=S.opts.real;
+  let sv=null;try{sv=JSON.parse(localStorage.getItem('ipl27sim')||'null')}catch(e){}
+  $('#resume').hidden=!(sv&&sv.phase==='auction');
+}
+
+/* ---------- render: auction ---------- */
+function show(id){['setup','auction','results'].forEach(s=>$('#'+s).hidden=s!==id);$('#pause').hidden=id!=='auction';scrollTo({top:0})}
+function renderLot(){
+  const L=S.lot,p=P[L.p];
+  $('#setl').innerHTML=`<b>${S.round===2?'Accelerated round':esc(setLabel(p.set))}</b>`;
+  $('#lotn').textContent=`Lot ${S.li+1} of ${S.order.length}`;
+  $('#prog').textContent=`${Object.keys(S.sold).length} sold · ${TEAMS.reduce((a,t)=>a+25-S.teams[t.id].squad.length,0)} slots left`;
+  $('#pname').textContent=p.n;
+  $('#chips').innerHTML=`<span class="chip${p.os?' os':''}">${esc(p.c)}</span><span class="chip">${RN[p.r]}</span><span class="chip">${p.u}</span><span class="chip">Base ${fmt(p.base)}</span>${S.watch.includes(p.i)?'<span class="chip" style="color:var(--gold)">★ Starred</span>':''}`;
+  $('#rm').style.width=((p.rt-45)/50*100)+'%';$('#rv').textContent=p.rt;
+  $('#realx').hidden=true;$('#stampw').innerHTML=S.flash?'<div class="flash">Accelerated round: unsold players return</div>':'';S.flash=0;
+  renderBid();renderBoard();renderPanels();
+}
+function renderBid(){
+  const L=S.lot,nb=nextBid();
+  $('#bidl').textContent=L.bid==null?'Opening at':'Current bid';
+  const a=$('#amt');a.textContent=fmt(L.bid??P[L.p].base);a.classList.add('pop');setTimeout(()=>a.classList.remove('pop'),120);
+  $('#lead').innerHTML=L.lead?`${bd(L.lead)} ${esc(TM[L.lead].name)}`:'<span class="mute">No bids yet</span>';
+  $('#tb').parentElement.style.setProperty('--tb',L.lead?TM[L.lead].c:'var(--gold)');
+  $('#ticker').innerHTML=L.bids.slice(-8).map(([id,v])=>`<span style="${cv(id)}">${id} ${fmt(v)}</span>`).join('');
+  $('#bids').innerHTML=S.mine.map((id,i)=>{const ok=!L.done&&L.lead!==id&&can(id,nb);const why=L.lead===id?'Leading':!fits(S.teams[id],P[L.p])?(S.teams[id].squad.length>=25?'Squad full':'Overseas full'):nb>maxBid(S.teams[id])?'Out of purse':'';
+    return `<button class="bid" data-bid="${id}" style="${cv(id)}" ${ok?'':'disabled'}>${S.mine.length>1?id+' · ':''}${why||'Bid '+fmt(nb)} <kbd>${i===0?'Space':i+1}</kbd></button>`}).join('');
+  $('#pass').disabled=L.done;$('#simw').disabled=!S.watch.some(i=>S.order.indexOf(i)>S.li);
+}
+function renderStamp(){
+  const L=S.lot,p=P[L.p];
+  $('#stampw').innerHTML=L.res==='sold'?`<div class="stamp" style="${cv(L.lead)}">Sold</div>`:`<div class="stamp" style="--c:#cfa9b0">Unsold</div>`;
+  if(L.res==='sold'){$('#lead').innerHTML=`${bd(L.lead)} ${esc(TM[L.lead].name)}`;$('#bidl').textContent='Sold for'}
+  else $('#bidl').textContent='No takers at';
+  $('#going').textContent='';$('#tb').style.transform='scaleX(0)';
+  renderBid();
+  if(S.opts.real){const r=p.real;let t=r?`Real auction: ${bd(r.t)} bought him for <b>${fmt(r.p)}</b>`:'Real auction: went unsold';
+    if(r&&L.res==='sold'){const ratio=L.bid/r.p;if(ratio<=.7)t+=' <span class="tag">Steal</span>';else if(ratio>=1.6)t+=' <span class="tag bad">Overpay</span>'}
+    $('#realx').innerHTML=`<span style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">${t}</span>`;$('#realx').hidden=false}
+}
+function renderBoard(){
+  const L=S.lot;
+  $('#board').innerHTML='<h3>Purse board</h3>'+TEAMS.map(t=>{const Tm=S.teams[t.id],sl=25-Tm.squad.length,os=8-osN(Tm);
+    return `<button class="trow${L&&L.lead===t.id?' on':''}${human(t.id)?' me':''}" data-team="${t.id}" style="${cv(t.id)}">${bd(t.id)}
+      <span><span class="nm">${esc(t.name)}</span><span class="bar"><i style="width:${Tm.purse/Math.max(1,Tm.start)*100}%"></i></span></span>
+      <span class="pu">${fmt(Tm.purse)}<small>${sl} slots · ${os} OS</small></span></button>`}).join('');
+}
+function renderPanels(){
+  // my squad
+  if(!S.mine.includes(S.view))S.view=S.mine[0];
+  const id=S.view,Tm=S.teams[id],c=counts(Tm),tot=Tm.squad.length;
+  const buys=Tm.squad.filter(p=>p.price),ret=Tm.squad.filter(p=>p.ret);
+  $('#mine').innerHTML=`<h3>Your squad</h3>
+    ${S.mine.length>1?`<div class="myt">${S.mine.map(m=>`<button data-view="${m}" aria-pressed="${m===id}" style="${cv(m)}">${m}</button>`).join('')}</div>`:''}
+    <div style="display:flex;gap:12px;align-items:center">${bd(id)}<div><b>${esc(TM[id].name)}</b><div class="small mute">${fmt(Tm.purse)} left · ${tot}/25 players · ${osN(Tm)}/8 overseas</div></div></div>
+    <div class="comp">${Object.keys(c).filter(k=>c[k]).map(k=>`<span style="flex:${c[k]};background:${RC[k]}" title="${RN[k]}">${k==='P'?'Pace':k==='S'?'Spin':k==='W'?'WK':k==='B'?'Bat':'AR'} ${c[k]}</span>`).join('')}</div>
+    <div class="list" style="max-height:220px">${buys.length?buys.map(p=>`<div class="li"><span class="dot" style="--c:${RC[p.r]}"></span><span><b>${esc(p.n)}</b>${p.os?' ✈':''} <span class="r">${RN[p.r]} · ${p.rt}</span></span><span class="num" style="color:var(--gold)">${fmt(p.price)}</span></div>`).join(''):'<p class="mute small" style="margin:4px 0">No buys yet. Space bids.</p>'}</div>
+    <div class="small mute">Retained (${ret.length})</div><div class="ret">${ret.map(p=>`<span>${esc(p.n)}${p.os?' ✈':''}</span>`).join('')}</div>`;
+  renderNext();
+  $('#log').innerHTML=S.log.slice(0,60).map(e=>{const p=P[e.p];return e.t?`<div class="li" style="${cv(e.t)}"><span class="dot"></span><span><b>${esc(p.n)}</b> <span class="r">→ ${e.t}</span></span><span>${fmt(e.a)}</span></div>`:`<div class="li"><span class="dot"></span><span class="mute">${esc(p.n)}</span><span class="r">Unsold</span></div>`}).join('')||'<p class="mute small">Nothing sold yet.</p>';
+}
+function renderNext(){
+  const q=$('#q').value.trim().toLowerCase();
+  let ids=S.order.slice(S.li+1);
+  ids=q?ids.filter(i=>P[i].n.toLowerCase().includes(q)).slice(0,25):ids.slice(0,12);
+  $('#next').innerHTML=ids.map(i=>{const p=P[i],w=S.watch.includes(i);return `<div class="li"><button class="star" data-w="${i}" aria-pressed="${w}" aria-label="Star ${esc(p.n)}">${w?'★':'☆'}</button><span><b>${esc(p.n)}</b>${p.os?' ✈':''} <span class="r">${RN[p.r]} · ${esc(setLabel(p.set))}</span></span><span class="r">${fmt(p.base)}</span></div>`}).join('')||'<p class="mute small">No one left matching that.</p>';
+}
+
+/* ---------- results ---------- */
+function bestXI(Tm){
+  const s=Tm.squad.slice().sort((a,b)=>b.rt-a.rt);let xi=[],os=0;
+  for(const p of s){if(xi.length===11)break;if(p.os&&os>=4)continue;xi.push(p);if(p.os)os++}
+  const swap=(test,dropTest)=>{const add=s.find(p=>!xi.includes(p)&&test(p)&&(!p.os||os<4));if(!add)return false;const drop=xi.slice().reverse().find(dropTest);if(!drop)return false;xi[xi.indexOf(drop)]=add;os+=(add.os?1:0)-(drop.os?1:0);return true};
+  if(!xi.some(p=>p.r==='W'))swap(p=>p.r==='W',p=>p.r==='B');
+  let g=0;while(xi.filter(p=>'PSA'.includes(p.r)).length<5&&g++<5){if(!swap(p=>'PS'.includes(p.r),p=>p.r==='B'||(p.r==='W'&&xi.filter(x=>x.r==='W').length>1)))break}
+  return xi;
+}
+function grade(id){
+  const Tm=S.teams[id],xi=bestXI(Tm),rest=Tm.squad.filter(p=>!xi.includes(p)).sort((a,b)=>b.rt-a.rt).slice(0,4);
+  const avg=a=>a.reduce((s,p)=>s+p.rt,0)/Math.max(1,a.length);
+  const v=.82*avg(xi)+.18*(rest.length?avg(rest):60);const c=counts(Tm),notes=[];let pen=0;
+  if(c.W<2){notes.push(c.W?'Only one keeper, so no cover if he gets injured':'No wicketkeeper in the squad');pen+=3}
+  if(c.P+c.S<6){notes.push(`Thin on specialist bowlers (${c.P+c.S})`);pen+=3}
+  if(c.S<2){notes.push(`Only ${c.S} specialist spinner${c.S===1?'':'s'}`);pen+=3}
+  if(Tm.squad.length<18){notes.push(`Squad of ${Tm.squad.length} is below the 18-player minimum`);pen+=5}
+  if(osN(Tm)<8&&Tm.purse>=200)notes.push(`${8-osN(Tm)} overseas slot${8-osN(Tm)>1?'s':''} unused`);
+  if(Tm.purse>=800)notes.push(`Left ${fmt(Tm.purse)} unspent`);
+  if(!notes.length)notes.push('Balanced squad with cover in every role');
+  return {score:clamp(Math.round((v-62)*3.6)-pen,0,100),xi,notes,spent:Tm.start-Tm.purse,buys:Tm.squad.filter(p=>p.price)};
+}
+function finish(){
+  S.phase='results';S.lot=null;persist();renderResults();show('results');
+}
+function renderResults(){
+  const G=TEAMS.map(t=>({id:t.id,...grade(t.id)})).sort((a,b)=>b.score-a.score);
+  const rank=id=>G.findIndex(g=>g.id===id)+1;
+  const top=Object.entries(S.sold).map(([i,v])=>({pl:P[i],t:v.t,a:v.p})).sort((a,b)=>b.a-a.a).slice(0,8);
+  $('#rwrap').innerHTML=`<h1>The hammer’s down</h1><p class="mute" style="margin:8px 0 0">${Object.keys(S.sold).length} players sold for ${fmt(Object.values(S.sold).reduce((a,v)=>a+v.p,0))}. Here’s how your war room did.</p>`+
+  S.mine.map(id=>{const g=G.find(x=>x.id===id),rb=REALT[id]||[];return `<div class="panel rcard" style="${cv(id)}">
+    <div class="rtop"><div class="num grade">${g.score}<small>/100</small></div><div><div style="display:flex;gap:10px;align-items:center">${bd(id)}<h2 style="font-size:32px">${esc(TM[id].name)}</h2></div>
+      <p style="margin:8px 0 0;font-size:20px"><b>Rank ${rank(id)} of 10</b> · ${g.buys.length?`spent ${fmt(g.spent)} on ${g.buys.length} player${g.buys.length===1?'':'s'}`:'bought nobody'} · ${fmt(S.teams[id].purse)} left</p></div></div>
+    <div class="cols">
+      <div><h3>Squad notes</h3><ul class="notes">${g.notes.map(n=>`<li>${esc(n)}</li>`).join('')}</ul></div>
+      <div><h3>Best XI</h3><div class="list" style="max-height:none">${g.xi.map(p=>`<div class="li"><span class="dot" style="--c:${RC[p.r]}"></span><span><b>${esc(p.n)}</b>${p.os?' ✈':''}${p.price?'<span class="tag">New</span>':''} <span class="r">${RN[p.r]}</span></span><span class="r">${p.rt}</span></div>`).join('')}</div></div>
+      <div><h3>Your buys vs reality</h3><div class="list" style="max-height:none">${g.buys.map(p=>{const r=P[p.pi].real;return `<div class="li"><span class="dot" style="--c:${RC[p.r]}"></span><span><b>${esc(p.n)}</b> <span class="r">real: ${r?r.t+' '+fmt(r.p):'unsold'}</span></span><span class="num" style="color:var(--gold)">${fmt(p.price)}</span></div>`}).join('')||'<p class="mute">You didn’t buy anyone.</p>'}</div>
+        <p class="small mute">The real ${id} bought ${rb.length?rb.map(i=>esc(P[i].n)+' ('+fmt(P[i].real.p)+')').join(', '):'nobody from this pool'}.</p></div>
+    </div></div>`}).join('')+
+  `<div class="panel lg"><h3 style="font-size:28px">League table</h3>${G.map((g,i)=>`<div class="lgr" style="${cv(g.id)}"><span class="num" style="font-size:22px">${i+1}</span>${bd(g.id)}<span><span style="font-weight:800">${esc(TM[g.id].name)}${human(g.id)?' <span class="tag">You</span>':''}</span><span class="bar"><i style="width:${g.score}%"></i></span></span><span class="num" style="font-size:26px">${g.score}</span></div>`).join('')}</div>
+  <div class="panel lg"><h3 style="font-size:28px">Biggest buys in your auction</h3>${top.map(x=>`<div class="li" style="${cv(x.t)}"><span class="dot"></span><span><b>${esc(x.pl.n)}</b> <span class="r">→ ${x.t} · real: ${x.pl.real?x.pl.real.t+' '+fmt(x.pl.real.p):'unsold'}</span></span><span class="num" style="color:var(--gold)">${fmt(x.a)}</span></div>`).join('')}</div>
+  <div class="acts"><button class="cta" id="copy" style="margin:0">Copy summary</button><button id="again">New auction</button><span id="copied" class="mute" role="status"></span></div>`;
+}
+function summary(){
+  const G=TEAMS.map(t=>({id:t.id,...grade(t.id)})).sort((a,b)=>b.score-a.score);
+  return S.mine.map(id=>{const g=G.find(x=>x.id===id);return `My IPL 2027 auction as ${TM[id].name}: ${g.score}/100, rank ${G.indexOf(g)+1} of 10.\nBuys: ${g.buys.map(p=>p.n+' '+fmt(p.price)).join(', ')||'none'}\nBest XI: ${g.xi.map(p=>p.n).join(', ')}`}).join('\n\n');
+}
+
+/* ---------- team modal ---------- */
+function openTeam(id){
+  const Tm=S.teams[id],g={W:[],B:[],A:[],P:[],S:[]};Tm.squad.forEach(p=>g[p.r].push(p));
+  $('#mbody').innerHTML=`<div style="display:flex;gap:12px;align-items:center">${bd(id)}<h3 style="font-size:28px">${esc(TM[id].name)}</h3></div>
+    <p class="mute" style="margin:0">${fmt(Tm.purse)} left · ${Tm.squad.length}/25 · ${osN(Tm)}/8 overseas</p>
+    ${Object.keys(g).map(k=>g[k].length?`<div><b>${RN[k]}s</b><div class="list" style="max-height:none">${g[k].map(p=>`<div class="li"><span class="dot" style="--c:${RC[k]}"></span><span>${esc(p.n)}${p.os?' ✈':''}</span><span class="${p.price?'num':'r'}" style="${p.price?'color:var(--gold)':''}">${p.price?fmt(p.price):'Retained'}</span></div>`).join('')}</div></div>`:'').join('')}
+    <button id="mclose">Close</button>`;
+  $('#modal').hidden=false;$('#mclose').focus();
+}
+
+/* ---------- sky canvas ---------- */
+const cvs=$('#sky'),cx=cvs.getContext('2d');const RM=matchMedia('(prefers-reduced-motion: reduce)').matches;
+let W=0,H=0,parts=[];
+function size(){const d=devicePixelRatio||1;W=innerWidth;H=innerHeight;cvs.width=W*d;cvs.height=H*d;cx.setTransform(d,0,0,d,0,0);if(RM)drawSky(0)}
+function hill(y,amp,f,ph,col){cx.beginPath();cx.moveTo(0,H);for(let x=0;x<=W+20;x+=20)cx.lineTo(x,y+Math.sin(x*f+ph)*amp+Math.sin(x*f*2.3+ph*1.7)*amp*.35);cx.lineTo(W,H);cx.closePath();cx.fillStyle=col;cx.fill()}
+function drawSky(now){
+  const t=now/1000;heat*=.985;
+  const g=cx.createLinearGradient(0,0,0,H);g.addColorStop(0,'#3d0f20');g.addColorStop(.55,'#2a0a16');g.addColorStop(1,'#1c080f');cx.fillStyle=g;cx.fillRect(0,0,W,H);
+  const sx=W*.74,sy=H*.36,sr=Math.min(W,H)*.15*(1+heat*.18+Math.sin(t*.6)*.015);
+  const glow=cx.createRadialGradient(sx,sy,sr*.6,sx,sy,sr*3.2);glow.addColorStop(0,'rgba(246,185,59,.38)');glow.addColorStop(1,'rgba(246,185,59,0)');cx.fillStyle=glow;cx.fillRect(0,0,W,H);
+  cx.beginPath();cx.arc(sx,sy,sr,0,7);cx.fillStyle='#f6b93b';cx.fill();
+  hill(H*.56,26,.004,t*.08,'#4a1427');hill(H*.66,34,.003,1.5-t*.06,'#3a0f1e');hill(H*.78,22,.005,3+t*.05,'#2a0a16');
+  if(parts.length){parts=parts.filter(p=>p.l>0);parts.forEach(p=>{p.x+=p.vx;p.y+=p.vy;p.vy+=.12;p.l--;cx.fillStyle=p.c;cx.save();cx.translate(p.x,p.y);cx.rotate(p.l*.2);cx.fillRect(-4,-2,8,4);cx.restore()})}
+}
+function burst(c){if(RM)return;for(let i=0;i<90;i++)parts.push({x:W*rnd(.3,.7),y:H*.3,vx:rnd(-6,6),vy:rnd(-9,-2),l:rnd(60,110),c:i%3?c:'#f6b93b'})}
+
+/* ---------- sound ---------- */
+let ac=null;
+function au(){if(!S.opts.snd)return null;try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();if(ac.state==='suspended')ac.resume()}catch(e){return null}return ac}
+function blip(f=660,d=.07,v=.06,type='triangle'){const a=au();if(!a)return;const o=a.createOscillator(),g=a.createGain();o.type=type;o.frequency.value=f;g.gain.setValueAtTime(v,a.currentTime);g.gain.exponentialRampToValueAtTime(.0001,a.currentTime+d);o.connect(g).connect(a.destination);o.start();o.stop(a.currentTime+d)}
+function gavel(){blip(120,.22,.35,'sine');setTimeout(()=>blip(80,.3,.3,'sine'),90)}
+
+/* ---------- persistence ---------- */
+function persist(){try{localStorage.setItem('ipl27sim',JSON.stringify(S))}catch(e){}}
+
+/* ---------- main loop ---------- */
+function loop(now){
+  requestAnimationFrame(loop);
+  if(!RM)drawSky(now);
+  if(S.phase!=='auction'||paused||!S.lot)return;
+  const L=S.lot;
+  if(!L.done){
+    if(now>=aiAt)aiTick();
+    if(now>=dl)hammer();
+    else{const f=clamp((dl-now)/Tcur,0,1);$('#tb').style.transform=`scaleX(${f})`;$('#going').textContent=L.bid==null?'':f<.33?'Going twice…':f<.62?'Going once…':''}
+  }else if(now>=nextAt)advance();
+}
+function setPause(v){const now=performance.now();if(v===paused)return;paused=v;if(v)pausedAt=now;else{const d=now-pausedAt;dl+=d;aiAt+=d;nextAt+=d}$('#pause').textContent=paused?'Resume':'Pause';$('#going').textContent=paused?'Paused':''}
+
+function begin(){au();S=fresh();show('auction');if(prepLot()){armLot();renderLot()}else finish();persist()}
+function restore(){
+  if(S.phase==='auction'){show('auction');if(!S.lot||S.lot.done){if(!S.lot&&prepLot()){armLot();renderLot()}else advance()}else{armLot();renderLot()}}
+  else if(S.phase==='results'){renderResults();show('results')}
+  else{renderSetup();show('setup')}
+  $('#spd').value=S.speed;syncSnd();
+}
+function syncSnd(){$('#snd').textContent=S.opts.snd?'Sound on':'Sound off';$('#snd').setAttribute('aria-pressed',S.opts.snd)}
+
+/* ---------- events ---------- */
+document.addEventListener('click',e=>{
+  const b=e.target.closest('button');if(!b)return;
+  if(b.dataset.pick){const id=b.dataset.pick,i=S.pick.indexOf(id);if(i>=0)S.pick.splice(i,1);else{if(S.pick.length>=3)S.pick.shift();S.pick.push(id)}renderSetup();return}
+  if(b.dataset.bid)return humanBid(b.dataset.bid);
+  if(b.dataset.team)return openTeam(b.dataset.team);
+  if(b.dataset.view){S.view=b.dataset.view;return renderPanels()}
+  if(b.dataset.w){const i=+b.dataset.w,k=S.watch.indexOf(i);k>=0?S.watch.splice(k,1):S.watch.push(i);renderNext();renderBid();return}
+  switch(b.id){
+    case 'start':return begin();
+    case 'resume':try{S=JSON.parse(localStorage.getItem('ipl27sim'))}catch(e){}au();return restore();
+    case 'pass':return pass();
+    case 'simset':{const s=P[S.lot.p].set,r=S.round;return simUntil(p=>p.set!==s||S.round!==r||S.watch.includes(p.i))}
+    case 'simw':return simUntil(p=>S.watch.includes(p.i));
+    case 'simall':return simUntil(()=>false);
+    case 'pause':return setPause(!paused);
+    case 'snd':S.opts.snd=!S.opts.snd;syncSnd();return;
+    case 'mclose':$('#modal').hidden=true;return;
+    case 'again':S={phase:'setup',pick:S.mine.slice(),speed:S.speed,opts:S.opts};try{localStorage.removeItem('ipl27sim')}catch(e){}renderSetup();show('setup');return;
+    case 'copy':navigator.clipboard.writeText(summary()).then(()=>$('#copied').textContent='Copied to clipboard',()=>$('#copied').textContent='Copy was blocked by the browser');return;
+  }
+});
+$('#modal').addEventListener('click',e=>{if(e.target.id==='modal')$('#modal').hidden=true});
+$('#acc').addEventListener('change',e=>S.opts.acc=e.target.checked);
+$('#real').addEventListener('change',e=>S.opts.real=e.target.checked);
+$('#spd').addEventListener('change',e=>{S.speed=+e.target.value});
+$('#q').addEventListener('input',renderNext);
+document.addEventListener('keydown',e=>{
+  if(e.key==='Escape'){if(!$('#modal').hidden){$('#modal').hidden=true;return}if(S.phase==='auction')setPause(!paused);return}
+  if(S.phase!=='auction'||/INPUT|SELECT|TEXTAREA/.test(e.target.tagName)||e.metaKey||e.ctrlKey)return;
+  if(e.key===' '){e.preventDefault();humanBid(S.mine[0])}
+  else if(['1','2','3'].includes(e.key)&&S.mine[+e.key-1])humanBid(S.mine[+e.key-1]);
+  else if(e.key==='p'||e.key==='P')pass();
+  else if(e.key==='s'||e.key==='S')$('#simset').click();
+});
+addEventListener('resize',size);
+
+const boot=d=>{if(d&&d.phase)S=d;size();restore();requestAnimationFrame(loop)};
+boot({});
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,43 @@
+{
+  "season": 2026,
+  "type": "mini",
+  "auctionDate": "2025-12-16",
+  "venue": "Etihad Arena, Abu Dhabi",
+  "rules": {
+    "squadMax": 25,
+    "squadMin": 18,
+    "overseasMax": 8,
+    "overseasInXIMax": 4,
+    "rtmCards": 0,
+    "minPlayerPriceLakh": 30,
+    "bidSteps": [
+      {
+        "belowLakh": 100,
+        "stepLakh": 5
+      },
+      {
+        "belowLakh": 200,
+        "stepLakh": 10
+      },
+      {
+        "belowLakh": 500,
+        "stepLakh": 20
+      },
+      {
+        "belowLakh": null,
+        "stepLakh": 25
+      }
+    ],
+    "acceleratedRound": true
+  },
+  "sources": {
+    "pool": "Official TATA IPL 2026 Auction List (369 players, set order, reserve prices, capped status), and remaining purses after the 15 Nov 2025 retentions, as transcribed in github.com/Venu200723/ipl-auction",
+    "ledger": "IPL auction ledger 2008-2026 (github.com/Akshitha133/ipl-moneyball, data/ipl_auction_cleaned_v2.csv): sold, unsold, retained, drafted and traded players with prices, compiled from iplt20.com auction pages (2021 on) and Wikipedia personnel lists backed by ESPNcricinfo and Cricbuzz (2008-2020)",
+    "squads": "Cricsheet IPL ball-by-ball data, 2008-2026 (cricsheet.org, via the github.com/ritesh-ojha/IPL-DATASET mirror): squads who played each season, and every player's record before the auction",
+    "notes": [
+      "bidSteps are approximate.",
+      "Auqib Nabi is in the results but not in our copy of the auction list; he is added at the end with an estimated base price.",
+      "Yarra Prithviraj is in the results but not in our copy of the auction list; he is added at the end with an estimated base price."
+    ]
+  }
+}

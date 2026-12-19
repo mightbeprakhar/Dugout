@@ -1,0 +1,52 @@
+@import 'tailwindcss';
+
+/* Dugout: auction night under the floodlights.
+   Indigo night hall, brass for money, floodlight cream for the spotlight, ball red for the hammer. */
+@theme {
+  --color-hall: #110d27;
+  --color-hall-2: #1a1540;
+  --color-hall-3: #251e57;
+  --color-chalk: #f1ecf8;
+  --color-mute: #a69fc7;
+  --color-brass: #f2b544;
+  --color-brass-deep: #b87d16;
+  --color-spot: #fff3d4;
+  --color-ball: #e3343f;
+  --color-line: rgb(241 236 248 / 0.11);
+  --font-display: 'Big Shoulders Display Variable', 'Arial Narrow', Impact, sans-serif;
+  --font-sans: 'Onest Variable', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --radius-paddle: 999px 999px 18px 18px;
+}
+
+:root { color-scheme: dark; -webkit-tap-highlight-color: transparent; }
+
+html, body { background: var(--color-hall); color: var(--color-chalk); }
+body {
+  font-family: var(--font-sans);
+  font-size: 16px;
+  line-height: 1.5;
+  min-height: 100dvh;
+  overflow-x: clip;
+  -webkit-font-smoothing: antialiased;
+}
+
+button { cursor: pointer; touch-action: manipulation; }
+button:disabled { cursor: not-allowed; }
+:focus-visible { outline: 3px solid var(--color-brass); outline-offset: 2px; border-radius: 8px; }
+
+.font-display { font-family: var(--font-display); font-optical-sizing: auto; }
+.tabular { font-variant-numeric: tabular-nums; }
+
+/* Thin scrollbars inside panels */
+.scroll-thin { scrollbar-width: thin; scrollbar-color: rgb(241 236 248 / 0.2) transparent; }
+.no-scrollbar { scrollbar-width: none; }
+.no-scrollbar::-webkit-scrollbar { display: none; }
+
+/* Range input in brass */
+input[type='range'] { accent-color: var(--color-brass); }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; scroll-behavior: auto !important; }
+}
+
+.safe-bottom { padding-bottom: max(12px, env(safe-area-inset-bottom)); }

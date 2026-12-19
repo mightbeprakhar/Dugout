@@ -1,0 +1,944 @@
+[
+  {
+    "id": "CSK",
+    "name": "Chennai Super Kings",
+    "colors": {
+      "primary": "#f9cd05",
+      "onPrimary": "#231900"
+    },
+    "purseLakh": 200,
+    "retained": [
+      {
+        "id": "albie-morkel",
+        "name": "Albie Morkel",
+        "role": "AR",
+        "overseas": true,
+        "ratingEstimate": 73
+      },
+      {
+        "id": "suresh-raina",
+        "name": "Suresh Raina",
+        "role": "BAT",
+        "overseas": false,
+        "ratingEstimate": 73
+      },
+      {
+        "id": "muttiah-muralitharan",
+        "name": "Muttiah Muralitharan",
+        "role": "SPIN",
+        "overseas": true,
+        "ratingEstimate": 73
+      },
+      {
+        "id": "matthew-hayden",
+        "name": "Matthew Hayden",
+        "role": "BAT",
+        "overseas": true,
+        "ratingEstimate": 70
+      },
+      {
+        "id": "parthiv-patel",
+        "name": "Parthiv Patel",
+        "role": "WK",
+        "overseas": false,
+        "ratingEstimate": 69
+      },
+      {
+        "id": "michael-hussey",
+        "name": "Michael Hussey",
+        "role": "BAT",
+        "overseas": true,
+        "ratingEstimate": 67
+      },
+      {
+        "id": "makhaya-ntini",
+        "name": "Makhaya Ntini",
+        "role": "PACE",
+        "overseas": true,
+        "ratingEstimate": 66
+      },
+      {
+        "id": "thilan-thushara",
+        "name": "Thilan Thushara",
+        "role": "PACE",
+        "overseas": true,
+        "ratingEstimate": 65
+      },
+      {
+        "id": "lakshmipathy-balaji",
+        "name": "Lakshmipathy Balaji",
+        "role": "PACE",
+        "overseas": false,
+        "ratingEstimate": 61
+      },
+      {
+        "id": "manpreet-gony",
+        "name": "Manpreet Gony",
+        "role": "PACE",
+        "overseas": false,
+        "ratingEstimate": 61
+      },
+      {
+        "id": "murali-vijay",
+        "name": "Murali Vijay",
+        "role": "BAT",
+        "overseas": false,
+        "ratingEstimate": 61
+      },
+      {
+        "id": "ravichandran-ashwin",
+        "name": "Ravichandran Ashwin",
+        "role": "AR",
+        "overseas": false,
+        "ratingEstimate": 61
+      },
+      {
+        "id": "chandrasekar-ganapathy",
+        "name": "Chandrasekar Ganapathy",
+        "role": "AR",
+        "overseas": false,
+        "ratingEstimate": 61
+      },
+      {
+        "id": "shadab-jakati",
+        "name": "Shadab Jakati",
+        "role": "AR",
+        "overseas": false,
+        "ratingEstimate": 60
+      },
+      {
+        "id": "sudeep-tyagi",
+        "name": "Sudeep Tyagi",
+        "role": "PACE",
+        "overseas": false,
+        "ratingEstimate": 60
+      },
+      {
+        "id": "subramaniam-badrinath",
+        "name": "Subramaniam Badrinath",
+        "role": "BAT",
+        "overseas": false,
+        "ratingEstimate": 61
+      },
+      {
+        "id": "ms-dhoni",
+        "name": "MS Dhoni",
+        "role": "WK",
+        "overseas": false,
+        "ratingEstimate": 75
+      },
+      {
+        "id": "joginder-sharma",
+        "name": "Joginder Sharma",
+        "role": "AR",
+        "overseas": false,
+        "ratingEstimate": 65
+      },
+      {
+        "id": "george-bailey",
+        "name": "George Bailey",
+        "role": "BAT",
+        "overseas": true,
+        "ratingEstimate": 61
+      }
+    ]
+  },
+  {
+    "id": "DCH",
+    "name": "Deccan Chargers",
+    "colors": {
+      "primary": "#b9c6da",
+      "onPrimary": "#0d1a33"
+    },
+    "purseLakh": 450,
+    "retained": [
+      {
+        "id": "harmeet-singh",
+        "name": "Harmeet Singh",
+        "role": "SPIN",
+        "overseas": false,
+        "ratingEstimate": 57
+      },
+      {
+        "id": "rohit-sharma",
+        "name": "Rohit Sharma",
+        "role": "BAT",
+        "overseas": false,
+        "ratingEstimate": 67
+      },
+      {
+        "id": "adam-gilchrist",
+        "name": "Adam Gilchrist",
+        "role": "WK",
+        "overseas": true,
+        "ratingEstimate": 78
+      },
+      {
+        "id": "pragyan-ojha",
+        "name": "Pragyan Ojha",
+        "role": "SPIN",
+        "overseas": false,
+        "ratingEstimate": 77
+      },
+      {
+        "id": "rp-singh",
+        "name": "RP Singh",
+        "role": "PACE",
+        "overseas": false,
+        "ratingEstimate": 72
+      },
+      {
+        "id": "tirumalasetti-suman",
+        "name": "Tirumalasetti Suman",
+        "role": "BAT",
+        "overseas": false,
+        "ratingEstimate": 62
+      },
+      {
+        "id": "andrew-symonds",
+        "name": "Andrew Symonds",
+        "role": "AR",
+        "overseas": true,
+        "ratingEstimate": 83
+      },
+      {
+        "id": "herschelle-gibbs",
+        "name": "Herschelle Gibbs",
+        "role": "BAT",
+        "overseas": true,
+        "ratingEstimate": 58
+      },
+      {
+        "id": "venugopal-rao",
+        "name": "Venugopal Rao",
+        "role": "BAT",
+        "overseas": false,
+        "ratingEstimate": 60
+      },
+      {
+        "id": "ryan-harris",
+        "name": "Ryan Harris",
+        "role": "PACE",
+        "overseas": true,
+        "ratingEstimate": 65
+      },
+      {
+        "id": "dwayne-smith",
+        "name": "Dwayne Smith",
+        "role": "AR",
+        "overseas": true,
+        "ratingEstimate": 75
+      },
+      {
+        "id": "vvs-laxman",
+        "name": "VVS Laxman",
+        "role": "BAT",
+        "overseas": false,
+        "ratingEstimate": 53
+      },
+      {
+        "id": "wpujc-vaas",
+        "name": "WPUJC Vaas",
+        "role": "PACE",
+        "overseas": true,
+        "ratingEstimate": 63
+      },
+      {
+        "id": "jaskaran-singh",
+        "name": "Jaskaran Singh",
+        "role": "PACE",
+        "overseas": false,
+        "ratingEstimate": 61
+      },
+      {
+        "id": "aa-bilakhia",
+        "name": "AA Bilakhia",
+        "role": "BAT",
+        "overseas": false,
+        "ratingEstimate": 53
+      }
+    ]
+  },
+  {
+    "id": "DD",
+    "name": "Delhi Daredevils",
+    "colors": {
+      "primary": "#3b6fd6",
+      "onPrimary": "#fff"
+    },
+    "purseLakh": 400,
+    "retained": [
+      {
+        "id": "moises-henriques",
+        "name": "Moises Henriques",
+        "role": "AR",
+        "overseas": true,
+        "ratingEstimate": 64
+      },
+      {
+        "id": "dinesh-karthik",
+        "name": "Dinesh Karthik",
+        "role": "WK",
+        "overseas": false,
+        "ratingEstimate": 71
+      },
+      {
+        "id": "gautam-gambhir",
+        "name": "Gautam Gambhir",
+        "role": "BAT",
+        "overseas": false,
+        "ratingEstimate": 64
+      },
+      {
+        "id": "amit-mishra",
+        "name": "Amit Mishra",
+        "role": "SPIN",
+        "overseas": false,
+        "ratingEstimate": 78
+      },
+      {
+        "id": "virender-sehwag",
+        "name": "Virender Sehwag",
+        "role": "BAT",
+        "overseas": false,
+        "ratingEstimate": 76
+      },
+      {
+        "id": "ab-de-villiers",
+        "name": "AB de Villiers",
+        "role": "WK",
+        "overseas": true,
+        "ratingEstimate": 73
+      },
+      {
+        "id": "dirk-nannes",
+        "name": "Dirk Nannes",
+        "role": "PACE",
+        "overseas": true,
+        "ratingEstimate": 69
+      },
+      {
+        "id": "pradeep-sangwan",
+        "name": "Pradeep Sangwan",
+        "role": "AR",
+        "overseas": false,
+        "ratingEstimate": 71
+      },
+      {
+        "id": "tillakaratne-dilshan",
+        "name": "Tillakaratne Dilshan",
+        "role": "AR",
+        "overseas": true,
+        "ratingEstimate": 77
+      },
+      {
+        "id": "mithun-manhas",
+        "name": "Mithun Manhas",
+        "role": "AR",
+        "overseas": false,
+        "ratingEstimate": 65
+      },
+      {
+        "id": "david-warner",
+        "name": "David Warner",
+        "role": "BAT",
+        "overseas": true,
+        "ratingEstimate": 61
+      },
+      {
+        "id": "ashish-nehra",
+        "name": "Ashish Nehra",
+        "role": "PACE",
+        "overseas": false,
+        "ratingEstimate": 75
+      },
+      {
+        "id": "rajat-bhatia",
+        "name": "Rajat Bhatia",
+        "role": "AR",
+        "overseas": false,
+        "ratingEstimate": 74
+      },
+      {
+        "id": "daniel-vettori",
+        "name": "Daniel Vettori",
+        "role": "AR",
+        "overseas": true,
+        "ratingEstimate": 72
+      },
+      {
+        "id": "farveez-maharoof",
+        "name": "Farveez Maharoof",
+        "role": "AR",
+        "overseas": true,
+        "ratingEstimate": 83
+      },
+      {
+        "id": "andrew-mcdonald",
+        "name": "Andrew McDonald",
+        "role": "AR",
+        "overseas": true,
+        "ratingEstimate": 63
+      },
+      {
+        "id": "vy-mahesh",
+        "name": "VY Mahesh",
+        "role": "PACE",
+        "overseas": false,
+        "ratingEstimate": 62
+      },
+      {
+        "id": "yogesh-nagar",
+        "name": "Yogesh Nagar",
+        "role": "BAT",
+        "overseas": false,
+        "ratingEstimate": 61
+      }
+    ]
+  },
+  {
+    "id": "KXIP",
+    "name": "Kings XI Punjab",
+    "colors": {
+      "primary": "#e8303a",
+      "onPrimary": "#fff"
+    },
+    "purseLakh": 225,
+    "retained": [
+      {
+        "id": "yuvraj-singh",
+        "name": "Yuvraj Singh",
+        "role": "AR",
+        "overseas": false,
+        "ratingEstimate": 79
+      },
+      {
+        "id": "piyush-chawla",
+        "name": "Piyush Chawla",
+        "role": "SPIN",
+        "overseas": false,
+        "ratingEstimate": 71
+      },
+      {
+        "id": "irfan-pathan",
+        "name": "Irfan Pathan",
+        "role": "AR",
+        "overseas": false,
+        "ratingEstimate": 83
+      },
+      {
+        "id": "kumar-sangakkara",
+        "name": "Kumar Sangakkara",
+        "role": "WK",
+        "overseas": true,
+        "ratingEstimate": 68
+      },
+      {
+        "id": "mahela-jayawardene",
+        "name": "Mahela Jayawardene",
+        "role": "BAT",
+        "overseas": true,
+        "ratingEstimate": 68
+      },
+      {
+        "id": "ramesh-powar",
+        "name": "Ramesh Powar",
+        "role": "SPIN",
+        "overseas": false,
+        "ratingEstimate": 71
+      },
+      {
+        "id": "karan-goel",
+        "name": "Karan Goel",
+        "role": "BAT",
+        "overseas": false,
+        "ratingEstimate": 47
+      },
+      {
+        "id": "ravi-bopara",
+        "name": "Ravi Bopara",
+        "role": "AR",
+        "overseas": true,
+        "ratingEstimate": 67
+      },
+      {
+        "id": "sreesanth",
+        "name": "Sreesanth",
+        "role": "PACE",
+        "overseas": false,
+        "ratingEstimate": 63
+      },
+      {
+        "id": "brett-lee",
+        "name": "Brett Lee",
+        "role": "PACE",
+        "overseas": true,
+        "ratingEstimate": 76
+      },
+      {
+        "id": "sunny-sohal",
+        "name": "Sunny Sohal",
+        "role": "BAT",
+        "overseas": false,
+        "ratingEstimate": 56
+      },
+      {
+        "id": "vikramjeet-malik",
+        "name": "Vikramjeet Malik",
+        "role": "PACE",
+        "overseas": false,
+        "ratingEstimate": 61
+      },
+      {
+        "id": "vrv-singh",
+        "name": "VRV Singh",
+        "role": "PACE",
+        "overseas": false,
+        "ratingEstimate": 55
+      }
+    ]
+  },
+  {
+    "id": "KKR",
+    "name": "Kolkata Knight Riders",
+    "colors": {
+      "primary": "#8150cc",
+      "onPrimary": "#fff"
+    },
+    "purseLakh": 475,
+    "retained": [
+      {
+        "id": "manoj-tiwary",
+        "name": "Manoj Tiwary",
+        "role": "AR",
+        "overseas": false,
+        "ratingEstimate": 64
+      },
+      {
+        "id": "owais-shah",
+        "name": "Owais Shah",
+        "role": "BAT",
+        "overseas": true,
+        "ratingEstimate": 62
+      },
+      {
+        "id": "sourav-ganguly",
+        "name": "Sourav Ganguly",
+        "role": "BAT",
+        "overseas": false,
+        "ratingEstimate": 51
+      },
+      {
+        "id": "wriddhiman-saha",
+        "name": "Wriddhiman Saha",
+        "role": "WK",
+        "overseas": false,
+        "ratingEstimate": 70
+      },
+      {
+        "id": "murali-kartik",
+        "name": "Murali Kartik",
+        "role": "SPIN",
+        "overseas": false,
+        "ratingEstimate": 68
+      },
+      {
+        "id": "brendon-mccullum",
+        "name": "Brendon McCullum",
+        "role": "BAT",
+        "overseas": true,
+        "ratingEstimate": 69
+      },
+      {
+        "id": "ishant-sharma",
+        "name": "Ishant Sharma",
+        "role": "PACE",
+        "overseas": false,
+        "ratingEstimate": 68
+      },
+      {
+        "id": "ajit-agarkar",
+        "name": "Ajit Agarkar",
+        "role": "AR",
+        "overseas": false,
+        "ratingEstimate": 67
+      },
+      {
+        "id": "chris-gayle",
+        "name": "Chris Gayle",
+        "role": "BAT",
+        "overseas": true,
+        "ratingEstimate": 62
+      },
+      {
+        "id": "ashok-dinda",
+        "name": "Ashok Dinda",
+        "role": "PACE",
+        "overseas": false,
+        "ratingEstimate": 67
+      },
+      {
+        "id": "brad-hodge",
+        "name": "Brad Hodge",
+        "role": "BAT",
+        "overseas": true,
+        "ratingEstimate": 63
+      },
+      {
+        "id": "angelo-mathews",
+        "name": "Angelo Mathews",
+        "role": "AR",
+        "overseas": true,
+        "ratingEstimate": 62
+      },
+      {
+        "id": "laxmi-ratan-shukla",
+        "name": "Laxmi Ratan Shukla",
+        "role": "AR",
+        "overseas": false,
+        "ratingEstimate": 70
+      },
+      {
+        "id": "david-hussey",
+        "name": "David Hussey",
+        "role": "BAT",
+        "overseas": true,
+        "ratingEstimate": 66
+      },
+      {
+        "id": "ajantha-mendis",
+        "name": "Ajantha Mendis",
+        "role": "SPIN",
+        "overseas": true,
+        "ratingEstimate": 66
+      },
+      {
+        "id": "charl-langeveldt",
+        "name": "Charl Langeveldt",
+        "role": "PACE",
+        "overseas": true,
+        "ratingEstimate": 67
+      }
+    ]
+  },
+  {
+    "id": "MI",
+    "name": "Mumbai Indians",
+    "colors": {
+      "primary": "#4aa3ff",
+      "onPrimary": "#04203f"
+    },
+    "purseLakh": 475,
+    "retained": [
+      {
+        "id": "harshal-patel",
+        "name": "Harshal Patel",
+        "role": "PACE",
+        "overseas": false,
+        "ratingEstimate": 62
+      },
+      {
+        "id": "harbhajan-singh",
+        "name": "Harbhajan Singh",
+        "role": "SPIN",
+        "overseas": false,
+        "ratingEstimate": 81
+      },
+      {
+        "id": "sachin-tendulkar",
+        "name": "Sachin Tendulkar",
+        "role": "BAT",
+        "overseas": false,
+        "ratingEstimate": 63
+      },
+      {
+        "id": "lasith-malinga",
+        "name": "Lasith Malinga",
+        "role": "PACE",
+        "overseas": true,
+        "ratingEstimate": 82
+      },
+      {
+        "id": "dwayne-bravo",
+        "name": "Dwayne Bravo",
+        "role": "AR",
+        "overseas": true,
+        "ratingEstimate": 78
+      },
+      {
+        "id": "zaheer-khan",
+        "name": "Zaheer Khan",
+        "role": "PACE",
+        "overseas": false,
+        "ratingEstimate": 67
+      },
+      {
+        "id": "saurabh-tiwary",
+        "name": "Saurabh Tiwary",
+        "role": "BAT",
+        "overseas": false,
+        "ratingEstimate": 60
+      },
+      {
+        "id": "jp-duminy",
+        "name": "JP Duminy",
+        "role": "AR",
+        "overseas": true,
+        "ratingEstimate": 83
+      },
+      {
+        "id": "sanath-jayasuriya",
+        "name": "Sanath Jayasuriya",
+        "role": "AR",
+        "overseas": true,
+        "ratingEstimate": 82
+      },
+      {
+        "id": "abhishek-nayar",
+        "name": "Abhishek Nayar",
+        "role": "AR",
+        "overseas": false,
+        "ratingEstimate": 75
+      },
+      {
+        "id": "shikhar-dhawan",
+        "name": "Shikhar Dhawan",
+        "role": "BAT",
+        "overseas": false,
+        "ratingEstimate": 59
+      },
+      {
+        "id": "dhawal-kulkarni",
+        "name": "Dhawal Kulkarni",
+        "role": "PACE",
+        "overseas": false,
+        "ratingEstimate": 65
+      }
+    ]
+  },
+  {
+    "id": "RR",
+    "name": "Rajasthan Royals",
+    "colors": {
+      "primary": "#ff3d9a",
+      "onPrimary": "#2b0016"
+    },
+    "purseLakh": 200,
+    "retained": [
+      {
+        "id": "yusuf-pathan",
+        "name": "Yusuf Pathan",
+        "role": "AR",
+        "overseas": false,
+        "ratingEstimate": 86
+      },
+      {
+        "id": "shane-warne",
+        "name": "Shane Warne",
+        "role": "SPIN",
+        "overseas": true,
+        "ratingEstimate": 72
+      },
+      {
+        "id": "naman-ojha",
+        "name": "Naman Ojha",
+        "role": "WK",
+        "overseas": false,
+        "ratingEstimate": 62
+      },
+      {
+        "id": "siddharth-trivedi",
+        "name": "Siddharth Trivedi",
+        "role": "PACE",
+        "overseas": false,
+        "ratingEstimate": 64
+      },
+      {
+        "id": "munaf-patel",
+        "name": "Munaf Patel",
+        "role": "PACE",
+        "overseas": false,
+        "ratingEstimate": 74
+      },
+      {
+        "id": "abhishek-raut",
+        "name": "Abhishek Raut",
+        "role": "AR",
+        "overseas": false,
+        "ratingEstimate": 65
+      },
+      {
+        "id": "graeme-smith",
+        "name": "Graeme Smith",
+        "role": "BAT",
+        "overseas": true,
+        "ratingEstimate": 60
+      },
+      {
+        "id": "swapnil-asnodkar",
+        "name": "Swapnil Asnodkar",
+        "role": "AR",
+        "overseas": false,
+        "ratingEstimate": 68
+      },
+      {
+        "id": "kamran-khan",
+        "name": "Kamran Khan",
+        "role": "PACE",
+        "overseas": false,
+        "ratingEstimate": 69
+      },
+      {
+        "id": "dimitri-mascarenhas",
+        "name": "Dimitri Mascarenhas",
+        "role": "AR",
+        "overseas": true,
+        "ratingEstimate": 73
+      },
+      {
+        "id": "morne-morkel",
+        "name": "Morne Morkel",
+        "role": "PACE",
+        "overseas": true,
+        "ratingEstimate": 64
+      }
+    ]
+  },
+  {
+    "id": "RCB",
+    "name": "Royal Challengers Bangalore",
+    "colors": {
+      "primary": "#d8282f",
+      "onPrimary": "#fff"
+    },
+    "purseLakh": 200,
+    "retained": [
+      {
+        "id": "virat-kohli",
+        "name": "Virat Kohli",
+        "role": "BAT",
+        "overseas": false,
+        "ratingEstimate": 53
+      },
+      {
+        "id": "anil-kumble",
+        "name": "Anil Kumble",
+        "role": "SPIN",
+        "overseas": false,
+        "ratingEstimate": 81
+      },
+      {
+        "id": "robin-uthappa",
+        "name": "Robin Uthappa",
+        "role": "BAT",
+        "overseas": false,
+        "ratingEstimate": 55
+      },
+      {
+        "id": "jacques-kallis",
+        "name": "Jacques Kallis",
+        "role": "AR",
+        "overseas": true,
+        "ratingEstimate": 66
+      },
+      {
+        "id": "rahul-dravid",
+        "name": "Rahul Dravid",
+        "role": "BAT",
+        "overseas": false,
+        "ratingEstimate": 61
+      },
+      {
+        "id": "praveen-kumar",
+        "name": "Praveen Kumar",
+        "role": "PACE",
+        "overseas": false,
+        "ratingEstimate": 63
+      },
+      {
+        "id": "vinay-kumar",
+        "name": "Vinay Kumar",
+        "role": "PACE",
+        "overseas": false,
+        "ratingEstimate": 62
+      },
+      {
+        "id": "manish-pandey",
+        "name": "Manish Pandey",
+        "role": "BAT",
+        "overseas": false,
+        "ratingEstimate": 70
+      },
+      {
+        "id": "dale-steyn",
+        "name": "Dale Steyn",
+        "role": "PACE",
+        "overseas": true,
+        "ratingEstimate": 73
+      },
+      {
+        "id": "ross-taylor",
+        "name": "Ross Taylor",
+        "role": "BAT",
+        "overseas": true,
+        "ratingEstimate": 72
+      },
+      {
+        "id": "mark-boucher",
+        "name": "Mark Boucher",
+        "role": "WK",
+        "overseas": true,
+        "ratingEstimate": 68
+      },
+      {
+        "id": "kevin-pietersen",
+        "name": "Kevin Pietersen",
+        "role": "BAT",
+        "overseas": true,
+        "ratingEstimate": 57
+      },
+      {
+        "id": "roelof-van-der-merwe",
+        "name": "Roelof van der Merwe",
+        "role": "SPIN",
+        "overseas": true,
+        "ratingEstimate": 68
+      },
+      {
+        "id": "balachandra-akhil",
+        "name": "Balachandra Akhil",
+        "role": "AR",
+        "overseas": false,
+        "ratingEstimate": 70
+      },
+      {
+        "id": "kp-appanna",
+        "name": "KP Appanna",
+        "role": "SPIN",
+        "overseas": false,
+        "ratingEstimate": 64
+      },
+      {
+        "id": "pankaj-singh",
+        "name": "Pankaj Singh",
+        "role": "PACE",
+        "overseas": false,
+        "ratingEstimate": 53
+      },
+      {
+        "id": "shreevats-goswami",
+        "name": "Shreevats Goswami",
+        "role": "WK",
+        "overseas": false,
+        "ratingEstimate": 57
+      },
+      {
+        "id": "abhimanyu-mithun",
+        "name": "Abhimanyu Mithun",
+        "role": "PACE",
+        "overseas": false,
+        "ratingEstimate": 60
+      }
+    ]
+  }
+]

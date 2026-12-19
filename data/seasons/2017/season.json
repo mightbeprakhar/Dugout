@@ -1,0 +1,43 @@
+{
+  "season": 2017,
+  "type": "mini",
+  "auctionDate": "2017-02-20",
+  "venue": "Bengaluru",
+  "rules": {
+    "squadMax": 27,
+    "squadMin": 16,
+    "overseasMax": 9,
+    "overseasInXIMax": 4,
+    "rtmCards": 0,
+    "minPlayerPriceLakh": 10,
+    "bidSteps": [
+      {
+        "belowLakh": 100,
+        "stepLakh": 5
+      },
+      {
+        "belowLakh": 200,
+        "stepLakh": 10
+      },
+      {
+        "belowLakh": 500,
+        "stepLakh": 20
+      },
+      {
+        "belowLakh": null,
+        "stepLakh": 25
+      }
+    ],
+    "acceleratedRound": true
+  },
+  "sources": {
+    "ledger": "IPL auction ledger 2008-2026 (github.com/Akshitha133/ipl-moneyball, data/ipl_auction_cleaned_v2.csv): sold, unsold, retained, drafted and traded players with prices, compiled from iplt20.com auction pages (2021 on) and Wikipedia personnel lists backed by ESPNcricinfo and Cricbuzz (2008-2020)",
+    "squads": "Cricsheet IPL ball-by-ball data, 2008-2026 (cricsheet.org, via the github.com/ritesh-ojha/IPL-DATASET mirror): squads who played each season, and every player's record before the auction",
+    "notes": [
+      "Only the players who went under the hammer and are in the ledger are in the pool, mostly the ones who were sold; the full register and the real lot order are not in our sources, so sets and order are arranged by us in the IPL style.",
+      "Base prices missing from the ledger are estimated from the sale price; capped status is a guess from the base price.",
+      "Retained squads combine the retentions, trades and direct signings in the ledger with players Cricsheet shows playing for the same franchise the season before and after, so retained players who never played are missing.",
+      "Remaining purses are not in our sources: each team gets what it really spent plus a quarter, and at least half the typical purse."
+    ]
+  }
+}

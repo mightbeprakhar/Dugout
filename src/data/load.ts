@@ -1,0 +1,133 @@
+// Season data: one folder per auction in data/seasons/<year>/ (season, teams, pool, results, sim, stats).
+//
+// The catalog (what seasons exist, their date, size and type) is tiny and always bundled. The seasons
+// themselves are loaded on demand so the first screen stays light on mobile data:
+//   await loadSeason(2018)   // fetches the chunk once, then getSeason(2018) works synchronously
+// The room server, scripts and tests import src/data/all.ts, which registers every season up front.
+
+import type { PoolPlayer, RealResult, Rules, SeasonData, TeamSeason } from '../engine/types';
+import type { PlayerStats, SeasonModel, SimFile, Venue } from '../sim/model';
+import catalog from '../../data/seasons/index.json';
+import venuesFile from '../../data/venues.json';
+
+export interface SeasonMeta {
+  season: number;
+  type: 'mini' | 'mega';
+  auctionDate: string;
+  venue: string;
+  teams: { id: string; name: string; colors: { primary: string; onPrimary: string } }[];
+  pool: number;
+  sold: number;
+  spendLakh: number;
+  retained: number;
+  rtm: boolean;
+  impactPlayer: boolean;
+  /** True when only the sold players are in the pool (no full register in our sources). */
+  soldOnly: boolean;
+  /** One line about the auction, for the season picker. */
+  blurb: string;
+}
+
+export interface SeasonFiles {
+  season: { season: number; type: string; auctionDate: string; venue: string; rules: Rules; sources: Record<string, unknown> };
+  teams: TeamSeason[];
+  pool: PoolPlayer[];
+  results: RealResult[];
+  sim: SimFile;
+  stats: Record<string, PlayerStats>;
+}
+
+interface Bundle { data: SeasonData; meta: SeasonMeta; model: SeasonModel; sources: Record<string, unknown> }
+
+const metas = (catalog as SeasonMeta[]).slice().sort((a, b) => b.season - a.season);
+export const availableSeasons = metas.map(m => m.season);
+export const latestSeason = availableSeasons[0]!;
+
+export function getSeasonMeta(year: number): SeasonMeta {
+  const m = metas.find(x => x.season === year);
+  if (!m) throw new Error(`No data for season ${year}`);
+  return m;
+}
+export const seasonMetas = (): SeasonMeta[] => metas;
+
+const cache = new Map<number, Bundle>();
+const pending = new Map<number, Promise<Bundle>>();
+
+// One entry per season folder. Each import becomes its own chunk.
+const loaders: Record<number, () => Promise<SeasonFiles>> = {
+  2027: () => import('../../data/seasons/2027/bundle').then(m => m.default),
+  2026: () => import('../../data/seasons/2026/bundle').then(m => m.default),
+  2025: () => import('../../data/seasons/2025/bundle').then(m => m.default),
+  2024: () => import('../../data/seasons/2024/bundle').then(m => m.default),
+  2023: () => import('../../data/seasons/2023/bundle').then(m => m.default),
+  2022: () => import('../../data/seasons/2022/bundle').then(m => m.default),
+  2021: () => import('../../data/seasons/2021/bundle').then(m => m.default),
+  2020: () => import('../../data/seasons/2020/bundle').then(m => m.default),
+  2019: () => import('../../data/seasons/2019/bundle').then(m => m.default),
+  2018: () => import('../../data/seasons/2018/bundle').then(m => m.default),
+  2017: () => import('../../data/seasons/2017/bundle').then(m => m.default),
+  2016: () => import('../../data/seasons/2016/bundle').then(m => m.default),
+  2015: () => import('../../data/seasons/2015/bundle').then(m => m.default),
+  2014: () => import('../../data/seasons/2014/bundle').then(m => m.default),
+  2013: () => import('../../data/seasons/2013/bundle').then(m => m.default),
+  2012: () => import('../../data/seasons/2012/bundle').then(m => m.default),
+  2011: () => import('../../data/seasons/2011/bundle').then(m => m.default),
+  2010: () => import('../../data/seasons/2010/bundle').then(m => m.default),
+  2009: () => import('../../data/seasons/2009/bundle').then(m => m.default),
+  2008: () => import('../../data/seasons/2008/bundle').then(m => m.default),
+};
+
+/** Turn a season's files into what the engine and simulator use, and remember it. */
+export function registerSeason(f: SeasonFiles): void {
+  const year = f.season.season;
+  const meta = getSeasonMeta(year);
+  const data: SeasonData = {
+    season: year,
+    type: f.season.type as 'mini' | 'mega',
+    rules: f.season.rules,
+    teams: f.teams,
+    pool: f.pool.map(p => (f.stats[p.id]?.teams ? { ...p, played: f.stats[p.id]!.teams } : p)),
+    results: f.results,
+  };
+  const grounds = venuesFile.venues as Omit<Venue, 'home'>[];
+  const ground = (id: string, home: string): Venue => {
+    const g = grounds.find(v => v.id === id);
+    if (!g) throw new Error(`Unknown ground ${id} in ${year}`);
+    return { ...g, home, shift: f.sim.scoring?.shift ?? 0 };
+  };
+  const venues: Venue[] = [];
+  for (const [team, id] of Object.entries(f.sim.home ?? {})) venues.push(ground(id, team));
+  for (const id of [...(f.sim.neutral ?? []), ...Object.values(f.sim.playoffs)]) if (!venues.some(v => v.id === id)) venues.push(ground(id, ''));
+  const model: SeasonModel = {
+    season: year, impactPlayer: f.sim.impactPlayer, format: f.sim.format, venues, neutral: f.sim.neutral,
+    playoffs: f.sim.playoffs, notes: [...f.sim.notes, ...venuesFile.notes.slice(0, 1)], stats: f.stats,
+  };
+  cache.set(year, { data, meta, model, sources: f.season.sources });
+}
+
+export const isSeasonLoaded = (year: number): boolean => cache.has(year);
+
+export function loadSeason(year: number): Promise<SeasonData> {
+  const hit = cache.get(year);
+  if (hit) return Promise.resolve(hit.data);
+  const loader = loaders[year];
+  if (!loader) return Promise.reject(new Error(`No data for season ${year}`));
+  let p = pending.get(year);
+  if (!p) {
+    p = loader().then(f => { if (!cache.has(year)) registerSeason(f); return cache.get(year)!; });
+    pending.set(year, p);
+    p.catch(() => pending.delete(year));
+  }
+  return p.then(b => b.data);
+}
+
+function bundle(year: number): Bundle {
+  const b = cache.get(year);
+  if (!b) throw new Error(`Season ${year} is not loaded yet: await loadSeason(${year}) first`);
+  return b;
+}
+
+export const getSeason = (year: number): SeasonData => bundle(year).data;
+/** Venues, format, rules and player stats the season simulator needs. */
+export const getSeasonModel = (year: number): SeasonModel => bundle(year).model;
+export const getSeasonSources = (year: number): Record<string, unknown> => bundle(year).sources;
