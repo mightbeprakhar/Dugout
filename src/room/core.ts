@@ -4,8 +4,9 @@
 // shared-screen play, so there is exactly one implementation of the game flow. It has no I/O: the
 // host environment gives it a scheduler and calls broadcast hooks.
 
-import { aiRtmAction, aiStep, aiWantsToBid, bid as engineBid, canBid, closeLot, createAuction, nextBidLakh, nextLot, player, rtmActor, rtmDecide, rtmMaxRaise, settleRtm, simulateLot, simulateUntil, type RtmAction } from '../engine/auction';
+import { aiCandidates, aiRtmAction, aiStep, aiWantsToBid, bid as engineBid, canBid, closeLot, createAuction, nextBidLakh, nextLot, player, rtmActor, rtmDecide, rtmMaxRaise, settleRtm, simulateLot, simulateUntil, type RtmAction } from '../engine/auction';
 import type { AuctionState, SeasonData, TeamId } from '../engine/types';
+import { personalityOf, reaction } from '../engine/personality';
 import { availableSeasons, getSeason, getSeasonMeta, latestSeason } from '../data/load';
 import { HAMMER_MS, REVEAL_MS, RTM_MS } from './protocol';
 import type { ClientMsg, GameEvent, Member, PublicAuction, PublicLot, RoomSettings, RoomView, Speed, Stage } from './protocol';
@@ -219,7 +220,9 @@ export class RoomCore {
     const remaining = Math.max(0, this.deadline - this.sched.now());
     this.timers.hammer = this.sched.set(() => this.hammer(), remaining);
     if (aiWantsToBid(this.data, s)) {
-      const delay = Math.min((0.2 + 0.5 * this.random()) * this.totalMs, Math.max(0, remaining - 180));
+      // Quick-fire franchises jump in sooner, patient ones let the clock run (personality.ts).
+      const quickest = Math.min(...aiCandidates(this.data, s).map(id => reaction(personalityOf(id))));
+      const delay = Math.min((0.2 + 0.5 * this.random()) * quickest * this.totalMs, Math.max(0, remaining - 180));
       this.timers.ai = this.sched.set(() => this.aiTurn(), delay);
     }
   }

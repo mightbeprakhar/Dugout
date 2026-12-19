@@ -1,6 +1,6 @@
 # Season data pipeline
 
-`build-seasons.ts` builds every past season in `data/seasons/<year>/`, the `stats.json` for every season (2027 included), and the catalog `data/seasons/index.json`. The 2027 register, retentions and results are hand-curated and are not overwritten; only its `stats.json` is.
+`build-seasons.ts` builds every past season in `data/seasons/<year>/`, the `stats.json` for every season (2027 included), and the catalog `data/seasons/index.json`. The 2027 register, retentions and results are hand-curated and are not overwritten; only its `stats.json` is. Each `stats.json` line also lists `teams`, the franchises the player played for before that season (most recent last), which feeds the "Ex-" chip and the AI's loyalty.
 
 ```bash
 npm run data:seasons -- <sources-dir> [2008,2011,...]

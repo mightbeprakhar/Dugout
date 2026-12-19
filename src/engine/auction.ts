@@ -8,6 +8,7 @@
 
 import type { AuctionState, PlayerId, PoolPlayer, Role, SeasonData, Settings, TeamId, TeamState } from './types';
 import { gauss, next, rand, seedFrom } from './rng';
+import { hesitation, personalityOf, taste } from './personality';
 
 export type Result = { ok: true } | { ok: false; reason: BidRefusal };
 export type BidRefusal = 'not-running' | 'no-open-lot' | 'unknown-team' | 'already-leading' | 'squad-full' | 'overseas-full' | 'purse';
@@ -164,10 +165,14 @@ function aiLimitsFor(data: SeasonData, state: AuctionState, p: PoolPlayer): Reco
   const k = state.settings.realism;
   const realTeam = real ? state.teams[real.team] : undefined;
   const realTeamCanChase = !!realTeam && !realTeam.human && !fits(data, realTeam, p);
+  // Second-round lots count as late in the auction.
+  const progress = state.round === 2 ? 1 : state.cursor / Math.max(1, state.order.length - 1);
   for (const t of Object.values(state.teams)) {
     if (t.human || fits(data, t, p)) continue;
     const m = state.market[p.id]!;
-    const nd = need(data, state, t, p);
+    // The franchise's own taste (personality.ts) shapes its free-market view of the player.
+    const like = taste(personalityOf(t.id), p, m.rating, progress, t.id);
+    const nd = need(data, state, t, p) * like;
     let interest: number, value: number;
     if (real && real.team === t.id) {
       interest = 0.55 + 0.45 * k; // the real buyer usually turns up
@@ -181,7 +186,7 @@ function aiLimitsFor(data: SeasonData, state: AuctionState, p: PoolPlayer): Reco
       value = anchored * real.priceLakh * rand(state, 0.6, 0.97) + (1 - anchored) * m.valueLakh * nd * rand(state, 0.7, 1.25);
     } else {
       // Went unsold in reality.
-      interest = (p.status === 'capped' ? 0.14 : 0.05) * nd * (1 - 0.6 * k);
+      interest = (p.status === 'capped' ? 0.14 : 0.05) * nd * like * (1 - 0.6 * k);
       value = m.valueLakh * nd * rand(state, 0.7, 1.25);
     }
     if (state.round === 2) interest *= 0.6;
@@ -214,7 +219,7 @@ export function aiStep(data: SeasonData, state: AuctionState): TeamId | null {
   let r = rand(state, 0, weights.reduce((a, b) => a + b, 0));
   let pick = cands[0]!;
   for (let i = 0; i < cands.length; i++) { r -= weights[i]!; if (r <= 0) { pick = cands[i]!; break; } }
-  if (amount > 0.85 * lot.aiLimits[pick]! && rand(state, 0, 1) < 0.25) { delete lot.aiLimits[pick]; return null; }
+  if (amount > 0.85 * lot.aiLimits[pick]! && rand(state, 0, 1) < hesitation(personalityOf(pick))) { delete lot.aiLimits[pick]; return null; }
   bid(data, state, pick);
   return pick;
 }

@@ -19,6 +19,8 @@ To play online rooms with phones on the same Wi‑Fi, open `http://<your-compute
 - **Pass and play**: up to three people on one screen, each with their own bid button and key (1, 2, 3).
 - **Online rooms**: create a room, share the link or the 5-letter code, friends claim franchises from their phones. Unclaimed franchises are AI. The room server runs the hammer clock so everyone sees the same countdown; if the host leaves, someone else becomes host and the auction carries on. Dropped connections rejoin as the same person.
 
+Every AI franchise bids in its own style, measured from its real auctions: KKR moves early and brings old faces home, Rajasthan plays Moneyball, Gujarat pays what it takes for bowlers, Punjab spends freely on stars. The style shows on each team tile and in the auction rail, and a player's last franchise shows as an "Ex-" chip on the lot.
+
 Keys on a laptop: Space bid, P pass, S skip the rest of the set, Esc pause. When a Right to Match call is yours, Space uses the card and P lets the player go.
 
 ## After the auction

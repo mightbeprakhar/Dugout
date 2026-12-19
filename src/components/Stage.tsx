@@ -11,6 +11,7 @@ import type { PublicAuction, PublicLot, RoomView } from '../room/protocol';
 import { Portrait } from './Portrait';
 import { Paddle, cx } from './ui';
 import { estimateRating } from '../engine/auction';
+import { franchiseOf } from '../engine/personality';
 
 export type Call = 'none' | 'once' | 'twice';
 
@@ -31,6 +32,11 @@ export function Stage({ data, auction, lot, view, receivedAt, onCall, showRealit
   const sold = lot.status === 'sold' && leader;
   const unsold = lot.status === 'unsold';
   const rating = estimateRating(data, p);
+  // Former franchises, in this season's names (Delhi Daredevils shows as DC from 2019).
+  const asNow = (id: string) => data.teams.find(t => franchiseOf(t.id) === franchiseOf(id))?.id ?? id;
+  const former = [...new Set((p.played ?? []).map(asNow).reverse())].reverse(); // most recent last
+  const ex = former.at(-1);
+  const exAll = former.join(', ');
   const real = data.results.find(r => r.playerId === p.id);
   const [call, setCall] = useState<Call>('none');
   const lotIndex = auction.cursor + 1;
@@ -69,6 +75,7 @@ export function Stage({ data, auction, lot, view, receivedAt, onCall, showRealit
               <span className={cx('rounded-full px-2.5 py-1', p.overseas ? 'bg-[#ff6f8f] text-hall' : 'bg-hall-3')}>{p.country}</span>
               <span className="rounded-full bg-hall-3 px-2.5 py-1 capitalize">{p.status}</span>
               <span className="rounded-full bg-hall-3 px-2.5 py-1">Base {money(p.basePriceLakh)}</span>
+              {ex && !(p.prevTeam && data.rules.rtm) && <span className="rounded-full bg-hall-3 px-2.5 py-1 text-mute" title={`Played for ${exAll} before this auction`}>Ex-{ex}</span>}
               {p.prevTeam && data.rules.rtm && <span className="rounded-full border border-brass/50 px-2.5 py-1 text-brass" title="His old franchise may use a Right to Match card">RTM {p.prevTeam}</span>}
             </div>
             <RatingMeter value={rating} />

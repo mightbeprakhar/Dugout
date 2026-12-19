@@ -86,7 +86,7 @@ export function registerSeason(f: SeasonFiles): void {
     type: f.season.type as 'mini' | 'mega',
     rules: f.season.rules,
     teams: f.teams,
-    pool: f.pool,
+    pool: f.pool.map(p => (f.stats[p.id]?.teams ? { ...p, played: f.stats[p.id]!.teams } : p)),
     results: f.results,
   };
   const grounds = venuesFile.venues as Omit<Venue, 'home'>[];

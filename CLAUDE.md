@@ -11,6 +11,7 @@ The game is called **Dugout**.
 Phases 1–3 are playable, and phase 4 is mostly done: every IPL auction from 2008 to 2027 can be replayed solo, on a shared screen (up to 3) and in online rooms, with each era's teams (Deccan Chargers, Kochi Tuskers, Pune Warriors, Gujarat Lions, Rising Pune, Delhi Daredevils, Kings XI Punjab), purses (dollar auctions converted to rupees), overseas caps and Right to Match. Then the season simulator plays every squad's season 1,000 times on real IPL numbers as of that auction (Cricsheet ball-by-ball), in that season's format (8, 9 or 10 teams; semi-finals up to 2010; South Africa 2009, UAE 2020) and scoring like that season really did and the results screen shows title odds, finishing positions, key players, cap races and a sample season, next to the room vote and the reality check.
 
 - `src/engine/` — the auction engine in pure TypeScript, tested. **Build the UI on top of it; don't re-implement auction rules in components.**
+- `src/engine/personality.ts` — each franchise's bidding style (tempo, stars, loyalty to former players, youth, overseas, thrift, favourite roles, pace), measured from what it really did in every auction since 2008. `taste()` scales the AI's free-market valuation; `hesitation()` and `reaction()` set how readily it walks away and how fast it bids. Defunct names map to their franchise (DD→DC, KXIP→PBKS). Former teams come from `stats.json` `teams` as `PoolPlayer.played`.
 - `src/room/core.ts` — `RoomCore`: engine + hammer clock + AI timing + seats + votes, with an injected scheduler. **The one implementation of game flow.** It runs on the PartyKit server (`party/server.ts`) for online rooms and in the browser (`src/client/useLocalRoom.ts`) for solo/shared play. `src/room/protocol.ts` has the messages and the public view.
 - `src/components/` — the UI. `Game.tsx` renders any room view (local or online) and sends intents; `Stage.tsx` is the lot under the spotlight; `Results.tsx` the end screen.
 - `src/sim/` — the season simulator (phase 3), pure TypeScript:
@@ -56,7 +57,7 @@ Next.js (App Router) + TypeScript + Tailwind + Framer Motion; Canvas/WebGL for b
   - Skip-ahead buttons use `simulateLot()` / `simulateUntil(stop)`.
 - In multiplayer the **room server** runs the engine and the clock; clients only send "bid" intents. All randomness comes from the seeded RNG in state, so replays are deterministic.
 - Money is **integer lakh** everywhere (100 lakh = 1 crore). Format for display only.
-- `settings.realism` (0–1): 1 = AI franchises chase what they really bought at about the real price (≈77% of real buys land with the real team in sims); 0 = free market. If a human takes a real target, the AI looks for a replacement in the same role.
+- `settings.realism` (0–1): 1 = AI franchises chase what they really bought at about the real price (≈77% of real buys land with the real team in sims); 0 = free market. If a human takes a real target, the AI looks for a replacement in the same role. Each franchise's personality (`personality.ts`) tilts the market part of its valuations and its bid timing.
 - **Right to Match**: when a lot is hammered and the player's `prevTeam` has RTM cards left, `closeLot()` puts the lot in status `rtm` instead of selling. Stages: `claim` (previous team says yes/no) → `raise` (2025 rules, `rules.rtm.finalRaise`: the winning bidder may raise once) → `match`. Drive it with `rtmActor()`/`rtmDecide()`, `aiRtmAction()` for AI teams, or `settleRtm()` to resolve automatically. `nextLot()` refuses while a lot is `open` or `rtm`. RoomCore gives a human `RTM_MS` to decide and defaults to no.
 - `grade.ts` no longer ranks squads (the season simulator does); its best XI and balance notes still feed the squad card.
 
@@ -103,5 +104,5 @@ Indigo night hall, brass for money, floodlight cream for the spotlight, ball red
 - DLS uses the Duckworth–Lewis model form with approximate parameters, not the official Standard Edition table.
 - Nahid Rana (RR, ₹15 Cr) is in reported results but not in our copy of the register.
 - AI-only sims sell ~60 players for ~₹170 Cr vs the real 68 for ₹223 Cr; tune spend upward.
-- Team personalities (aggressive early, bargain hunters, loyalty) from the spec aren't in the AI yet.
+- Personalities only shape the free-market part of AI valuations, so at realism 1 they show mostly in rivalries and timing; at realism 0 every team still spends most of its purse in the first third of lots.
 - Idle humans in an online room hold every lot to the full timer; they need to pass. An auto-pass option would help.

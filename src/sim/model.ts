@@ -51,6 +51,8 @@ export interface PlayerStats {
   bat: number; bowl: number;
   bowlType: BowlType;
   keeper?: boolean;
+  /** Teams of this season he played for in earlier IPL seasons, most recent last. */
+  teams?: string[];
 }
 
 /** data/seasons/<year>/sim.json */

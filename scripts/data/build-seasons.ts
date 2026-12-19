@@ -512,6 +512,23 @@ function person(name: string, year: number, franchise?: string, prevFranchise?: 
   const p = matchPerson(cs, name, { year, franchise: franchise && franchiseOf(franchise), prevFranchise: prevFranchise && franchiseOf(prevFranchise) }, CS_ALIAS);
   return p;
 }
+/** Season team ids a player turned out for before this auction, most recent last (for loyalty and "ex-" chips). */
+function formerTeams(cp: CsPerson | null, S: number, teams: string[]): string[] {
+  if (!cp) return [];
+  const out: string[] = [];
+  for (const y of [...cp.seasons.keys()].filter(y => y < S).sort()) {
+    for (const key of cp.seasons.get(y)!.teams) {
+      const id = teams.find(t => franchiseOf(t) === key);
+      if (id) { const i = out.indexOf(id); if (i >= 0) out.splice(i, 1); out.push(id); }
+    }
+  }
+  return out;
+}
+const withTeams = (sk: StatLine | null, cp: CsPerson | null, S: number, teams: string[]): StatLine | null => {
+  if (!sk) return sk;
+  const t = formerTeams(cp, S, teams);
+  return t.length ? { ...sk, teams: t } : sk;
+};
 const playedFor = (p: CsPerson | null, year: number, franchise: string) => !!p?.seasons.get(year)?.teams.has(franchiseOf(franchise));
 
 // ---------- helpers for seasons without an official register ----------
@@ -618,7 +635,7 @@ function finishSeason(cfg: Config, drafts: { p: Draft; set: string }[], retained
       const ordered = !!RETAINED[S];
       const tier = ordered ? [88, 84, 80, 76, 72, 70][Math.min(r.order, 5)]! : 62;
       let rating = r.priceLakh ? ratingFromPrice(r.priceLakh) : tier;
-      const sk = skillsFor(cs, cp, S, role, rating, st);
+      const sk = withTeams(skillsFor(cs, cp, S, role, rating, st), cp, S, cfg.teams);
       if (sk) { stats[pid] = sk; if (!r.priceLakh) rating = ordered ? Math.round((ratingFromSkills(role, sk) + tier) / 2) : ratingFromSkills(role, sk); }
       else if (!cp) unmatched.push(`${S} retained ${k.name} (${id})`);
       return { id: pid, name: k.name, role, overseas: k.overseas ?? csOverseas(cp) ?? false, ratingEstimate: rating };
@@ -639,7 +656,7 @@ function finishSeason(cfg: Config, drafts: { p: Draft; set: string }[], retained
     let role = p.role;
     if ((role === 'PACE' || role === 'SPIN') && st) role = st === 'spin' ? 'SPIN' : 'PACE';
     const rating = real ? ratingFromPrice(real.priceLakh) : ratingFromBase(p.base, cfg.rules.minPlayerPriceLakh, p.status === 'capped');
-    const sk = skillsFor(cs, cp, S, role, rating, st);
+    const sk = withTeams(skillsFor(cs, cp, S, role, rating, st), cp, S, cfg.teams);
     if (sk) stats[id] = sk;
     else if (!cp && (real?.priceLakh ?? 0) >= 100) unmatched.push(`${S} ${p.name} (${real?.team} ${real?.priceLakh})`);
     const out: PoolPlayer & { prevTeam?: string } = {
@@ -973,14 +990,14 @@ function stats2027() {
   const stats: Record<string, StatLine> = {};
   for (const t of teams) for (const r of t.retained) {
     const cp = person(display(r.name), 2027, t.id, t.id);
-    const sk = skillsFor(cs, cp, 2027, r.role, r.ratingEstimate, info(r.name).styleType ?? phaseBowlType(cp, 2027));
+    const sk = withTeams(skillsFor(cs, cp, 2027, r.role, r.ratingEstimate, info(r.name).styleType ?? phaseBowlType(cp, 2027)), cp, 2027, teams.map(t => t.id));
     if (sk) stats[r.id] = sk; else if (!cp) unmatched.push(`2027 retained ${r.name} (${t.id})`);
   }
   for (const p of pool) {
     const real = results.find(r => r.playerId === p.id);
     const cp = person(display(p.name), 2027, real?.team);
     const rating = real ? ratingFromPrice(real.priceLakh) : ratingFromBase(p.basePriceLakh, 30, p.status === 'capped');
-    const sk = skillsFor(cs, cp, 2027, p.role, rating, info(p.name).styleType ?? phaseBowlType(cp, 2027));
+    const sk = withTeams(skillsFor(cs, cp, 2027, p.role, rating, info(p.name).styleType ?? phaseBowlType(cp, 2027)), cp, 2027, teams.map(t => t.id));
     if (sk) stats[p.id] = sk; else if (!cp && (real?.priceLakh ?? 0) >= 100) unmatched.push(`2027 ${p.name}`);
   }
   writeStats(2027, stats);

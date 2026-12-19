@@ -18,6 +18,8 @@ export interface PoolPlayer {
   basePriceLakh: number;
   /** Franchise that may use a Right to Match card on him (eras with RTM). */
   prevTeam?: TeamId;
+  /** Teams in this auction he played for in earlier IPL seasons, most recent last (from Cricsheet). */
+  played?: TeamId[];
 }
 
 export interface RetainedPlayer {

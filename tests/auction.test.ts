@@ -102,3 +102,44 @@ describe('full auction', () => {
     expect(s.cursor).toBe(1);
   });
 });
+
+describe('team personalities', () => {
+  it('every franchise in every season has a personality, and old names map to the same one', async () => {
+    const { PERSONALITIES, personalityOf, franchiseOf } = await import('../src/engine/personality');
+    const { availableSeasons } = await import('../src/data/all');
+    for (const y of availableSeasons) for (const t of getSeason(y).teams) expect(PERSONALITIES[franchiseOf(t.id)], `${y} ${t.id}`).toBeDefined();
+    expect(personalityOf('DD')).toBe(personalityOf('DC'));
+    expect(personalityOf('KXIP')).toBe(personalityOf('PBKS'));
+  });
+
+  it('taste follows the traits', async () => {
+    const { personalityOf, taste, playedFor } = await import('../src/engine/personality');
+    const d22 = getSeason(2022);
+    const former = d22.pool.find(p => p.played?.includes('KKR'))!;
+    expect(playedFor(former, 'KKR')).toBe(true);
+    expect(taste(personalityOf('KKR'), former, 70, 0.5, 'KKR')).toBeGreaterThan(taste(personalityOf('KKR'), { ...former, played: [] }, 70, 0.5, 'KKR'));
+    // KKR moves early, RR waits
+    const p = { ...former, played: [] };
+    expect(taste(personalityOf('KKR'), p, 70, 0, 'KKR')).toBeGreaterThan(taste(personalityOf('KKR'), p, 70, 1, 'KKR'));
+    expect(taste(personalityOf('RR'), p, 70, 0, 'RR')).toBeLessThan(taste(personalityOf('RR'), p, 70, 1, 'RR'));
+    // a marquee player is worth more to star chasers than to Moneyball
+    expect(taste(personalityOf('RCB'), p, 90, 0.5, 'RCB')).toBeGreaterThan(taste(personalityOf('RR'), p, 90, 0.5, 'RR'));
+  });
+
+  it('shapes free-market squads: bowling-first franchises put more money on bowlers', () => {
+    const d22 = getSeason(2022);
+    const share: Record<string, [number, number]> = {};
+    for (let seed = 0; seed < 8; seed++) {
+      const s = createAuction(d22, { realism: 0, humans: [] }, seed);
+      simulateUntil(d22, s, () => false);
+      for (const [id, v] of Object.entries(s.sold)) {
+        const r = player(d22, id).role;
+        const x = (share[v.team] ??= [0, 0]);
+        x[1] += v.priceLakh;
+        if (r === 'PACE' || r === 'SPIN') x[0] += v.priceLakh;
+      }
+    }
+    const of = (ids: string[]) => ids.reduce((a, id) => a + share[id]![0], 0) / ids.reduce((a, id) => a + share[id]![1], 0);
+    expect(of(['GT', 'SRH', 'RR'])).toBeGreaterThan(of(['DC', 'PBKS', 'LSG', 'RCB']) + 0.1);
+  });
+});

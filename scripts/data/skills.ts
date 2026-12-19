@@ -17,6 +17,8 @@ export interface StatLine {
   bat: number; bowl: number;
   bowlType: 'pace' | 'spin';
   keeper?: boolean;
+  /** Teams of this season he played for in earlier IPL seasons, most recent last. */
+  teams?: string[];
 }
 
 // Where an exactly league-average record lands. Tuned with `npm run season` so the engine stays at ~186/6.

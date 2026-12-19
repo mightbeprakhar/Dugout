@@ -3,6 +3,7 @@
 
 import { useMemo, useState } from 'react';
 import { player } from '../engine/auction';
+import { personalityOf } from '../engine/personality';
 import type { Role, SeasonData, TeamId } from '../engine/types';
 import { money, ROLE_LABEL, setLabel } from '../lib/format';
 import { squadOf, summaries, teamMeta } from '../lib/squads';
@@ -48,7 +49,7 @@ export function TeamBoard({ data, auction, lot, members, mine, passed, onPick, p
               <span className="font-display grid size-8 flex-none place-items-center rounded-full text-[13px] font-extrabold" style={{ background: t.colors.primary, color: t.colors.onPrimary }}>{t.id}</span>
               <span className="min-w-0 flex-1">
                 <span className="block truncate text-[13px] font-semibold leading-tight">
-                  {owner ? owner.name : 'AI'}
+                  {owner ? owner.name : <span title={personalityOf(t.id).blurb}>AI <span className="font-normal text-mute">· {personalityOf(t.id).label}</span></span>}
                   {me && owner?.name !== 'You' && <span className="text-brass"> · you</span>}
                   {owner && !owner.online && <span className="text-mute"> · away</span>}
                   {passed.includes(r.id) && lot?.status === 'open' && <span className="text-mute"> · out</span>}
