@@ -3,15 +3,18 @@
 
 import { useEffect, useState } from 'react';
 import type { RoomClient } from '../client/types';
-import { getSeason } from '../data/load';
+import { useSeason } from '../client/useSeason';
+import { getSeasonMeta } from '../data/load';
 import { Backdrop } from './Backdrop';
+import { SeasonPicker } from './SeasonPicker';
 import { RealismSlider, SpeedChoice } from './SettingsFields';
 import { TeamTile } from './TeamTile';
 import { Button } from './ui';
 
 export function Lobby({ client, code, onExit }: { client: RoomClient; code: string; onExit: () => void }) {
   const view = client.view!;
-  const data = getSeason(view.settings.season);
+  const data = useSeason(view.settings.season);
+  const meta = getSeasonMeta(view.settings.season);
   const isHost = view.hostId === client.me;
   const me = view.members.find(m => m.id === client.me);
   const host = view.members.find(m => m.id === view.hostId);
@@ -61,10 +64,15 @@ export function Lobby({ client, code, onExit }: { client: RoomClient; code: stri
           ))}
         </section>
 
+        <h2 className="mt-8 text-lg font-semibold">{isHost ? 'Pick the auction' : `The auction: IPL ${meta.season}`}</h2>
+        <p className="mb-3 text-sm text-mute">{isHost ? 'Everyone replays the same night. Franchises change with the era.' : 'The host picks the season.'}</p>
+        <SeasonPicker value={view.settings.season} disabled={!isHost} compact onChange={season => client.send({ t: 'settings', settings: { season } })} />
+
         <h2 className="mt-8 text-lg font-semibold">{me?.team ? `You’ve got ${me.team}. Tap it again to let it go.` : 'Claim a franchise'}</h2>
         <p className="text-sm text-mute">Franchises nobody claims are run by the AI.</p>
         <div className="mt-3 grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
-          {data.teams.map(t => {
+          {!data && meta.teams.map(t => <div key={t.id} className="h-[74px] animate-pulse rounded-2xl border border-line bg-hall-2/40" />)}
+          {data?.teams.map(t => {
             const holder = view.members.find(m => m.team === t.id);
             const mine = holder?.id === client.me;
             return (
@@ -85,10 +93,10 @@ export function Lobby({ client, code, onExit }: { client: RoomClient; code: stri
       <div className="safe-bottom fixed inset-x-0 bottom-0 z-20 border-t border-line bg-hall/85 px-5 pt-3 backdrop-blur-xl">
         <div className="mx-auto flex max-w-[1100px] items-center gap-3">
           <span className="mr-auto text-sm text-mute">
-            {toast || (isHost ? `${claimed} of 10 franchises claimed` : `Waiting for ${host?.name ?? 'the host'} to start`)}
+            {toast || (isHost ? `${claimed} of ${meta.teams.length} franchises claimed` : `Waiting for ${host?.name ?? 'the host'} to start`)}
           </span>
           {isHost && (
-            <Button variant="brass" className="font-display min-h-14 !px-8 text-2xl font-extrabold uppercase tracking-wide" disabled={!claimed} onClick={() => client.send({ t: 'start' })}>
+            <Button variant="brass" className="font-display min-h-14 !px-8 text-2xl font-extrabold uppercase tracking-wide" disabled={!claimed || !data} onClick={() => client.send({ t: 'start' })}>
               Start the auction
             </Button>
           )}

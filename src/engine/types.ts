@@ -16,6 +16,8 @@ export interface PoolPlayer {
   role: Role;
   status: Status; // status on the auction date, not today
   basePriceLakh: number;
+  /** Franchise that may use a Right to Match card on him (eras with RTM). */
+  prevTeam?: TeamId;
 }
 
 export interface RetainedPlayer {
@@ -32,6 +34,10 @@ export interface TeamSeason {
   colors: { primary: string; onPrimary: string };
   purseLakh: number; // purse left for this auction
   retained: RetainedPlayer[];
+  /** Right to Match cards for this auction (eras with RTM). */
+  rtmCards?: number;
+  /** 2025: some teams could only use their RTM on an uncapped player. */
+  rtmUncappedOnly?: boolean;
 }
 
 export interface RealResult {
@@ -54,6 +60,11 @@ export interface Rules {
   minPlayerPriceLakh: number;
   bidSteps: BidStep[];
   acceleratedRound: boolean;
+  /**
+   * Right to Match. After the hammer, the player's previous franchise may match the price and keep him.
+   * finalRaise (2025): once the old team claims its RTM, the winning bidder may raise once, then the old team matches or not.
+   */
+  rtm?: { finalRaise: boolean };
 }
 
 export interface SeasonData {
@@ -80,6 +91,8 @@ export interface TeamState {
   purseLakh: number;
   startPurseLakh: number;
   squad: SquadEntry[];
+  rtmLeft?: number;
+  rtmUncappedOnly?: boolean;
 }
 
 export interface Bid {
@@ -94,11 +107,25 @@ export interface Lot {
   bids: Bid[];
   /** Most each interested AI team will pay for this lot. Hidden from players in the UI. */
   aiLimits: Record<TeamId, number>;
-  status: 'open' | 'sold' | 'unsold';
+  /** 'rtm': the hammer fell but the old franchise may still match (see Lot.rtm). */
+  status: 'open' | 'rtm' | 'sold' | 'unsold';
+  rtm?: RtmState;
+}
+
+/**
+ * A Right to Match decision in progress, in order:
+ * - claim: the old team says whether it will use its RTM at the hammer price;
+ * - raise (2025 rules only): the winning bidder may make one final raise;
+ * - match: the old team matches the raised price or lets him go.
+ */
+export interface RtmState {
+  team: TeamId;
+  stage: 'claim' | 'raise' | 'match';
+  priceLakh: number;
 }
 
 export type LogEntry =
-  | { kind: 'sold'; playerId: PlayerId; team: TeamId; priceLakh: number; round: 1 | 2 }
+  | { kind: 'sold'; playerId: PlayerId; team: TeamId; priceLakh: number; round: 1 | 2; rtm?: true }
   | { kind: 'unsold'; playerId: PlayerId; round: 1 | 2 };
 
 export interface Settings {

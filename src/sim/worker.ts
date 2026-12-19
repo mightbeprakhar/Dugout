@@ -1,6 +1,6 @@
 // Runs the season simulator off the main thread and streams results as it goes.
 
-import { getSeasonModel } from '../data/load';
+import { getSeasonModel, loadSeason } from '../data/load';
 import type { SimInput } from './model';
 import { SeasonSim } from './season';
 
@@ -10,9 +10,11 @@ export interface SimProgress { id: number; done: number; total: number; summary:
 const ctx = self as unknown as { onmessage: ((e: MessageEvent<SimRequest>) => void) | null; postMessage: (m: SimProgress) => void };
 let current = 0;
 
-ctx.onmessage = e => {
+ctx.onmessage = async e => {
   const { id, input, seed, runs, chunk } = e.data;
   current = id;
+  await loadSeason(input.season); // the worker has its own copy of the data, fetched once
+  if (current !== id) return;
   const sim = new SeasonSim(input, getSeasonModel(input.season), seed);
   const step = () => {
     if (current !== id) return; // superseded by a newer request

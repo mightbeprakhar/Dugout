@@ -112,6 +112,7 @@ export function createAuction(data: SeasonData, settings: Settings, seed: number
       purseLakh: t.purseLakh,
       startPurseLakh: t.purseLakh,
       squad: t.retained.map(r => ({ playerId: r.id, name: r.name, role: r.role, overseas: r.overseas, rating: r.ratingEstimate, priceLakh: null })),
+      ...(data.rules.rtm && t.rtmCards ? { rtmLeft: t.rtmCards, ...(t.rtmUncappedOnly ? { rtmUncappedOnly: true } : {}) } : {}),
     };
   }
   for (const p of data.pool) {
@@ -222,18 +223,19 @@ export const aiWantsToBid = (data: SeasonData, state: AuctionState) => aiCandida
 
 // ---------- lot flow ----------
 
-/** Hammer down on the open lot: sold to the leader, or unsold. */
+/** Hammer down on the open lot: sold to the leader, or unsold. With RTM rules the old franchise may get a say first (status 'rtm'). */
 export function closeLot(data: SeasonData, state: AuctionState): void {
   const lot = state.lot;
   if (!lot || lot.status !== 'open') return;
   const p = player(data, lot.playerId);
   if (lot.leader && lot.bidLakh !== null) {
-    const t = state.teams[lot.leader]!;
-    t.purseLakh -= lot.bidLakh;
-    t.squad.push({ playerId: p.id, name: p.name, role: p.role, overseas: p.overseas, rating: state.market[p.id]!.rating, priceLakh: lot.bidLakh });
-    state.sold[p.id] = { team: t.id, priceLakh: lot.bidLakh };
-    lot.status = 'sold';
-    state.log.push({ kind: 'sold', playerId: p.id, team: t.id, priceLakh: lot.bidLakh, round: state.round });
+    const rtmTeam = rtmTeamFor(data, state, lot.leader, lot.bidLakh);
+    if (rtmTeam) {
+      lot.status = 'rtm';
+      lot.rtm = { team: rtmTeam, stage: 'claim', priceLakh: lot.bidLakh };
+      return;
+    }
+    sell(data, state, lot.leader, lot.bidLakh, false);
   } else {
     lot.status = 'unsold';
     if (state.round === 1) state.unsold.push(p.id);
@@ -241,9 +243,125 @@ export function closeLot(data: SeasonData, state: AuctionState): void {
   }
 }
 
+function sell(data: SeasonData, state: AuctionState, teamId: TeamId, priceLakh: number, rtm: boolean): void {
+  const lot = state.lot!;
+  const p = player(data, lot.playerId);
+  const t = state.teams[teamId]!;
+  t.purseLakh -= priceLakh;
+  t.squad.push({ playerId: p.id, name: p.name, role: p.role, overseas: p.overseas, rating: state.market[p.id]!.rating, priceLakh });
+  state.sold[p.id] = { team: t.id, priceLakh };
+  if (rtm) t.rtmLeft = Math.max(0, (t.rtmLeft ?? 0) - 1);
+  lot.leader = teamId;
+  lot.bidLakh = priceLakh;
+  lot.status = 'sold';
+  delete lot.rtm;
+  state.log.push({ kind: 'sold', playerId: p.id, team: t.id, priceLakh, round: state.round, ...(rtm ? { rtm: true as const } : {}) });
+}
+
+// ---------- Right to Match ----------
+
+/** The franchise that may use an RTM card on the open lot at this price, if any. */
+export function rtmTeamFor(data: SeasonData, state: AuctionState, winner: TeamId, priceLakh: number): TeamId | null {
+  if (!data.rules.rtm || !state.lot) return null;
+  const p = player(data, state.lot.playerId);
+  const t = p.prevTeam ? state.teams[p.prevTeam] : undefined;
+  if (!t || t.id === winner || !t.rtmLeft) return null;
+  if (t.rtmUncappedOnly && p.status !== 'uncapped') return null;
+  if (fits(data, t, p) || maxBidLakh(data, t) < priceLakh) return null;
+  return t.id;
+}
+
+/** Whose decision the RTM is waiting on: the old team (claim, match) or the winning bidder (raise). */
+export function rtmActor(state: AuctionState): TeamId | null {
+  const lot = state.lot;
+  if (!lot || lot.status !== 'rtm' || !lot.rtm) return null;
+  return lot.rtm.stage === 'raise' ? lot.leader : lot.rtm.team;
+}
+
+/** Most the winning bidder may raise to in the 2025 final-raise step. */
+export function rtmMaxRaise(data: SeasonData, state: AuctionState): number {
+  const lot = state.lot;
+  if (!lot?.leader || !lot.rtm) return 0;
+  return maxBidLakh(data, state.teams[lot.leader]!);
+}
+
+export type RtmAction = { kind: 'claim'; use: boolean } | { kind: 'raise'; toLakh: number | null } | { kind: 'match'; use: boolean };
+
+/** Apply an RTM decision. Returns false if it doesn't fit the current stage. */
+export function rtmDecide(data: SeasonData, state: AuctionState, action: RtmAction): boolean {
+  const lot = state.lot;
+  const r = lot?.rtm;
+  if (!lot || lot.status !== 'rtm' || !r || !lot.leader) return false;
+  if (action.kind !== r.stage) return false;
+  const holder = state.teams[r.team]!;
+  if (action.kind === 'claim') {
+    if (!action.use) { sell(data, state, lot.leader, r.priceLakh, false); return true; }
+    if (data.rules.rtm?.finalRaise) { r.stage = 'raise'; return true; }
+    sell(data, state, r.team, r.priceLakh, true);
+    return true;
+  }
+  if (action.kind === 'raise') {
+    const to = action.toLakh;
+    if (to === null || to <= r.priceLakh) { sell(data, state, r.team, r.priceLakh, true); return true; }
+    if (to > rtmMaxRaise(data, state)) return false;
+    r.priceLakh = to;
+    lot.bidLakh = to;
+    lot.bids.push({ team: lot.leader, amountLakh: to });
+    // the old team can only match what it can afford
+    if (maxBidLakh(data, holder) < to) { sell(data, state, lot.leader, to, false); return true; }
+    r.stage = 'match';
+    return true;
+  }
+  if (action.use && maxBidLakh(data, holder) >= r.priceLakh) sell(data, state, r.team, r.priceLakh, true);
+  else sell(data, state, lot.leader, r.priceLakh, false);
+  return true;
+}
+
+/** What the AI does at the current RTM step. */
+export function aiRtmAction(data: SeasonData, state: AuctionState): RtmAction | null {
+  const lot = state.lot;
+  const r = lot?.rtm;
+  if (!lot || lot.status !== 'rtm' || !r || !lot.leader) return null;
+  const p = player(data, lot.playerId);
+  const k = state.settings.realism;
+  const real = realResult(data, p.id);
+  const m = state.market[p.id]!;
+  // how much a team thinks he's worth to them right now
+  const worth = (teamId: TeamId) => {
+    const t = state.teams[teamId]!;
+    const free = m.valueLakh * need(data, state, t, p);
+    if (!real) return free;
+    if (real.team === teamId) return k * real.priceLakh * 1.1 + (1 - k) * free;
+    return (1 - k) * free + k * Math.min(free, real.priceLakh * 0.95);
+  };
+  if (r.stage === 'raise') {
+    const limit = Math.min(lot.aiLimits[lot.leader] ?? worth(lot.leader), rtmMaxRaise(data, state));
+    if (limit < r.priceLakh * 1.08) return { kind: 'raise', toLakh: null };
+    // a final raise lands on a round number near what he's really worth to them
+    const to = Math.floor(rand(state, 0.85, 1) * limit / 25) * 25;
+    return { kind: 'raise', toLakh: to > r.priceLakh ? to : null };
+  }
+  // Using a card costs a future option, so the old team only matches when it really wants him back:
+  // with realism, the ones it really kept; otherwise when he's clearly worth the price.
+  const realKeep = !!real && real.team === r.team;
+  if (r.stage === 'claim' && rand(state, 0, 1) < k) return { kind: 'claim', use: realKeep && worth(r.team) >= r.priceLakh * 0.9 };
+  return { kind: r.stage, use: worth(r.team) * rand(state, 0.85, 1.05) >= r.priceLakh * (r.stage === 'claim' ? 1.2 : 1) };
+}
+
+/** Settle an RTM step for whoever owes it: the AI decides, a human is treated as saying no. */
+export function settleRtm(data: SeasonData, state: AuctionState): void {
+  for (let guard = 0; guard < 5 && state.lot?.status === 'rtm'; guard++) {
+    const actor = rtmActor(state)!;
+    const stage = state.lot.rtm!.stage;
+    const no: RtmAction = stage === 'raise' ? { kind: 'raise', toLakh: null } : { kind: stage, use: false };
+    const action = state.teams[actor]!.human ? no : aiRtmAction(data, state) ?? no;
+    if (!rtmDecide(data, state, action)) rtmDecide(data, state, no);
+  }
+}
+
 /** Move to the next lot (skipping players nobody can take), switching to the accelerated round or finishing as needed. */
 export function nextLot(data: SeasonData, state: AuctionState): void {
-  if (state.lot && state.lot.status === 'open') throw new Error('Close the open lot first');
+  if (state.lot && (state.lot.status === 'open' || state.lot.status === 'rtm')) throw new Error('Close the open lot first');
   state.cursor++;
   openLot(data, state);
 }
@@ -280,16 +398,21 @@ function finish(state: AuctionState): void {
   state.lot = null;
 }
 
-/** Resolve the open lot instantly with AI teams only (humans are treated as having passed). */
-export function simulateLot(data: SeasonData, state: AuctionState): void {
+/**
+ * Resolve the open lot instantly with AI teams only (humans are treated as having passed).
+ * With settle = false an RTM step is left open (status 'rtm') for the caller to run.
+ */
+export function simulateLot(data: SeasonData, state: AuctionState, settle = true): void {
   for (let guard = 0; guard < 1000 && aiCandidates(data, state).length; guard++) aiStep(data, state);
   closeLot(data, state);
+  if (settle) settleRtm(data, state);
 }
 
 /** Skip ahead: resolve lots until stop(nextPlayer) is true or the auction ends. Leaves the stopping lot open. */
 export function simulateUntil(data: SeasonData, state: AuctionState, stop: (p: PoolPlayer) => boolean): void {
   for (let guard = 0; guard < 5000 && state.phase === 'running'; guard++) {
     if (state.lot?.status === 'open') simulateLot(data, state);
+    if (state.lot?.status === 'rtm') settleRtm(data, state);
     nextLot(data, state);
     if (state.phase === 'running' && stop(player(data, state.lot!.playerId))) return;
   }

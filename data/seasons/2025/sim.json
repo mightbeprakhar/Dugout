@@ -1,0 +1,45 @@
+{
+  "season": 2025,
+  "impactPlayer": true,
+  "format": {
+    "kind": "groups",
+    "groups": [
+      [
+        "KKR",
+        "CSK",
+        "RR",
+        "RCB",
+        "PBKS"
+      ],
+      [
+        "MI",
+        "SRH",
+        "GT",
+        "DC",
+        "LSG"
+      ]
+    ],
+    "description": "10 teams in two groups of five: 14 league matches each, 70 in all. Top four reach Qualifier 1, Eliminator, Qualifier 2 and the Final."
+  },
+  "home": {
+    "CSK": "chepauk",
+    "DC": "kotla",
+    "GT": "motera",
+    "KKR": "eden",
+    "LSG": "ekana",
+    "MI": "wankhede",
+    "PBKS": "mullanpur",
+    "RR": "sms",
+    "RCB": "chinnaswamy",
+    "SRH": "uppal"
+  },
+  "playoffs": {
+    "q1": "mullanpur",
+    "eliminator": "mullanpur",
+    "q2": "motera",
+    "final": "motera"
+  },
+  "notes": [
+    "The 2025 season was paused for a week in May; the simulator plays it straight through."
+  ]
+}

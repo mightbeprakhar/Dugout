@@ -1,0 +1,42 @@
+{
+  "season": 2023,
+  "type": "mini",
+  "auctionDate": "2022-12-23",
+  "venue": "Grand Hyatt, Kochi",
+  "rules": {
+    "squadMax": 25,
+    "squadMin": 18,
+    "overseasMax": 8,
+    "overseasInXIMax": 4,
+    "rtmCards": 0,
+    "minPlayerPriceLakh": 20,
+    "bidSteps": [
+      {
+        "belowLakh": 100,
+        "stepLakh": 5
+      },
+      {
+        "belowLakh": 200,
+        "stepLakh": 10
+      },
+      {
+        "belowLakh": 500,
+        "stepLakh": 20
+      },
+      {
+        "belowLakh": null,
+        "stepLakh": 25
+      }
+    ],
+    "acceleratedRound": true
+  },
+  "sources": {
+    "pool": "IPL 2023 auction dataset (github.com/Yashmenaria1/IPL-Data-Exploration, a Kaggle compilation): retained players, and every player who went under the hammer with base price, nationality and buyer",
+    "squads": "Cricsheet IPL ball-by-ball data, 2008-2026 (cricsheet.org, via the github.com/ritesh-ojha/IPL-DATASET mirror): squads who played each season, and every player's record before the auction",
+    "purses": "Remaining purses after the Nov 2022 retentions, as announced",
+    "notes": [
+      "The pool is the 151 players who went under the hammer, not the full 405-player list; the real lot order is not in it, so sets and order are arranged by us in the IPL style.",
+      "Capped/uncapped status is inferred from the base price."
+    ]
+  }
+}

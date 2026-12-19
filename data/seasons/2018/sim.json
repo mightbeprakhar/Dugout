@@ -1,0 +1,27 @@
+{
+  "season": 2018,
+  "impactPlayer": false,
+  "format": {
+    "kind": "roundRobin",
+    "description": "8 teams, each plays the other seven home and away: 14 league matches each, 56 in all. Top four reach Qualifier 1, Eliminator, Qualifier 2 and the Final."
+  },
+  "home": {
+    "CSK": "chepauk",
+    "DD": "kotla",
+    "KKR": "eden",
+    "KXIP": "pca",
+    "MI": "wankhede",
+    "RR": "sms",
+    "RCB": "chinnaswamy",
+    "SRH": "uppal"
+  },
+  "playoffs": {
+    "q1": "wankhede",
+    "eliminator": "eden",
+    "q2": "eden",
+    "final": "wankhede"
+  },
+  "notes": [
+    "CSK moved most of their 2018 home games to Pune; the simulator keeps them at Chepauk."
+  ]
+}

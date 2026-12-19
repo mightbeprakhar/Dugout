@@ -4,9 +4,11 @@
 
 import { AnimatePresence, motion } from 'framer-motion';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { getSeason } from '../data/load';
-import type { TeamId } from '../engine/types';
+import { useSeason } from '../client/useSeason';
+import { bidStep } from '../engine/auction';
+import type { SeasonData, TeamId } from '../engine/types';
 import type { Control, RoomClient } from '../client/types';
+import type { RoomView } from '../room/protocol';
 import { bidBlock, nextBidFor } from '../lib/bidding';
 import { money } from '../lib/format';
 import { teamMeta } from '../lib/squads';
@@ -24,9 +26,17 @@ interface Props {
   onExit: () => void;
 }
 
-export function Game({ client, controls, roomCode, onExit }: Props) {
+export function Game(props: Props) {
+  const data = useSeason(props.client.view?.settings.season);
+  if (!data) return <div className="grid min-h-dvh place-items-center text-mute"><Backdrop />Setting up the hall…</div>;
+  return <GameScreen {...props} data={data} />;
+}
+
+/** Whose call a pending Right to Match is: the old team (claim, match) or the winning bidder (raise). */
+const rtmActorOf = (lot: RoomView['lot']) => (lot?.status === 'rtm' && lot.rtm ? (lot.rtm.stage === 'raise' ? lot.leader : lot.rtm.team) : null);
+
+function GameScreen({ client, controls, roomCode, onExit, data }: Props & { data: SeasonData }) {
   const { view, auction, receivedAt, send, error } = client;
-  const data = getSeason(view?.settings.season ?? 2027);
   const lot = view?.lot ?? null;
   const mine = useMemo(() => controls.map(c => c.team), [controls]);
   const isHost = client.local || view?.hostId === client.me;
@@ -35,7 +45,15 @@ export function Game({ client, controls, roomCode, onExit }: Props) {
   const [menu, setMenu] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
   const [showReality, setShowReality] = useState(true);
+  const [raiseTo, setRaiseTo] = useState(0);
   const lastSeq = useRef(0);
+  const rtmActor = rtmActorOf(lot);
+  const rtmControl = controls.find(c => c.team === rtmActor) ?? null;
+
+  // final-raise stepper starts one step above the hammer price
+  useEffect(() => {
+    if (lot?.rtm?.stage === 'raise') setRaiseTo(lot.rtm.priceLakh + bidStep(data, lot.rtm.priceLakh));
+  }, [lot?.rtm?.stage, lot?.rtm?.priceLakh, data]);
 
   useEffect(() => { if (mine.length && !mine.includes(focus)) setFocus(mine[0]!); }, [mine, focus]);
   useEffect(() => { setSound(soundEnabled()); setShowReality(localStorage.getItem('dugout:reality') !== 'off'); }, []);
@@ -51,6 +69,7 @@ export function Game({ client, controls, roomCode, onExit }: Props) {
     else if (e.kind === 'sold') sfxSold(mine.includes(e.team));
     else if (e.kind === 'unsold') sfxUnsold();
     else if (e.kind === 'lot') sfxNewLot();
+    else if (e.kind === 'rtm') sfxGoing();
     else if (e.kind === 'sim') setToast(`Skipped ${e.lots} lot${e.lots === 1 ? '' : 's'}`);
   }, [view?.event, lot?.bids.length, mine]);
 
@@ -68,6 +87,12 @@ export function Game({ client, controls, roomCode, onExit }: Props) {
   }, [lot, auction, data, send]);
 
   const pass = useCallback((c: Control) => { unlockAudio(); send({ t: 'pass', team: c.team }, c.memberId); }, [send]);
+  /** Right to Match: yes = use it / raise to raiseTo; no = let him go / no raise. */
+  const rtm = useCallback((yes: boolean) => {
+    if (!rtmControl || !lot?.rtm) return;
+    unlockAudio();
+    send(lot.rtm.stage === 'raise' ? { t: 'rtm', team: rtmControl.team, toLakh: yes ? raiseTo : null } : { t: 'rtm', team: rtmControl.team, use: yes }, rtmControl.memberId);
+  }, [rtmControl, lot?.rtm, raiseTo, send]);
   const simSet = useCallback(() => { if (isHost) send({ t: 'sim', until: 'set' }); }, [isHost, send]);
   const togglePause = useCallback(() => {
     if (!isHost || !view) return;
@@ -80,6 +105,13 @@ export function Game({ client, controls, roomCode, onExit }: Props) {
       if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement || e.metaKey || e.ctrlKey || e.altKey) return;
       if (view?.stage === 'results' || view?.stage === 'lobby') return;
       const k = e.key.toLowerCase();
+      if (view?.stage === 'rtm') {
+        if (k === ' ' || k === rtmControl?.key) { e.preventDefault(); rtm(true); }
+        else if (k === 'p') rtm(false);
+        else if (k === 's') simSet();
+        else if (k === 'escape') togglePause();
+        return;
+      }
       const byKey = controls.find(c => c.key === k);
       if (byKey) { e.preventDefault(); bid(byKey); return; }
       if (k === ' ' && controls[0]) { e.preventDefault(); bid(controls[0]); }
@@ -89,7 +121,7 @@ export function Game({ client, controls, roomCode, onExit }: Props) {
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [controls, bid, pass, simSet, togglePause, view?.stage]);
+  }, [controls, bid, pass, simSet, togglePause, view?.stage, rtm, rtmControl]);
 
   const onCall = useCallback((c: Call) => { if (c !== 'none') sfxGoing(); }, []);
 
@@ -153,9 +185,11 @@ export function Game({ client, controls, roomCode, onExit }: Props) {
         </div>
         <div className="order-1 grid min-w-0 content-start gap-3 lg:order-2">
           {lot && <Stage data={data} auction={auction} lot={lot} view={view} receivedAt={receivedAt} onCall={onCall} showReality={showReality} />}
-          {controls.length > 0 && lot && (
+          {controls.length > 0 && lot && (rtmControl && lot.rtm ? (
+            <RtmDock data={data} lot={lot} control={rtmControl} multi={controls.length > 1} raiseTo={raiseTo} setRaiseTo={setRaiseTo} onDecide={rtm} />
+          ) : (
             <Dock data={data} client={client} controls={controls} onBid={bid} onPass={pass} canSim={isHost} onSim={simSet} />
-          )}
+          ))}
           {!controls.length && <p className="text-center text-sm text-mute">You’re watching. Franchises are claimed in the lobby before the auction starts.</p>}
         </div>
         <div className="order-3 min-w-0">
@@ -175,7 +209,54 @@ export function Game({ client, controls, roomCode, onExit }: Props) {
   );
 }
 
-function Dock({ data, client, controls, onBid, onPass, canSim, onSim }: { data: ReturnType<typeof getSeason>; client: RoomClient; controls: Control[]; onBid: (c: Control) => void; onPass: (c: Control) => void; canSim: boolean; onSim: () => void }) {
+/** Right to Match controls for the team whose call it is. */
+function RtmDock({ data, lot, control, multi, raiseTo, setRaiseTo, onDecide }: {
+  data: SeasonData; lot: NonNullable<RoomView['lot']>; control: Control; multi: boolean;
+  raiseTo: number; setRaiseTo: (n: number) => void; onDecide: (yes: boolean) => void;
+}) {
+  const r = lot.rtm!;
+  const t = teamMeta(data, control.team);
+  const max = r.maxRaiseLakh ?? r.priceLakh;
+  const minRaise = r.priceLakh + bidStep(data, r.priceLakh);
+  const step = (dir: 1 | -1) => {
+    let x = raiseTo;
+    if (dir > 0) x = Math.min(max, x + bidStep(data, x));
+    else { let prev = minRaise; while (prev + bidStep(data, prev) < x) prev += bidStep(data, prev); x = Math.max(minRaise, prev); }
+    setRaiseTo(x);
+  };
+  const yesLabel = r.stage === 'raise' ? `Raise to ${money(raiseTo)}` : r.stage === 'claim' ? `Use RTM · ${money(r.priceLakh)}` : `Match ${money(r.priceLakh)}`;
+  const noLabel = r.stage === 'raise' ? 'No raise' : 'Let him go';
+  const canRaise = r.stage !== 'raise' || max >= minRaise;
+  return (
+    <div className="safe-bottom fixed inset-x-0 bottom-0 z-30 border-t border-brass/40 bg-hall/90 px-4 pt-3 backdrop-blur-xl lg:static lg:rounded-[24px] lg:border lg:bg-hall-2/70 lg:p-3">
+      <div className="mx-auto grid max-w-[720px] gap-2">
+        <p className="text-sm text-chalk/85">
+          <b className="text-brass">{multi ? `${t.id}: ` : ''}{r.stage === 'raise' ? 'Your final raise.' : 'Right to Match.'}</b>{' '}
+          {r.stage === 'claim' ? `Keep him at the hammer price with one of your RTM cards.` : r.stage === 'raise' ? `The old franchise will match. Raise once, and they must match your new price to keep him.` : `They raised. Match it to keep him.`}
+        </p>
+        {r.stage === 'raise' && canRaise && (
+          <div className="flex items-center gap-2">
+            <Button variant="ghost" className="min-h-12 !rounded-xl !px-4 text-xl" onClick={() => step(-1)} disabled={raiseTo <= minRaise} aria-label="Lower the raise">−</Button>
+            <span className="font-display tabular flex-1 text-center text-3xl font-extrabold text-brass">{money(raiseTo)}</span>
+            <Button variant="ghost" className="min-h-12 !rounded-xl !px-4 text-xl" onClick={() => step(1)} disabled={raiseTo >= max} aria-label="Raise more">+</Button>
+          </div>
+        )}
+        <div className="flex gap-2">
+          <motion.button whileTap={{ scale: 0.96, y: 2 }} onClick={() => onDecide(true)} disabled={!canRaise}
+            className={cx('font-display flex min-h-16 flex-1 items-center justify-center gap-3 rounded-2xl px-3 text-[24px] font-extrabold uppercase shadow-[inset_0_-4px_0_rgb(0_0_0/0.25)]', !canRaise && 'opacity-45')}
+            style={{ background: t.colors.primary, color: t.colors.onPrimary }}>
+            {yesLabel} <Kbd>{control.key?.toUpperCase() ?? 'Space'}</Kbd>
+          </motion.button>
+          <Button variant="ghost" className="min-h-16 !rounded-2xl !px-4" onClick={() => onDecide(false)}>
+            <span className="flex flex-col items-center leading-tight"><span>{noLabel}</span><Kbd>P</Kbd></span>
+          </Button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function Dock({ data, client, controls, onBid, onPass, canSim, onSim }: { data: SeasonData; client: RoomClient; controls: Control[]; onBid: (c: Control) => void; onPass: (c: Control) => void; canSim: boolean; onSim: () => void }) {
   const { view, auction } = client;
   const lot = view!.lot!;
   const next = nextBidFor(data, lot);
@@ -204,7 +285,7 @@ function Dock({ data, client, controls, onBid, onPass, canSim, onSim }: { data: 
                 <Paddle label={t.id} color={t.colors.onPrimary} on={t.colors.primary} size={34} />
                 <span className="min-w-0 flex-1">
                   <span className={cx('font-display block font-extrabold uppercase leading-none', multi ? 'text-[22px]' : 'text-[28px]')}>
-                    {!open ? (lot.status === 'sold' ? (leading ? 'Yours!' : 'Sold') : lot.status === 'unsold' ? 'Unsold' : 'Paused') : leading ? 'You lead' : block ?? `Bid ${money(next)}`}
+                    {!open ? (lot.status === 'sold' ? (leading ? 'Yours!' : 'Sold') : lot.status === 'unsold' ? 'Unsold' : lot.status === 'rtm' ? 'RTM call' : 'Paused') : leading ? 'You lead' : block ?? `Bid ${money(next)}`}
                   </span>
                   {multi && <span className="block truncate text-xs font-semibold opacity-80">{t.name}</span>}
                 </span>

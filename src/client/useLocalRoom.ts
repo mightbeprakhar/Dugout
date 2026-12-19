@@ -23,6 +23,14 @@ export function hasLocalSave(): boolean {
 
 export function clearLocalSave() { localStorage.removeItem(LOCAL_SAVE_KEY); }
 
+/** The season of the saved auction, so its data can load before the room resumes. */
+export function localSaveSeason(): number | null {
+  try {
+    const s = JSON.parse(localStorage.getItem(LOCAL_SAVE_KEY) ?? 'null') as Snapshot | null;
+    return s?.settings.season ?? null;
+  } catch { return null; }
+}
+
 /** setup = start a new auction; null = resume the saved one. */
 export function useLocalRoom(setup: LocalSetup | null): RoomClient {
   const [view, setView] = useState<RoomView | null>(null);

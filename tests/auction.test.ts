@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { season2027Data as data } from '../src/data/load';
+import { getSeason } from '../src/data/all';
+const data = getSeason(2027);
 import { aiStep, bid, bidStep, canBid, closeLot, createAuction, maxBidLakh, nextBidLakh, nextLot, overseasCount, player, simulateUntil } from '../src/engine/auction';
 import { grade } from '../src/engine/grade';
 import type { AuctionState } from '../src/engine/types';

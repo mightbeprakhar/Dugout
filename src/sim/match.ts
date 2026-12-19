@@ -257,9 +257,9 @@ export function playMatch(rng: Rng, home: Side, away: Side, v: Venue, stats: Sta
 
   // how each side turns up on the day
   const f1 = (next(rng) + next(rng) - 1) * FORM, f2 = (next(rng) + next(rng) - 1) * FORM;
-  const inn1 = innings(rng, first, second, v, home.team, overs, null, stats, Infinity, f1 - f2);
+  const inn1 = innings(rng, first, second, v, v.home, overs, null, stats, Infinity, f1 - f2);
   const target = inn1.runs + 1;
-  const inn2 = innings(rng, second, first, v, home.team, overs, target, stats, stopAt, f2 - f1);
+  const inn2 = innings(rng, second, first, v, v.home, overs, target, stats, stopAt, f2 - f1);
   const common = { ...base, first: first.team, second: second.team, inn1, inn2, overs };
 
   if (inn2.stopped && inn2.runs < target) {

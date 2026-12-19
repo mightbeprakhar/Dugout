@@ -32,6 +32,16 @@ function Room({ code, me, name }: { code: string; me: string; name: string }) {
 
   useEffect(() => { const id = setTimeout(() => setSlow(true), 5000); return () => clearTimeout(id); }, []);
 
+  // A room created from the home page carries the season that was picked there: the host sets it once.
+  const [seasonSent, setSeasonSent] = useState(false);
+  const v = client.view;
+  useEffect(() => {
+    if (seasonSent || !v || v.stage !== 'lobby' || v.hostId !== me) return;
+    setSeasonSent(true);
+    const want = Number(new URLSearchParams(window.location.search).get('season'));
+    if (want && want !== v.settings.season) client.send({ t: 'settings', settings: { season: want } });
+  }, [v, me, seasonSent, client]);
+
   if (!client.view) {
     return (
       <Shell>

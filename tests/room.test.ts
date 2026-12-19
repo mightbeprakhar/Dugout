@@ -2,7 +2,8 @@ import { describe, expect, it } from 'vitest';
 import { RoomCore, type Scheduler } from '../src/room/core';
 import { HAMMER_MS } from '../src/room/protocol';
 import { nextBidLakh } from '../src/engine/auction';
-import { season2027Data as data } from '../src/data/load';
+import { getSeason } from '../src/data/all';
+const data = getSeason(2027);
 
 /** A virtual clock so timer-driven flow runs instantly and deterministically. */
 function fakeClock() {

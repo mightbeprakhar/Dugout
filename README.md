@@ -1,6 +1,6 @@
 # Dugout
 
-An IPL auction night you play with friends. Replay the IPL 2027 auction live against nine AI franchises: solo, on one shared screen, or online with everyone on their own phone.
+An IPL auction night you play with friends. Replay an IPL auction live against AI franchises (2027, 2025, 2024, 2023, 2022, 2018 or 2014, each with its own teams, purses and Right to Match rules): solo, on one shared screen, or online with everyone on their own phone.
 
 ## Play locally
 
@@ -19,11 +19,11 @@ To play online rooms with phones on the same Wi‑Fi, open `http://<your-compute
 - **Pass and play**: up to three people on one screen, each with their own bid button and key (1, 2, 3).
 - **Online rooms**: create a room, share the link or the 5-letter code, friends claim franchises from their phones. Unclaimed franchises are AI. The room server runs the hammer clock so everyone sees the same countdown; if the host leaves, someone else becomes host and the auction carries on. Dropped connections rejoin as the same person.
 
-Keys on a laptop: Space bid, P pass, S skip the rest of the set, Esc pause.
+Keys on a laptop: Space bid, P pass, S skip the rest of the set, Esc pause. When a Right to Match call is yours, Space uses the card and P lets the player go.
 
 ## After the auction
 
-The season simulator plays every squad's season 1,000 times, ball by ball, in the background (a Web Worker), with injuries, overseas players arriving late or leaving early, rain with DLS, super overs and the playoffs. You get each franchise's title, final and top-four odds, expected points, where it's likely to finish, its key players, the orange and purple cap races, and one full season played out. Everyone in an online room sees the same odds.
+The season simulator plays every squad's season 1,000 times, ball by ball, in the background (a Web Worker), with injuries, overseas players arriving late or leaving early, rain with DLS, super overs and the playoffs. You get each franchise's title, final and top-four odds, expected points, where it's likely to finish, its key players, the orange and purple cap races, and one full season played out. Players are rated from their real IPL record before that auction (Cricsheet ball-by-ball data), so a 2014 replay knows nothing about 2015. Everyone in an online room sees the same odds.
 
 ## Deploy
 
@@ -36,8 +36,8 @@ The season simulator plays every squad's season 1,000 times, ball by ball, in th
 npm test          # engine + room flow
 npm run typecheck
 npm run build
-npm run sim -- 0.7 50   # AI-only auctions vs reality
-npm run season -- 1000  # AI-only auction, then 1,000 simulated seasons
+npm run sim -- 0.7 50 2018     # AI-only auctions vs reality (season optional)
+npm run season -- 1000 0.7 2025 # AI-only auction, then 1,000 simulated seasons
 ```
 
-See `CLAUDE.md` for the architecture and the rules of the codebase.
+Season data is built by `scripts/data/` (see its README). See `CLAUDE.md` for the architecture and the rules of the codebase.

@@ -11,8 +11,9 @@
     "deploy:party": "partykit deploy",
     "test": "vitest run",
     "typecheck": "tsc --noEmit",
-    "sim": "tsx scripts/sim-2027.ts",
-    "season": "tsx scripts/season-2027.ts"
+    "sim": "tsx scripts/sim-auction.ts",
+    "season": "tsx scripts/sim-season.ts",
+    "data:seasons": "tsx scripts/data/build-seasons.ts"
   },
   "dependencies": {
     "@fontsource-variable/big-shoulders-display": "^5.3.1",

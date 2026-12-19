@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { getSeasonModel, season2027Data as data } from '../src/data/load';
+import { getSeasonModel, getSeason } from '../src/data/all';
+const data = getSeason(2027);
 import { createAuction, simulateUntil } from '../src/engine/auction';
 import { dlsPar, makeStats, playMatch, resource } from '../src/sim/match';
 import { profileFor, type SimInput } from '../src/sim/model';

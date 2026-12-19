@@ -1,6 +1,7 @@
 // Online room server (PartyKit). One instance per room code.
 // It runs the RoomCore: the engine, the hammer clock and the AI. Clients only send intents.
 
+import '../src/data/all'; // every season, registered up front
 import type * as Party from 'partykit/server';
 import { RoomCore, type Snapshot } from '../src/room/core';
 import type { ClientMsg, ServerMsg } from '../src/room/protocol';

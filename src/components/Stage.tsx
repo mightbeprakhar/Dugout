@@ -69,6 +69,7 @@ export function Stage({ data, auction, lot, view, receivedAt, onCall, showRealit
               <span className={cx('rounded-full px-2.5 py-1', p.overseas ? 'bg-[#ff6f8f] text-hall' : 'bg-hall-3')}>{p.country}</span>
               <span className="rounded-full bg-hall-3 px-2.5 py-1 capitalize">{p.status}</span>
               <span className="rounded-full bg-hall-3 px-2.5 py-1">Base {money(p.basePriceLakh)}</span>
+              {p.prevTeam && data.rules.rtm && <span className="rounded-full border border-brass/50 px-2.5 py-1 text-brass" title="His old franchise may use a Right to Match card">RTM {p.prevTeam}</span>}
             </div>
             <RatingMeter value={rating} />
           </div>
@@ -122,6 +123,10 @@ export function Stage({ data, auction, lot, view, receivedAt, onCall, showRealit
 
       <BidTicker data={data} lot={lot} />
 
+      <AnimatePresence>
+        {lot.status === 'rtm' && lot.rtm && leader && <RtmBanner key="rtm" data={data} rtm={lot.rtm} leader={leader} />}
+      </AnimatePresence>
+
       {/* the hammer */}
       <AnimatePresence>
         {(sold || unsold) && (
@@ -145,13 +150,30 @@ export function Stage({ data, auction, lot, view, receivedAt, onCall, showRealit
               >
                 {sold ? 'Sold' : 'Unsold'}
               </div>
-              {sold && <div className="mt-5 text-lg font-semibold text-chalk">{leader.name} · {money(lot.bidLakh)}</div>}
+              {sold && <div className="mt-5 text-lg font-semibold text-chalk">{leader.name} · {money(lot.bidLakh)}{view.event?.kind === 'sold' && view.event.rtm ? ' · kept with RTM' : ''}</div>}
               {showReality && <Reality data={data} playerId={p.id} sameTeam={sold ? leader.id : null} real={real ?? null} soldFor={sold ? lot.bidLakh : null} />}
             </motion.div>
           </motion.div>
         )}
       </AnimatePresence>
     </section>
+  );
+}
+
+function RtmBanner({ data, rtm, leader }: { data: SeasonData; rtm: NonNullable<PublicLot['rtm']>; leader: ReturnType<typeof teamMeta> }) {
+  const old = teamMeta(data, rtm.team);
+  const text = rtm.stage === 'claim' ? `${old.name} can keep him at ${money(rtm.priceLakh)} with a Right to Match card.`
+    : rtm.stage === 'raise' ? `${old.name} will match. ${leader.name} gets one final raise.`
+    : `${leader.name} raised to ${money(rtm.priceLakh)}. Will ${old.name} match?`;
+  return (
+    <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} role="status"
+      className="mt-3 flex items-center gap-3 rounded-2xl border border-brass/45 bg-brass/10 px-3 py-2.5">
+      <Paddle label={old.id} color={old.colors.primary} on={old.colors.onPrimary} size={40} />
+      <div className="min-w-0">
+        <div className="font-display text-lg font-bold uppercase leading-none tracking-wide text-brass">Right to Match</div>
+        <div className="text-sm text-chalk/85">{text}</div>
+      </div>
+    </motion.div>
   );
 }
 

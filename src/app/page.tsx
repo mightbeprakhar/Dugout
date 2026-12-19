@@ -7,7 +7,8 @@ import { useEffect, useState } from 'react';
 import { Backdrop } from '../components/Backdrop';
 import { Paddle } from '../components/ui';
 import { hasLocalSave } from '../client/useLocalRoom';
-import { getSeasonMeta, season2027Data as data } from '../data/load';
+import { SeasonPicker } from '../components/SeasonPicker';
+import { getSeasonMeta, latestSeason } from '../data/load';
 import { newRoomCode } from '../lib/identity';
 
 export default function Home() {
@@ -15,7 +16,9 @@ export default function Home() {
   const reduce = useReducedMotion();
   const [code, setCode] = useState('');
   const [resume, setResume] = useState(false);
-  const meta = getSeasonMeta(2027);
+  const [season, setSeason] = useState(latestSeason);
+  const meta = getSeasonMeta(season);
+  const q = season === latestSeason ? '' : `season=${season}`;
   useEffect(() => setResume(hasLocalSave()), []);
 
   const join = (e: React.FormEvent) => {
@@ -38,15 +41,15 @@ export default function Home() {
             Paddles up for IPL {meta.season}
           </h1>
           <p className="mt-5 max-w-[46ch] text-lg text-chalk/85">
-            Run the real auction again with your friends. {data.pool.length} players in the official order, ten franchises with their real purses, and AI war rooms that bid like the real ones did.
+            Run the real auction again with your friends. {meta.soldOnly ? `All ${meta.pool} players who were sold` : `${meta.pool} players`}, {meta.teams.length} franchises with their real {meta.type === 'mega' ? 'retentions' : 'squads'} and purses, and AI war rooms that bid like the real ones did.
           </p>
         </section>
 
         {/* the ten paddles: one orchestrated wave on load */}
         <div className="mt-8 flex flex-wrap items-end gap-2 sm:gap-3" aria-hidden="true">
-          {data.teams.map((t, i) => (
+          {meta.teams.map((t, i) => (
             <motion.div
-              key={t.id}
+              key={`${season}-${t.id}`}
               initial={reduce ? false : { y: 40, opacity: 0 }}
               animate={reduce ? undefined : { y: [40, -14, 0], opacity: 1 }}
               transition={{ delay: 0.25 + i * 0.07, duration: 0.7, ease: 'easeOut' }}
@@ -56,18 +59,23 @@ export default function Home() {
           ))}
         </div>
 
-        <section className="mt-10 grid gap-3 sm:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)]" aria-label="Start playing">
+        <section className="mt-10" aria-label="Pick an auction">
+          <h2 className="mb-3 font-semibold">Replay any auction <span className="font-normal text-mute">· {meta.season} picked</span></h2>
+          <SeasonPicker value={season} onChange={setSeason} />
+        </section>
+
+        <section className="mt-6 grid gap-3 sm:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)]" aria-label="Start playing">
           <div className="grid gap-3">
             {resume && (
               <Link href="/play?resume=1" className="flex min-h-16 items-center justify-between rounded-2xl border border-brass/50 bg-brass/10 px-5 font-semibold text-brass hover:bg-brass/15">
                 Resume your saved auction <span aria-hidden="true">▸</span>
               </Link>
             )}
-            <Link href="/play" className="font-display flex min-h-20 items-center justify-between rounded-2xl bg-brass px-6 text-3xl font-extrabold uppercase tracking-wide text-hall shadow-[inset_0_-5px_0_rgb(0_0_0/0.2)] hover:bg-[#ffc65c]">
+            <Link href={`/play${q ? `?${q}` : ''}`} className="font-display flex min-h-20 items-center justify-between rounded-2xl bg-brass px-6 text-3xl font-extrabold uppercase tracking-wide text-hall shadow-[inset_0_-5px_0_rgb(0_0_0/0.2)] hover:bg-[#ffc65c]">
               Play solo
-              <span className="font-sans text-sm font-semibold normal-case tracking-normal text-hall/70">you vs 9 AI teams</span>
+              <span className="font-sans text-sm font-semibold normal-case tracking-normal text-hall/70">you vs {meta.teams.length - 1} AI teams</span>
             </Link>
-            <Link href="/play?shared=1" className="flex min-h-16 items-center justify-between rounded-2xl border border-line bg-hall-2/70 px-5 font-semibold hover:bg-hall-3">
+            <Link href={`/play?shared=1${q ? `&${q}` : ''}`} className="flex min-h-16 items-center justify-between rounded-2xl border border-line bg-hall-2/70 px-5 font-semibold hover:bg-hall-3">
               Pass and play on one screen
               <span className="text-sm font-normal text-mute">up to 3 players</span>
             </Link>
@@ -77,7 +85,7 @@ export default function Home() {
               <h2 className="font-semibold">Play online with friends</h2>
               <p className="text-sm text-mute">Everyone joins from their own phone. Empty seats go to the AI.</p>
             </div>
-            <button onClick={() => router.push(`/room/${newRoomCode()}`)} className="min-h-12 rounded-xl bg-chalk font-semibold text-hall hover:bg-white">
+            <button onClick={() => router.push(`/room/${newRoomCode()}${q ? `?${q}` : ''}`)} className="min-h-12 rounded-xl bg-chalk font-semibold text-hall hover:bg-white">
               Create a room
             </button>
             <form onSubmit={join} className="flex gap-2">
@@ -98,7 +106,7 @@ export default function Home() {
 
         <footer className="mt-auto pt-12 text-xs leading-relaxed text-mute">
           A fan-made game, not affiliated with the IPL or BCCI. Player cards are our own illustrations; teams appear as colours and short names.
-          Ratings are early estimates and will be replaced by real stats.
+          Player form in the season simulator comes from Cricsheet&apos;s open ball-by-ball data.
         </footer>
       </main>
     </div>

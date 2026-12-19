@@ -13,6 +13,7 @@ import type { PublicAuction } from '../room/protocol';
 import { Backdrop } from './Backdrop';
 import { Button, TeamDot, cx } from './ui';
 import type { SimInput } from '../sim/model';
+import { getSeasonMeta } from '../data/load';
 import type { PlayerLine, SeasonSummary, TeamOdds } from '../sim/season';
 import { useSeasonSim } from '../sim/useSeasonSim';
 
@@ -239,8 +240,9 @@ function SeasonPreview({ data, summary, mine }: { data: SeasonData; summary: Sea
       <details className="rounded-[24px] border border-line bg-hall-2/60 p-4 text-sm backdrop-blur-md lg:col-span-2">
         <summary className="cursor-pointer font-semibold">How the season model works</summary>
         <div className="mt-3 grid max-w-[75ch] gap-2 text-mute">
-          <p>Each of the {summary.runs.toLocaleString('en-IN')} seasons plays all 70 league matches and the playoffs. Sides are picked from fit players with at most four overseas and an Impact Player. Every ball depends on the batter against the bowler (pace or spin, adjusted for the ground), the phase of the innings and the chase. Players get injured and miss games, some overseas players arrive late or leave early, rain can wash out or shorten a match (DLS settles cut chases) and ties go to super overs.</p>
-          <p>No 2027 matches have been played, so these are predictions. Average first-innings score in the model: {Math.round(summary.avgFirstInnings)}.</p>
+          <p>Each of the {summary.runs.toLocaleString('en-IN')} seasons plays all {data.teams.length * 7} league matches and the playoffs. Sides are picked from fit players with at most four overseas{getSeasonMeta(data.season).impactPlayer ? ' and an Impact Player' : ''}. Every ball depends on the batter against the bowler (pace or spin, adjusted for the ground), the phase of the innings and the chase. Players get injured and miss games, some overseas players arrive late or leave early, rain can wash out or shorten a match (DLS settles cut chases) and ties go to super overs.</p>
+          <p>Each player’s batting and bowling come from his IPL record before the auction, measured against the league in the same seasons, with recent seasons counting most (Cricsheet ball-by-ball data). Players with no IPL record yet are rated from their price.</p>
+          <p>{data.season >= 2027 ? `No ${data.season} matches have been played, so these are predictions.` : `This plays the ${data.season} season again with your squads, not the real one.`} Average first-innings score in the model: {Math.round(summary.avgFirstInnings)}.</p>
           <ul className="list-disc pl-5">{summary.notes.map(n => <li key={n}>{n}</li>)}</ul>
         </div>
       </details>

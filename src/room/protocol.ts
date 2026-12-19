@@ -10,6 +10,8 @@ export type Speed = 'normal' | 'fast' | 'turbo';
 export const HAMMER_MS: Record<Speed, number> = { normal: 5000, fast: 3000, turbo: 1600 };
 /** How long SOLD / UNSOLD stays on screen before the next lot. */
 export const REVEAL_MS: Record<Speed, number> = { normal: 2200, fast: 1600, turbo: 1100 };
+/** How long a human has to make a Right to Match decision. */
+export const RTM_MS: Record<Speed, number> = { normal: 9000, fast: 7000, turbo: 5000 };
 
 export interface RoomSettings {
   season: number;
@@ -24,14 +26,16 @@ export interface Member {
   team: TeamId | null;
 }
 
-export type Stage = 'lobby' | 'bidding' | 'hammer' | 'paused' | 'results';
+/** rtm: the hammer fell, and a Right to Match decision is pending (see PublicLot.rtm). */
+export type Stage = 'lobby' | 'bidding' | 'rtm' | 'hammer' | 'paused' | 'results';
 
 export interface PublicLot {
   playerId: PlayerId;
   bidLakh: number | null;
   leader: TeamId | null;
   bids: Bid[];
-  status: 'open' | 'sold' | 'unsold';
+  status: 'open' | 'rtm' | 'sold' | 'unsold';
+  rtm?: { team: TeamId; stage: 'claim' | 'raise' | 'match'; priceLakh: number; maxRaiseLakh?: number };
 }
 
 export interface PublicTeam {
@@ -56,7 +60,8 @@ export interface PublicAuction {
 export type GameEvent =
   | { kind: 'lot'; playerId: PlayerId }
   | { kind: 'bid'; team: TeamId; amountLakh: number }
-  | { kind: 'sold'; playerId: PlayerId; team: TeamId; priceLakh: number }
+  | { kind: 'sold'; playerId: PlayerId; team: TeamId; priceLakh: number; rtm?: boolean }
+  | { kind: 'rtm'; playerId: PlayerId; team: TeamId; stage: 'claim' | 'raise' | 'match'; priceLakh: number }
   | { kind: 'unsold'; playerId: PlayerId }
   | { kind: 'sim'; lots: number }
   | { kind: 'finished' };
@@ -88,6 +93,8 @@ export type ClientMsg =
   /** amountLakh is the bid the client saw, so two people pressing at once don't push the price up twice. */
   | { t: 'bid'; team: TeamId; amountLakh: number }
   | { t: 'pass'; team: TeamId }
+  /** Right to Match: claim / match = use it or not; raise = the winning bidder's final raise (toLakh null = no raise). */
+  | { t: 'rtm'; team: TeamId; use?: boolean; toLakh?: number | null }
   | { t: 'sim'; until: 'set' | 'end' }
   | { t: 'pause' }
   | { t: 'resume' }

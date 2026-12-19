@@ -4,10 +4,10 @@
 // shared-screen play, so there is exactly one implementation of the game flow. It has no I/O: the
 // host environment gives it a scheduler and calls broadcast hooks.
 
-import { aiStep, aiWantsToBid, bid as engineBid, canBid, closeLot, createAuction, nextBidLakh, nextLot, player, simulateLot, simulateUntil } from '../engine/auction';
+import { aiRtmAction, aiStep, aiWantsToBid, bid as engineBid, canBid, closeLot, createAuction, nextBidLakh, nextLot, player, rtmActor, rtmDecide, rtmMaxRaise, settleRtm, simulateLot, simulateUntil, type RtmAction } from '../engine/auction';
 import type { AuctionState, SeasonData, TeamId } from '../engine/types';
-import { availableSeasons, getSeason } from '../data/load';
-import { HAMMER_MS, REVEAL_MS } from './protocol';
+import { availableSeasons, getSeason, getSeasonMeta, latestSeason } from '../data/load';
+import { HAMMER_MS, REVEAL_MS, RTM_MS } from './protocol';
 import type { ClientMsg, GameEvent, Member, PublicAuction, PublicLot, RoomSettings, RoomView, Speed, Stage } from './protocol';
 
 export interface Scheduler {
@@ -54,7 +54,7 @@ const MAX_MEMBERS = 40;
 export class RoomCore {
   readonly id: string;
   hostId: string | null = null;
-  settings: RoomSettings = { season: 2027, realism: 0.7, speed: 'normal' };
+  settings: RoomSettings = { season: latestSeason, realism: 0.7, speed: 'normal' };
   members: Member[] = [];
   stage: Stage = 'lobby';
   state: AuctionState | null = null;
@@ -130,6 +130,7 @@ export class RoomCore {
       case 'start': return isHost ? this.start() : 'Only the host can start';
       case 'bid': return m.team === msg.team ? this.humanBid(msg.team, msg.amountLakh) : 'That is not your franchise';
       case 'pass': return m.team === msg.team ? this.pass(msg.team) : 'That is not your franchise';
+      case 'rtm': return m.team === msg.team ? this.humanRtm(msg.team, msg) : 'That is not your franchise';
       case 'sim': return isHost ? this.sim(msg.until) : 'Only the host can skip ahead';
       case 'pause': return isHost ? this.pause() : 'Only the host can pause';
       case 'resume': return isHost ? this.resume() : 'Only the host can resume';
@@ -141,7 +142,7 @@ export class RoomCore {
   private claim(m: Member, team: TeamId | null): string | null {
     if (this.stage !== 'lobby') return 'Franchises are locked once the auction starts';
     if (team !== null) {
-      if (!this.data.teams.some(t => t.id === team)) return 'Unknown franchise';
+      if (!getSeasonMeta(this.settings.season).teams.some(t => t.id === team)) return 'Unknown franchise';
       const holder = this.members.find(x => x.team === team);
       if (holder && holder !== m) return `${holder.name} already has ${team}`;
     }
@@ -152,7 +153,12 @@ export class RoomCore {
 
   private updateSettings(s: Partial<RoomSettings>): string | null {
     if (this.stage !== 'lobby' && (s.season !== undefined || s.realism !== undefined)) return 'Season and realism are set before the auction starts';
-    if (s.season !== undefined && availableSeasons.includes(s.season)) this.settings.season = s.season;
+    if (s.season !== undefined && availableSeasons.includes(s.season) && s.season !== this.settings.season) {
+      this.settings.season = s.season;
+      // franchises differ by era (Delhi Daredevils, Kings XI Punjab, eight-team seasons): drop claims that no longer exist
+      const teams = getSeasonMeta(s.season).teams.map(t => t.id);
+      for (const m of this.members) if (m.team && !teams.includes(m.team)) m.team = null;
+    }
     if (typeof s.realism === 'number' && Number.isFinite(s.realism)) this.settings.realism = Math.max(0, Math.min(1, s.realism));
     if (s.speed && SPEEDS.includes(s.speed)) {
       this.settings.speed = s.speed;
@@ -272,15 +278,66 @@ export class RoomCore {
     if (this.activeHumans().length) return;
     if (s.lot.leader && s.teams[s.lot.leader]?.human) return;
     const anyHumanCould = this.members.some(m => m.team && canBid(this.data, s, m.team).ok);
-    simulateLot(this.data, s);
-    this.reveal(anyHumanCould ? 0.6 : 0.35);
+    simulateLot(this.data, s, false);
+    this.afterHammer(anyHumanCould ? 0.6 : 0.35);
   }
 
   private hammer(): void {
     const s = this.state;
     if (!s || this.stage !== 'bidding') return;
     closeLot(this.data, s);
-    this.reveal(1);
+    this.afterHammer(1);
+  }
+
+  /** After the hammer: an RTM decision if one is due, else SOLD / UNSOLD. */
+  private afterHammer(scale: number): void {
+    const s = this.state!;
+    if (s.lot?.status !== 'rtm') return this.reveal(scale);
+    this.rtmScale = scale;
+    this.rtmStep();
+  }
+
+  private rtmScale = 1;
+
+  /** Run the pending RTM step: the AI decides after a beat, a human gets RTM_MS (an offline human counts as no). */
+  private rtmStep(): void {
+    const s = this.state!;
+    const lot = s.lot!;
+    if (lot.status !== 'rtm') return this.reveal(this.rtmScale);
+    this.clearTimers();
+    this.stage = 'rtm';
+    this.auctionRev++;
+    const actor = rtmActor(s)!;
+    this.emit({ kind: 'rtm', playerId: lot.playerId, team: lot.rtm!.team, stage: lot.rtm!.stage, priceLakh: lot.rtm!.priceLakh });
+    const human = s.teams[actor]!.human && this.members.some(m => m.team === actor && m.online);
+    if (human) {
+      this.totalMs = RTM_MS[this.settings.speed];
+      this.deadline = this.sched.now() + this.totalMs;
+      this.timers.hammer = this.sched.set(() => this.rtmApply(defaultRtm(s)), this.totalMs);
+    } else {
+      this.deadline = 0;
+      const ms = Math.round(HAMMER_MS[this.settings.speed] * (0.3 + 0.25 * this.random()));
+      this.timers.ai = this.sched.set(() => this.rtmApply(s.teams[actor]!.human ? defaultRtm(s) : aiRtmAction(this.data, s) ?? defaultRtm(s)), ms);
+    }
+    this.changed(true);
+  }
+
+  private rtmApply(action: RtmAction): void {
+    const s = this.state;
+    if (!s || this.stage !== 'rtm') return;
+    if (!rtmDecide(this.data, s, action)) settleRtm(this.data, s);
+    this.rtmStep();
+  }
+
+  private humanRtm(team: TeamId, msg: { use?: boolean; toLakh?: number | null }): string | null {
+    const s = this.state;
+    if (!s || this.stage !== 'rtm' || s.lot?.status !== 'rtm') return 'No Right to Match decision is open';
+    if (rtmActor(s) !== team) return 'It is not your call';
+    const stage = s.lot.rtm!.stage;
+    const action: RtmAction = stage === 'raise' ? { kind: 'raise', toLakh: msg.toLakh ?? null } : { kind: stage, use: !!msg.use };
+    if (stage === 'raise' && typeof msg.toLakh === 'number' && msg.toLakh > rtmMaxRaise(this.data, s)) return 'Not enough purse left for that raise';
+    this.rtmApply(action);
+    return null;
   }
 
   private reveal(scale: number): void {
@@ -289,8 +346,9 @@ export class RoomCore {
     this.clearTimers();
     this.stage = 'hammer';
     this.auctionRev++;
+    const last = s.log[s.log.length - 1];
     this.emit(lot.status === 'sold'
-      ? { kind: 'sold', playerId: lot.playerId, team: lot.leader!, priceLakh: lot.bidLakh! }
+      ? { kind: 'sold', playerId: lot.playerId, team: lot.leader!, priceLakh: lot.bidLakh!, ...(last?.kind === 'sold' && last.rtm ? { rtm: true } : {}) }
       : { kind: 'unsold', playerId: lot.playerId });
     this.timers.next = this.sched.set(() => this.advance(), Math.round(REVEAL_MS[this.settings.speed] * scale));
     this.changed(true);
@@ -305,7 +363,7 @@ export class RoomCore {
 
   private sim(until: 'set' | 'end'): string | null {
     const s = this.state;
-    if (!s || !['bidding', 'hammer', 'paused'].includes(this.stage)) return 'Nothing to skip';
+    if (!s || !['bidding', 'rtm', 'hammer', 'paused'].includes(this.stage)) return 'Nothing to skip';
     this.clearTimers();
     const before = s.log.length;
     if (until === 'end') simulateUntil(this.data, s, () => false);
@@ -326,7 +384,7 @@ export class RoomCore {
       this.pausedRemaining = Math.max(800, this.deadline - this.sched.now());
       this.stage = 'paused';
       this.changed(false);
-    } else if (this.stage === 'hammer') {
+    } else if (this.stage === 'hammer' || this.stage === 'rtm') {
       this.pauseRequested = true;
     }
     return null;
@@ -395,6 +453,7 @@ export class RoomCore {
   view(includeAuction: boolean): RoomView {
     const s = this.state;
     const lot: PublicLot | null = s?.lot ? { playerId: s.lot.playerId, bidLakh: s.lot.bidLakh, leader: s.lot.leader, bids: s.lot.bids.slice(-12), status: s.lot.status } : null;
+    if (lot && s?.lot?.rtm) lot.rtm = { ...s.lot.rtm, ...(s.lot.rtm.stage === 'raise' ? { maxRaiseLakh: rtmMaxRaise(this.data, s) } : {}) };
     const v: RoomView = {
       id: this.id,
       hostId: this.local ? (this.members[0]?.id ?? null) : this.hostId,
@@ -403,7 +462,7 @@ export class RoomCore {
       stage: this.stage,
       auctionRev: this.auctionRev,
       lot,
-      clock: this.stage === 'bidding' ? { remainingMs: Math.max(0, this.deadline - this.sched.now()), totalMs: this.totalMs }
+      clock: this.stage === 'bidding' || (this.stage === 'rtm' && this.deadline > this.sched.now()) ? { remainingMs: Math.max(0, this.deadline - this.sched.now()), totalMs: this.totalMs }
         : this.stage === 'paused' ? { remainingMs: this.pausedRemaining, totalMs: this.totalMs } : null,
       passed: [...this.passed],
       event: this.event,
@@ -435,7 +494,8 @@ export class RoomCore {
     this.auctionRev = snap.auctionRev + 1;
     this.seq = snap.seq;
     this.stage = snap.stage;
-    if (this.state && (this.stage === 'bidding' || this.stage === 'hammer' || this.stage === 'paused')) {
+    if (this.state && (this.stage === 'bidding' || this.stage === 'rtm' || this.stage === 'hammer' || this.stage === 'paused')) {
+      if (this.state.lot?.status === 'rtm') settleRtm(this.data, this.state);
       if (this.state.lot && this.state.lot.status !== 'open') nextLot(this.data, this.state);
       if (this.state.phase === 'finished' || !this.state.lot) { this.stage = 'results'; }
       else {
@@ -452,6 +512,12 @@ export function publicAuction(s: AuctionState): PublicAuction {
   const teams: PublicAuction['teams'] = {};
   for (const t of Object.values(s.teams)) teams[t.id] = { id: t.id, human: t.human, purseLakh: t.purseLakh, startPurseLakh: t.startPurseLakh };
   return { season: s.season, realism: s.settings.realism, round: s.round, order: s.order, cursor: s.cursor, teams, log: s.log, phase: s.phase };
+}
+
+/** The no-decision default when an RTM clock runs out: don't use it, don't raise. */
+function defaultRtm(s: AuctionState): RtmAction {
+  const stage = s.lot!.rtm!.stage;
+  return stage === 'raise' ? { kind: 'raise', toLakh: null } : { kind: stage, use: false };
 }
 
 export function refusalText(reason: string): string {

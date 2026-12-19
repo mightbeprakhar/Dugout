@@ -57,18 +57,28 @@ export interface SeasonSummary {
 
 interface Fixture { home: TeamId; away: TeamId; venue: Venue }
 
-/** League fixtures in the two-group format (see SeasonModel.format), in a fixed, evenly spread order. */
+/**
+ * League fixtures in the season's format, in a fixed, evenly spread order:
+ * - groups (2022 on): two groups of five, 14 games each;
+ * - roundRobin (8-team seasons): everyone home and away, 14 games each.
+ */
 export function makeFixtures(model: SeasonModel, teamIds: TeamId[]): Fixture[] {
-  const venueOf = (t: TeamId) => model.venues.find(v => v.home === t)!;
-  const [A, B] = model.format.groups;
   const list: { home: TeamId; away: TeamId }[] = [];
   const twice = (x: TeamId, y: TeamId) => { list.push({ home: x, away: y }, { home: y, away: x }); };
-  for (const g of [A, B]) for (let i = 0; i < g.length; i++) for (let j = i + 1; j < g.length; j++) twice(g[i]!, g[j]!);
-  for (let i = 0; i < A.length; i++) for (let j = 0; j < B.length; j++) {
-    if (i === j) twice(A[i]!, B[j]!);
-    else list.push((j - i + A.length) % A.length <= 2 ? { home: A[i]!, away: B[j]! } : { home: B[j]!, away: A[i]! }); // two home, two away each
+  if (model.format.kind === 'roundRobin') {
+    for (let i = 0; i < teamIds.length; i++) for (let j = i + 1; j < teamIds.length; j++) twice(teamIds[i]!, teamIds[j]!);
+  } else {
+    const [A, B] = model.format.groups;
+    for (const g of [A, B]) for (let i = 0; i < g.length; i++) for (let j = i + 1; j < g.length; j++) twice(g[i]!, g[j]!);
+    for (let i = 0; i < A.length; i++) for (let j = 0; j < B.length; j++) {
+      if (i === j) twice(A[i]!, B[j]!);
+      else list.push((j - i + A.length) % A.length <= 2 ? { home: A[i]!, away: B[j]! } : { home: B[j]!, away: A[i]! }); // two home, two away each
+    }
+    if (!teamIds.every(t => A.includes(t) || B.includes(t))) throw new Error('Every team must be in a group');
   }
-  if (!teamIds.every(t => A.includes(t) || B.includes(t))) throw new Error('Every team must be in a group');
+  const neutral = model.neutral?.map(id => model.venues.find(v => v.id === id)!) ?? [];
+  let rot = 0;
+  const venueOf = (t: TeamId) => neutral.length ? neutral[rot++ % neutral.length]! : model.venues.find(v => v.home === t)!;
   // Spread out: deterministic shuffle, then fill match days where nobody plays twice.
   const rng: Rng = { rngState: seedFrom(`fixtures:${model.season}`) };
   for (let i = list.length - 1; i > 0; i--) { const j = Math.floor(next(rng) * (i + 1)); [list[i], list[j]] = [list[j]!, list[i]!]; }
@@ -76,7 +86,7 @@ export function makeFixtures(model: SeasonModel, teamIds: TeamId[]): Fixture[] {
   const pool = list.slice();
   while (pool.length) {
     const busy = new Set<TeamId>();
-    for (let i = 0; i < pool.length && busy.size < 8;) {
+    for (let i = 0; i < pool.length && busy.size < Math.min(8, teamIds.length - teamIds.length % 2);) {
       const f = pool[i]!;
       if (busy.has(f.home) || busy.has(f.away)) { i++; continue; }
       busy.add(f.home); busy.add(f.away);
@@ -143,8 +153,8 @@ export class SeasonSim {
     this.rng = { rngState: seedFrom(seed) };
     this.players = [];
     this.teams = input.teams.map(t => {
-      const players = t.squad.map(e => { const p = profileFor(e, t.id); p.idx = this.players.length; this.players.push(p); return p; });
-      return { id: t.id, players, venue: model.venues.find(v => v.home === t.id)! };
+      const players = t.squad.map(e => { const p = profileFor(e, t.id, model.stats[e.playerId]); p.idx = this.players.length; this.players.push(p); return p; });
+      return { id: t.id, players, venue: model.venues.find(v => v.home === t.id) ?? model.venues[0]! };
     });
     this.fixtures = makeFixtures(model, this.teams.map(t => t.id));
     const n = this.players.length;
@@ -229,7 +239,7 @@ export class SeasonSim {
 
     // playoffs: the higher seed goes through if a knockout is washed out twice
     const venue = (id: string) => this.model.venues.find(v => v.id === id)!;
-    const P = this.model.format.playoffs;
+    const P = this.model.playoffs;
     const seed = (i: number) => ctx.get(table[i]!.id)!;
     const ko = (x: TeamCtx, y: TeamCtx, v: string) => { const r = play(x, y, venue(v), true); return { r, w: r.winner === null ? x.id : r.winner } as const; };
     const q1 = ko(seed(0), seed(1), P.q1);

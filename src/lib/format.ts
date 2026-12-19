@@ -21,6 +21,8 @@ const SET_KIND: Record<string, string> = {
 
 /** "UFA2" → "Uncapped fast bowlers, set 2". */
 export function setLabel(code: string): string {
+  const mq = /^M(\d+)$/.exec(code);
+  if (mq) return `Marquee ${mq[1]}`;
   const m = /^(U?)([A-Z]{2})(\d+)$/.exec(code);
   if (!m) return code;
   const kind = SET_KIND[m[2]!] ?? m[2]!;

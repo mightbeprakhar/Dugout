@@ -1,0 +1,48 @@
+{
+  "season": 2014,
+  "type": "mega",
+  "auctionDate": "2014-02-12",
+  "venue": "ITC Gardenia, Bengaluru",
+  "rules": {
+    "squadMax": 27,
+    "squadMin": 16,
+    "overseasMax": 9,
+    "overseasInXIMax": 4,
+    "rtmCards": 0,
+    "minPlayerPriceLakh": 10,
+    "bidSteps": [
+      {
+        "belowLakh": 100,
+        "stepLakh": 5
+      },
+      {
+        "belowLakh": 200,
+        "stepLakh": 10
+      },
+      {
+        "belowLakh": 500,
+        "stepLakh": 20
+      },
+      {
+        "belowLakh": null,
+        "stepLakh": 25
+      }
+    ],
+    "acceleratedRound": true,
+    "rtm": {
+      "finalRaise": false
+    }
+  },
+  "sources": {
+    "results": "Sold players by season, 2013-2022 (github.com/kalilurrahman/IPLAuctionData, compiled from public auction reports)",
+    "squads": "Cricsheet IPL ball-by-ball data, 2008-2026 (cricsheet.org, via the github.com/ritesh-ojha/IPL-DATASET mirror): squads who played each season, and every player's record before the auction",
+    "retentions": "Retention lists and the 60 Cr purse with 12.5 / 9.5 / 7.5 / 5.5 / 4 Cr deductions, as widely reported in Jan 2014",
+    "notes": [
+      "Only the 154 players who were sold are in the pool: the full register (with the unsold players) and the real lot order are not in our sources, so sets and order are arranged by us in the IPL style.",
+      "Base prices are estimated from the sale price and the 2014 slabs, and capped/uncapped status is a guess from the base price. Overseas status comes from the sold list.",
+      "Purses follow the retention deductions (60 Cr less 12.5 / 9.5 / 7.5 / 5.5 / 4 Cr per retained player); RTM cards per team (up to 3, five retentions and RTMs combined) are approximate.",
+      "Squad limits (16-27, 9 overseas) and bid steps are approximate.",
+      "RTM eligibility uses the 2013 squads that played (Cricsheet)."
+    ]
+  }
+}

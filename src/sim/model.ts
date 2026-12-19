@@ -1,8 +1,8 @@
 // Inputs to the season simulator: player profiles, venues and the season format.
 //
-// Player skills are derived from the placeholder ratings until the Cricsheet stats pipeline exists.
-// Everything downstream only reads SimPlayer, so real stats can replace profileFor() without
-// touching the match engine.
+// Player skills come from each player's IPL record before the auction (data/seasons/<year>/stats.json,
+// built from Cricsheet by scripts/data/build-seasons.ts). Players with no IPL record fall back to a
+// profile from role and rating. Everything downstream only reads SimPlayer.
 
 import type { Role, SquadEntry, TeamId } from '../engine/types';
 
@@ -35,16 +35,42 @@ export interface Venue {
   rain: number; // chance per match that weather interferes
 }
 
+export type SeasonFormat =
+  | { kind: 'groups'; groups: [TeamId[], TeamId[]]; description: string }
+  | { kind: 'roundRobin'; description: string };
+
+/** A player's IPL record before the auction and the skills the simulator uses (see scripts/data/skills.ts). */
+export interface PlayerStats {
+  m: number; r: number; bf: number; o: number; w: number; bb: number; rc: number;
+  last: number;
+  bat: number; bowl: number;
+  bowlType: BowlType;
+  keeper?: boolean;
+}
+
+/** data/seasons/<year>/sim.json */
+export interface SimFile {
+  season: number;
+  impactPlayer: boolean;
+  format: SeasonFormat;
+  /** Team -> home ground id. */
+  home?: Record<TeamId, string>;
+  /** Seasons played at neutral grounds (2022): league games rotate over these, with no home advantage. */
+  neutral?: string[];
+  playoffs: { q1: string; eliminator: string; q2: string; final: string };
+  notes: string[];
+}
+
 export interface SeasonModel {
   season: number;
   impactPlayer: boolean;
-  format: {
-    groups: [TeamId[], TeamId[]];
-    description: string;
-    playoffs: { q1: string; eliminator: string; q2: string; final: string };
-  };
+  format: SeasonFormat;
+  /** Every ground the season uses. A home ground carries its team in `home`; neutral grounds have home ''. */
   venues: Venue[];
+  neutral?: string[];
+  playoffs: SimFile['playoffs'];
   notes: string[];
+  stats: Record<string, PlayerStats>;
 }
 
 /** What the simulator needs: every franchise's final squad. Plain JSON, safe to post to a worker. */
@@ -61,8 +87,14 @@ function hash(s: string): number {
 
 const clamp01 = (x: number) => Math.max(0, Math.min(1, x));
 
-/** Placeholder profile from role + rating. Replace with real batting/bowling numbers in phase 4. */
-export function profileFor(p: SquadEntry, team: TeamId): SimPlayer {
+/** Profile from the player's IPL record when we have one, else from role and rating. */
+export function profileFor(p: SquadEntry, team: TeamId, st?: PlayerStats): SimPlayer {
+  if (st) {
+    return {
+      id: p.playerId, name: p.name, team, role: p.role, overseas: p.overseas, keeper: p.role === 'WK' || !!st.keeper,
+      bat: st.bat, bowl: p.role === 'WK' ? Math.min(st.bowl, 0.08) : st.bowl, bowlType: st.bowlType, idx: -1,
+    };
+  }
   const q = clamp01((p.rating - 45) / 50);
   const h = hash(p.playerId);
   let bat: number, bowl: number, bowlType: BowlType;
