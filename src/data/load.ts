@@ -6,6 +6,8 @@ import season2027 from '../../data/seasons/2027/season.json';
 import teams2027 from '../../data/seasons/2027/teams.json';
 import pool2027 from '../../data/seasons/2027/pool.json';
 import results2027 from '../../data/seasons/2027/results.json';
+import venues2027 from '../../data/seasons/2027/venues.json';
+import type { SeasonModel } from '../sim/model';
 
 export const season2027Data: SeasonData = {
   season: season2027.season,
@@ -23,9 +25,10 @@ export interface SeasonMeta {
   venue: string;
 }
 
-const seasons: Record<number, { data: SeasonData; meta: SeasonMeta }> = {
+const seasons: Record<number, { data: SeasonData; meta: SeasonMeta; model: SeasonModel }> = {
   2027: {
     data: season2027Data,
+    model: venues2027 as SeasonModel,
     meta: { season: 2027, type: 'mini', auctionDate: season2027.auctionDate, venue: season2027.venue },
   },
 };
@@ -42,4 +45,11 @@ export function getSeasonMeta(year: number): SeasonMeta {
   const s = seasons[year];
   if (!s) throw new Error(`No data for season ${year}`);
   return s.meta;
+}
+
+/** Venues, format and rules the season simulator needs. */
+export function getSeasonModel(year: number): SeasonModel {
+  const s = seasons[year];
+  if (!s) throw new Error(`No data for season ${year}`);
+  return s.model;
 }

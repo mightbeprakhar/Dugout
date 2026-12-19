@@ -8,12 +8,18 @@ The game is called **Dugout**.
 
 ## Current state
 
-Phases 1 and 2 are playable: the 2027 auction solo, on a shared screen (up to 3) and in online rooms, with results, reality check, room vote and a share card.
+Phases 1–3 are playable: the 2027 auction solo, on a shared screen (up to 3) and in online rooms; then the season simulator plays every squad's season 1,000 times and the results screen shows title odds, finishing positions, key players, cap races and a sample season, next to the room vote and the reality check.
 
 - `src/engine/` — the auction engine in pure TypeScript, tested. **Build the UI on top of it; don't re-implement auction rules in components.**
 - `src/room/core.ts` — `RoomCore`: engine + hammer clock + AI timing + seats + votes, with an injected scheduler. **The one implementation of game flow.** It runs on the PartyKit server (`party/server.ts`) for online rooms and in the browser (`src/client/useLocalRoom.ts`) for solo/shared play. `src/room/protocol.ts` has the messages and the public view.
 - `src/components/` — the UI. `Game.tsx` renders any room view (local or online) and sends intents; `Stage.tsx` is the lot under the spotlight; `Results.tsx` the end screen.
-- `data/seasons/2027/` — real 2027 data: 10 retained squads + purses, the 282-player register in official set order, the real 16 Dec 2026 results, season rules.
+- `src/sim/` — the season simulator (phase 3), pure TypeScript:
+  - `model.ts` — `SimPlayer` profiles, venues, season format. `profileFor()` turns a squad entry into batting/bowling skills; **it's the only place to change when real stats arrive.**
+  - `match.ts` — ball-by-ball T20 engine, simplified DLS, super overs. Allocation-free hot path.
+  - `season.ts` — fixtures in the two-group format, side selection (keeper, ≥5 bowlers, ≤4 overseas, Impact Player), injuries, overseas availability, weather, table with NRR, playoffs, tallies. `SeasonSim` runs in chunks so the UI can stream.
+  - `worker.ts` + `useSeasonSim.ts` — runs it in a Web Worker and streams summaries to the results screen.
+  - Seeded from the auction log, so every device in a room gets identical odds.
+- `data/seasons/2027/` — real 2027 data: 10 retained squads + purses, the 282-player register in official set order, the real 16 Dec 2026 results, season rules; `venues.json` holds the simulator's grounds, format, playoff venues and its assumptions.
 - `docs/prototype/index.html` — the original single-file prototype, kept for reference.
 
 ## Room model
@@ -30,7 +36,7 @@ Phases 1 and 2 are playable: the 2027 auction solo, on a shared screen (up to 3)
 
 1. **The 2027 auction, solo vs AI** — broadcast-quality visuals, motion and sound. ✓
 2. **Play together** — online rooms (PartyKit), shared-screen play for up to 3, voting, results cards. ✓
-3. **Season model** ← next — Monte Carlo, ball-by-ball, injuries, rain/DLS, super overs, title odds per squad.
+3. **Season model** — Monte Carlo, ball-by-ball, injuries, rain/DLS, super overs, title odds per squad. ✓ (runs on placeholder ratings until real stats land)
 4. **Every season + all-time draft** — past auctions with era rules and defunct teams; time-accurate stats; all-time draft mode.
 
 ## Stack
@@ -49,7 +55,7 @@ Next.js (App Router) + TypeScript + Tailwind + Framer Motion; Canvas/WebGL for b
 - In multiplayer the **room server** runs the engine and the clock; clients only send "bid" intents. All randomness comes from the seeded RNG in state, so replays are deterministic.
 - Money is **integer lakh** everywhere (100 lakh = 1 crore). Format for display only.
 - `settings.realism` (0–1): 1 = AI franchises chase what they really bought at about the real price (≈77% of real buys land with the real team in sims); 0 = free market. If a human takes a real target, the AI looks for a replacement in the same role.
-- `grade.ts` is an interim score; phase 3's season model replaces it.
+- `grade.ts` no longer ranks squads (the season simulator does); its best XI and balance notes still feed the squad card.
 
 ## Commands
 
@@ -57,6 +63,7 @@ Next.js (App Router) + TypeScript + Tailwind + Framer Motion; Canvas/WebGL for b
 - `npm test` — vitest (engine, data integrity, room flow). Keep it green; add tests for every rule change.
 - `npm run typecheck`
 - `npm run sim -- <realism> <runs>` — AI-only auctions vs reality (sold count, spend, real-buyer hit rate). Re-run after changing AI logic.
+- `npm run season -- <runs> <realism>` — AI-only auction, then the season simulator: title odds, average first-innings score, top players, timing. Re-run after changing the match engine; keep the first-innings average near 185/6 (Impact Player era).
 
 ## Data rules
 
@@ -75,10 +82,17 @@ Next.js (App Router) + TypeScript + Tailwind + Framer Motion; Canvas/WebGL for b
 
 Indigo night hall, brass for money, floodlight cream for the spotlight, ball red for the hammer (tokens in `src/app/globals.css`). Big Shoulders Display for names and numbers, Onest for text. The auction paddle (`Paddle` in `src/components/ui.tsx`) is the signature shape. The canvas backdrop (`Backdrop.tsx`) is tinted by the leading team. All sound is synthesised in `src/lib/sound.ts`.
 
+## Season model calibration
+
+`D0`, the ball weights and the phase multipliers in `src/sim/match.ts` are tuned so an average first innings is ~186/6 and top batters land around 550–650 runs. `FORM` adds day-to-day variance so favourites win ~60% of games, not more. Change them only with `npm run season` before and after, and keep `tests/sim.test.ts` green.
+
 ## Known gaps
 
 - `bidSteps` in 2027 `season.json` are approximate — verify against official rules.
-- Retained-player ratings are placeholder tiers; pool ratings are estimated from price. Replace with real stats in phase 3/4.
+- Retained-player ratings are placeholder tiers; pool ratings are estimated from price. Replace with real stats in phase 4. The season sim inherits this: title odds mostly reflect those tiers.
+- Cricsheet (cricsheet.org) wasn't reachable from the build environment, so no real stats yet. Next step: a script that downloads IPL + T20 ball-by-ball JSON and produces per-player batting/bowling numbers as of the auction date, feeding `profileFor()`; fit venue factors from the same data.
+- The 2027 fixture list isn't out: fixtures are generated in the two-group format with assumed groups and playoff venues (`venues.json` notes). All-rounders' bowling type is a stable hash until real data exists.
+- DLS uses the Duckworth–Lewis model form with approximate parameters, not the official Standard Edition table.
 - Nahid Rana (RR, ₹15 Cr) is in reported results but not in our copy of the register.
 - AI-only sims sell ~60 players for ~₹170 Cr vs the real 68 for ₹223 Cr; tune spend upward.
 - Team personalities (aggressive early, bargain hunters, loyalty) from the spec aren't in the AI yet.

@@ -21,6 +21,10 @@ To play online rooms with phones on the same Wi‑Fi, open `http://<your-compute
 
 Keys on a laptop: Space bid, P pass, S skip the rest of the set, Esc pause.
 
+## After the auction
+
+The season simulator plays every squad's season 1,000 times, ball by ball, in the background (a Web Worker), with injuries, overseas players arriving late or leaving early, rain with DLS, super overs and the playoffs. You get each franchise's title, final and top-four odds, expected points, where it's likely to finish, its key players, the orange and purple cap races, and one full season played out. Everyone in an online room sees the same odds.
+
 ## Deploy
 
 1. **Room server**: `npx partykit login`, then `npm run deploy:party`. Note the host it prints (`dugout.<user>.partykit.dev`).
@@ -33,6 +37,7 @@ npm test          # engine + room flow
 npm run typecheck
 npm run build
 npm run sim -- 0.7 50   # AI-only auctions vs reality
+npm run season -- 1000  # AI-only auction, then 1,000 simulated seasons
 ```
 
 See `CLAUDE.md` for the architecture and the rules of the codebase.
