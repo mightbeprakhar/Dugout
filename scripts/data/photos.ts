@@ -15,7 +15,7 @@
 // Wikimedia rate-limits anonymous clients, so requests go one at a time with a gap, back off on 429,
 // and every good response is cached in .cache/photos (re-runs are quick).
 //
-// Usage: npm run data:photos -- [--only id,id] [--limit N] [--refresh] [--search all]
+// Usage: npm run data:photos -- [--only id,id] [--limit N] [--refresh] [--search all] [--offline]
 // Fix a wrong match in data/photos/overrides.json:
 //   { "<id>": { "qid": "Q..." } | { "file": "File:..." } | { "skip": true } | { "face": false } | { "top": 0.1 } }
 //   (face: false / top: crop without face detection, from that fraction of the height)
@@ -38,6 +38,8 @@ const flag = (n: string) => { const i = args.indexOf(n); return i >= 0 ? args[i 
 const ONLY = flag('--only')?.split(',');
 const LIMIT = Number(flag('--limit') ?? Infinity);
 const REFRESH = args.includes('--refresh');
+/** Use only what's already in the cache: no network (to rebuild crops, or finish after a block). */
+const OFFLINE = args.includes('--offline');
 
 type Player = { id: string; name: string; country: string; notable?: boolean };
 type Override = { qid?: string; file?: string; skip?: boolean; top?: number; face?: false };
@@ -80,6 +82,7 @@ let requests = 0;
 async function get(url: string, { json = true, gap = 1100 } = {}): Promise<Buffer> {
   const file = join(CACHE, createHash('sha1').update(url).digest('hex'));
   if (!REFRESH && existsSync(file)) return readFileSync(file);
+  if (OFFLINE) throw new Error(`not cached (offline): ${url}`);
   for (let attempt = 0; ; attempt++) {
     const wait = lastCall + gap - Date.now();
     if (wait > 0) await sleep(wait);
@@ -100,7 +103,9 @@ async function get(url: string, { json = true, gap = 1100 } = {}): Promise<Buffe
     const why = res instanceof Error ? res.message : res.status;
     if (attempt >= 6) throw new Error(`gave up: ${why} ${url}`);
     console.warn(`  retry ${attempt + 1} after ${why} from ${new URL(url).host}`);
-    await sleep(Math.max(retryAfter * 1000, 2000 * 2 ** attempt));
+    // The image server blocks bursts for a while: back off harder there.
+    const floor = json ? 2000 : 30000;
+    await sleep(Math.max(retryAfter * 1000, floor * 2 ** attempt));
   }
 }
 const api = async (host: string, params: Record<string, string>) => {
@@ -225,11 +230,11 @@ const FREE = /^(cc0|cc[ -]by(-sa)?([ -][0-9.]+.*)?|public domain|pd\b.*|attribut
 const text = (html?: string) => (html ?? '').replace(/<[^>]*>/g, '').replace(/&amp;/g, '&').replace(/&quot;/g, '"').replace(/&#0?39;/g, "'").replace(/\s+/g, ' ').trim();
 type Info = { thumb: string; artist: string; license: string; licenseUrl?: string; source: string };
 
-/** Commons file → licence and a 500px thumbnail, 50 files a call. Non-free files are left out. */
+/** Commons file → licence and a 960px thumbnail, 50 files a call. Non-free files are left out. */
 async function imageInfos(files: string[]): Promise<Map<string, Info>> {
   const out = new Map<string, Info>();
   for (const batch of chunks([...new Set(files)], 50)) {
-    const r = await api('en.wikipedia.org', { action: 'query', titles: batch.join('|'), prop: 'imageinfo', iiprop: 'url|extmetadata|mime', iiurlwidth: '500' });
+    const r = await api('en.wikipedia.org', { action: 'query', titles: batch.join('|'), prop: 'imageinfo', iiprop: 'url|extmetadata|mime', iiurlwidth: '960' });
     const norm = new Map<string, string>();
     for (const n of r.query?.normalized ?? []) norm.set(n.to, n.from);
     for (const pg of r.query?.pages ?? []) {
@@ -293,7 +298,7 @@ async function faceFinder() {
   };
 }
 
-const MIN_FACE = 34; // px of face width in the 500px source; smaller faces turn to mush at card size
+const MIN_FACE = 48; // px of face width in the 960px source: the crop is 3 face-widths, so at least ~150px before it's scaled to the card
 
 /** Where to crop: head and shoulders around the one clear face, or why the photo won't do. */
 function frameFor(faces: Box[], width: number, height: number): { left: number; top: number; width: number; height: number } | string {
@@ -397,7 +402,7 @@ async function main() {
     if (!info) { misses.push(`${p.id}: ${file} not freely licensed`); continue; }
     try {
       const o = overrides[p.id] ?? {};
-      const src = await get(info.thumb, { json: false, gap: 250 });
+      const src = await get(info.thumb, { json: false, gap: 8000 });
       let out: Buffer;
       if (o.face === false || o.top !== undefined) out = await plainCrop(src, o.top);
       else {

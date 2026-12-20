@@ -68,7 +68,7 @@ Next.js (App Router) + TypeScript + Tailwind + Framer Motion; Canvas/WebGL for b
 - `npm run sim -- <realism> <runs> [season]` — AI-only auctions vs reality (sold count, spend, real-buyer hit rate). Re-run after changing AI logic.
 - `npm run season -- <runs> <realism> [season]` — AI-only auction, then the season simulator: title odds, average first-innings score, top players, timing. Re-run after changing the match engine; each season should land near its real average first innings (`sim.json` `scoring.firstInnings`).
 - `npm run data:seasons -- <sources-dir> [years]` — rebuild past seasons, `stats.json` files and the catalog from the source mirrors.
-- `npm run data:photos -- [--only id,id]` — find freely licensed player photos on Wikimedia Commons (needs commons/upload.wikimedia.org, www.wikidata.org and en.wikipedia.org); cached in `.cache/photos`, misses listed in `.cache/photos/misses.txt`.
+- `npm run data:photos -- [--only id,id]` — find freely licensed player photos on Wikimedia Commons (needs commons/upload.wikimedia.org, www.wikidata.org and en.wikipedia.org); cached in `.cache/photos`, misses listed in `.cache/photos/misses.txt`; `--offline` rebuilds from the cache only. Photos are cropped around the face (face-api in headless Chromium via Playwright); no clear face, a tiny one or a group shot means no photo. Wikimedia's image server rate-limits hard: run it from a home connection if it blocks you.
 - `npm run data:calibrate -- [years]` — fit each season's scoring shift so its simulated first innings matches the real one. Re-run after rebuilding data or changing the match engine.
 
 ## Data rules

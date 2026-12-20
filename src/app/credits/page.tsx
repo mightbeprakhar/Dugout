@@ -15,7 +15,7 @@ export default function Credits() {
       <Link href="/" className="font-display text-xl font-extrabold uppercase tracking-wide text-spot">← Dugout</Link>
       <h1 className="font-display mt-6 text-5xl font-extrabold uppercase leading-none text-spot">Photo credits</h1>
       <p className="mt-4 max-w-2xl text-sm leading-relaxed text-mute">
-        Player photos come from Wikimedia Commons under free licences (CC0, Creative Commons Attribution, Attribution-ShareAlike, or public domain),
+        Player photos come from Wikimedia Commons under free licences (CC0, Creative Commons Attribution, Attribution-ShareAlike, India&apos;s Government Open Data Licence, or public domain),
         found through each player&apos;s Wikidata entry. We crop and resize them to fit the player card; the changed versions keep the original licence.
         Players without a freely licensed photo get one of our own illustrations. Team colours and short names stand in for logos, which belong to the franchises.
         Dugout is a fan-made game, not affiliated with the IPL, the BCCI or any player.
