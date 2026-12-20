@@ -4,12 +4,14 @@
 // shared-screen play, so there is exactly one implementation of the game flow. It has no I/O: the
 // host environment gives it a scheduler and calls broadcast hooks.
 
-import { aiCandidates, aiRtmAction, aiStep, aiWantsToBid, bid as engineBid, canBid, closeLot, createAuction, needsRole, nextBidLakh, nextLot, player, rtmActor, rtmDecide, rtmMaxRaise, settleRtm, simulateLot, simulateUntil, type RtmAction } from '../engine/auction';
-import type { AuctionState, PlayerId, SeasonData, TeamId } from '../engine/types';
+import { aiCandidates, aiRtmAction, aiStep, aiWantsToBid, auctionData, bid as engineBid, canBid, closeLot, createAuction, needsRole, nextBidLakh, nextLot, player, rtmActor, rtmDecide, rtmMaxRaise, settleRtm, simulateLot, simulateUntil, type RtmAction } from '../engine/auction';
+import type { AuctionState, PlayerId, Retentions, SeasonData, TeamId } from '../engine/types';
+import { aiRetention, checkRetention, choosable, hasRetentionRound, realKeep, squadOf } from '../engine/retention';
+import { next, seedFrom } from '../engine/rng';
 import { personalityOf, reaction } from '../engine/personality';
 import { availableSeasons, getSeason, getSeasonMeta, latestSeason } from '../data/load';
-import { AWAY_LOTS, HAMMER_MS, REVEAL_MS, RTM_MS } from './protocol';
-import type { ClientMsg, GameEvent, Member, PublicAuction, PublicLot, RoomSettings, RoomView, Speed, Stage } from './protocol';
+import { AWAY_LOTS, HAMMER_MS, RETENTION_ADD_MS, RETENTION_MAX_MS, RETENTION_MS, REVEAL_MS, RTM_MS } from './protocol';
+import type { ClientMsg, GameEvent, Member, PublicAuction, PublicLot, RetentionView, RoomSettings, RoomView, Speed, Stage } from './protocol';
 
 export interface Scheduler {
   now(): number;
@@ -49,6 +51,8 @@ export interface Snapshot {
   seq: number;
   /** Each member's starred players (private: never in a view). */
   stars?: Record<string, PlayerId[]>;
+  /** The retention round in progress, or its result waiting at the reveal. */
+  retention?: { teams: TeamId[]; drafts: Retentions; locked: TeamId[]; final?: Retentions; seed: string | number };
 }
 
 const SPEEDS: Speed[] = ['normal', 'fast', 'turbo'];
@@ -57,7 +61,7 @@ const MAX_MEMBERS = 40;
 export class RoomCore {
   readonly id: string;
   hostId: string | null = null;
-  settings: RoomSettings = { season: latestSeason, realism: 0.7, speed: 'normal' };
+  settings: RoomSettings = { season: latestSeason, realism: 0.7, speed: 'normal', retentions: 'pick' };
   members: Member[] = [];
   stage: Stage = 'lobby';
   state: AuctionState | null = null;
@@ -82,6 +86,8 @@ export class RoomCore {
   private idle = new Map<string, number>();
   private acted = new Set<string>();
   private eventSeq = 0;
+  /** The retention round: human franchises in it, their drafts, who has locked in, everyone's final choices, and the seed the auction will use. */
+  private ret: { teams: TeamId[]; drafts: Retentions; locked: Set<TeamId>; final?: Retentions; seed: string | number } | null = null;
 
   constructor(opts: CoreOptions) {
     this.id = opts.id;
@@ -92,7 +98,10 @@ export class RoomCore {
     this.seed = opts.seed;
   }
 
-  get data(): SeasonData { return getSeason(this.settings.season); }
+  /** The season as the auction runs it: after everyone's retentions, once they're chosen. */
+  get data(): SeasonData { return auctionData(this.base, this.state); }
+  /** The season as it really was, before any retention round. */
+  get base(): SeasonData { return getSeason(this.settings.season); }
 
   // ---------- connections ----------
 
@@ -135,6 +144,10 @@ export class RoomCore {
       case 'claim': return this.claim(m, msg.team);
       case 'settings': return isHost ? this.updateSettings(msg.settings) : 'Only the host can change settings';
       case 'start': return isHost ? this.start() : 'Only the host can start';
+      case 'retain': return m.team === msg.team || (this.local && this.ret?.teams.includes(msg.team)) ? this.retain(msg.team, msg.keep) : 'That is not your franchise';
+      case 'lock': return m.team === msg.team || (this.local && this.ret?.teams.includes(msg.team)) ? this.lock(msg.team, msg.on) : 'That is not your franchise';
+      case 'retentionClock': return isHost ? this.retentionClock(msg) : 'Only the host can change the clock';
+      case 'begin': return isHost ? this.begin() : 'Only the host can start the auction';
       case 'bid': return m.team === msg.team ? this.acting(m, this.humanBid(msg.team, msg.amountLakh)) : 'That is not your franchise';
       case 'pass': return m.team === msg.team ? this.acting(m, this.pass(msg.team)) : 'That is not your franchise';
       case 'rtm': return m.team === msg.team ? this.acting(m, this.humanRtm(msg.team, msg)) : 'That is not your franchise';
@@ -213,6 +226,7 @@ export class RoomCore {
       for (const m of this.members) if (m.team && !teams.includes(m.team)) m.team = null;
     }
     if (typeof s.realism === 'number' && Number.isFinite(s.realism)) this.settings.realism = Math.max(0, Math.min(1, s.realism));
+    if ((s.retentions === 'real' || s.retentions === 'pick') && this.stage === 'lobby') this.settings.retentions = s.retentions;
     if (s.speed && SPEEDS.includes(s.speed)) {
       this.settings.speed = s.speed;
       if (this.stage === 'bidding') { this.totalMs = this.hammerMs(); this.deadline = Math.min(this.deadline, this.sched.now() + this.totalMs); this.schedule(); }
@@ -228,11 +242,105 @@ export class RoomCore {
 
   start(): string | null {
     if (this.stage !== 'lobby') return 'The auction has already started';
-    const humans = this.members.filter(m => m.team).map(m => m.team!);
+    const humans = this.humans();
     if (!humans.length) return 'Pick a franchise first';
     const seed = this.seed ?? `${this.id}:${Math.floor(this.random() * 1e9)}`;
-    this.state = createAuction(this.data, { realism: this.settings.realism, humans }, seed);
     this.votes = {};
+    const base = this.base;
+    const inRound = humans.filter(t => squadOf(base, t));
+    if (this.settings.retentions === 'pick' && hasRetentionRound(base) && inRound.length) {
+      this.ret = { teams: inRound, drafts: Object.fromEntries(inRound.map(t => [t, realKeep(base, t)])), locked: new Set(), seed };
+      this.stage = 'retention';
+      if (!this.local) {
+        this.totalMs = RETENTION_MS;
+        this.deadline = this.sched.now() + RETENTION_MS;
+        this.armRetentionClock();
+      }
+      this.changed(true);
+      return null;
+    }
+    this.state = createAuction(base, { realism: this.settings.realism, humans }, seed);
+    this.startLot();
+    return null;
+  }
+
+  private humans(): TeamId[] { return this.members.filter(m => m.team).map(m => m.team!); }
+
+  // ---------- retention round ----------
+
+  private armRetentionClock(): void {
+    this.sched.clear(this.timers.hammer);
+    this.timers.hammer = this.sched.set(() => this.finishRetention(), Math.max(0, this.deadline - this.sched.now()));
+  }
+
+  private retain(team: TeamId, keep: unknown): string | null {
+    const r = this.ret;
+    if (this.stage !== 'retention' || !r) return 'The retention round is over';
+    if (!r.teams.includes(team)) return 'Your franchise has no squad to retain from';
+    if (r.locked.has(team)) return 'Unlock to make changes';
+    if (!Array.isArray(keep) || keep.length > 60 || keep.some(id => typeof id !== 'string')) return 'Bad retention list';
+    const sq = squadOf(this.base, team)!;
+    const ids = [...new Set(keep as string[])];
+    if (ids.some(id => !sq.players.some(p => p.id === id && choosable(p)))) return 'That player is not yours to keep';
+    r.drafts[team] = ids;
+    this.changed(false);
+    return null;
+  }
+
+  private lock(team: TeamId, on: boolean): string | null {
+    const r = this.ret;
+    if (this.stage !== 'retention' || !r) return 'The retention round is over';
+    if (!r.teams.includes(team)) return 'Your franchise has no squad to retain from';
+    if (on) {
+      const chk = checkRetention(this.base, team, r.drafts[team] ?? []);
+      if (chk.errors.length) return chk.errors[0]!;
+      r.locked.add(team);
+    } else r.locked.delete(team);
+    this.changed(false);
+    if (r.teams.every(t => r.locked.has(t))) this.finishRetention();
+    return null;
+  }
+
+  private retentionClock(msg: { addMs?: number; end?: boolean }): string | null {
+    if (this.stage !== 'retention' || !this.ret) return 'The retention round is over';
+    if (msg.end) { this.finishRetention(); return null; }
+    if (this.local) return null;
+    const add = typeof msg.addMs === 'number' && Number.isFinite(msg.addMs) ? Math.max(0, Math.min(RETENTION_ADD_MS * 5, msg.addMs)) : RETENTION_ADD_MS;
+    const now = this.sched.now();
+    this.deadline = Math.min(now + RETENTION_MAX_MS, Math.max(now, this.deadline) + add);
+    this.totalMs = Math.max(this.totalMs, this.deadline - now);
+    this.armRetentionClock();
+    this.changed(false);
+    return null;
+  }
+
+  /** Time's up, or everyone locked in: anyone not locked gets their real choices; the AI picks; then the reveal. */
+  private finishRetention(): void {
+    const r = this.ret;
+    if (this.stage !== 'retention' || !r) return;
+    this.clearTimers();
+    const base = this.base;
+    const final: Retentions = {};
+    // The AI's own choices (realism below 0.5) are random but repeatable: seeded from the auction's seed.
+    const rng = { rngState: seedFrom(`${r.seed}:retention`) };
+    for (const t of base.teams) {
+      if (!squadOf(base, t.id)) continue;
+      if (r.teams.includes(t.id)) {
+        const draft = r.drafts[t.id] ?? [];
+        final[t.id] = r.locked.has(t.id) && !checkRetention(base, t.id, draft).errors.length ? draft : realKeep(base, t.id);
+      } else final[t.id] = aiRetention(base, t.id, this.settings.realism, () => next(rng));
+    }
+    r.final = final;
+    this.stage = 'reveal';
+    this.deadline = 0;
+    this.changed(true);
+  }
+
+  private begin(): string | null {
+    const r = this.ret;
+    if (this.stage !== 'reveal' || !r?.final) return 'Nothing to start';
+    this.state = createAuction(this.base, { realism: this.settings.realism, humans: this.humans() }, r.seed, r.final);
+    this.ret = null;
     this.startLot();
     return null;
   }
@@ -479,6 +587,7 @@ export class RoomCore {
     this.clearTimers();
     this.stage = 'lobby';
     this.state = null;
+    this.ret = null;
     this.votes = {};
     this.event = null;
     this.passed.clear();
@@ -508,7 +617,11 @@ export class RoomCore {
 
   // ---------- views & persistence ----------
 
-  view(includeAuction: boolean): RoomView {
+  /**
+   * The view for one member (online rooms: retention drafts are private to their franchise), or for
+   * everyone at a shared screen (local) or the reveal.
+   */
+  view(includeAuction: boolean, forMember?: string): RoomView {
     const s = this.state;
     const lot: PublicLot | null = s?.lot ? { playerId: s.lot.playerId, bidLakh: s.lot.bidLakh, leader: s.lot.leader, bids: s.lot.bids.slice(-12), status: s.lot.status } : null;
     if (lot && s?.lot?.rtm) lot.rtm = { ...s.lot.rtm, ...(s.lot.rtm.stage === 'raise' ? { maxRaiseLakh: rtmMaxRaise(this.data, s) } : {}) };
@@ -520,7 +633,7 @@ export class RoomCore {
       stage: this.stage,
       auctionRev: this.auctionRev,
       lot,
-      clock: this.stage === 'bidding' || (this.stage === 'rtm' && this.deadline > this.sched.now()) ? { remainingMs: Math.max(0, this.deadline - this.sched.now()), totalMs: this.totalMs }
+      clock: this.stage === 'bidding' || (this.stage === 'rtm' && this.deadline > this.sched.now()) || (this.stage === 'retention' && this.deadline > 0) ? { remainingMs: Math.max(0, this.deadline - this.sched.now()), totalMs: this.totalMs }
         : this.stage === 'paused' ? { remainingMs: this.pausedRemaining, totalMs: this.totalMs } : null,
       passed: [...this.passed],
       event: this.event,
@@ -528,6 +641,14 @@ export class RoomCore {
       seq: this.seq,
     };
     if (includeAuction) v.auction = s ? publicAuction(s) : null;
+    const r = this.ret;
+    if (r && (this.stage === 'retention' || this.stage === 'reveal')) {
+      const mine = this.local ? r.teams : this.members.find(m => m.id === forMember)?.team ? [this.members.find(m => m.id === forMember)!.team!] : [];
+      const rv: RetentionView = { teams: [...r.teams], locked: [...r.locked], drafts: {} };
+      for (const t of mine) if (r.drafts[t]) rv.drafts[t] = [...r.drafts[t]!];
+      if (r.final) rv.final = structuredClone(r.final);
+      v.retention = rv;
+    }
     return v;
   }
 
@@ -535,9 +656,10 @@ export class RoomCore {
     return {
       v: 1, id: this.id, hostId: this.hostId, settings: { ...this.settings }, members: this.members.map(m => ({ ...m })),
       stage: this.stage, state: this.state ? structuredClone(this.state) : null, passed: [...this.passed], votes: { ...this.votes },
-      remainingMs: this.stage === 'bidding' ? Math.max(0, this.deadline - this.sched.now()) : this.stage === 'paused' ? this.pausedRemaining : this.totalMs,
+      remainingMs: this.stage === 'bidding' || this.stage === 'retention' ? Math.max(0, this.deadline - this.sched.now()) : this.stage === 'paused' ? this.pausedRemaining : this.totalMs,
       auctionRev: this.auctionRev, seq: this.seq,
       stars: Object.fromEntries([...this.stars].map(([id, set]) => [id, [...set]])),
+      ...(this.ret ? { retention: { teams: [...this.ret.teams], drafts: structuredClone(this.ret.drafts), locked: [...this.ret.locked], ...(this.ret.final ? { final: structuredClone(this.ret.final) } : {}), seed: this.ret.seed } } : {}),
     };
   }
 
@@ -545,7 +667,8 @@ export class RoomCore {
   restore(snap: Snapshot, opts: { keepOnline?: boolean } = {}): void {
     this.clearTimers();
     this.hostId = snap.hostId;
-    this.settings = { ...snap.settings };
+    this.settings = { ...snap.settings, retentions: snap.settings.retentions ?? 'real' };
+    this.ret = snap.retention ? { teams: snap.retention.teams, drafts: snap.retention.drafts, locked: new Set(snap.retention.locked), ...(snap.retention.final ? { final: snap.retention.final } : {}), seed: snap.retention.seed } : null;
     this.members = snap.members.map(m => ({ ...m, online: opts.keepOnline ? m.online : false }));
     this.state = snap.state;
     this.passed = new Set(snap.passed);
@@ -555,6 +678,12 @@ export class RoomCore {
     this.auctionRev = snap.auctionRev + 1;
     this.seq = snap.seq;
     this.stage = snap.stage;
+    if (this.stage === 'retention' && this.ret && !this.local) {
+      // Back from a restart: the clock carries on, with at least half a minute to go.
+      this.totalMs = Math.max(RETENTION_MS, snap.remainingMs);
+      this.deadline = this.sched.now() + Math.max(30_000, snap.remainingMs);
+      this.armRetentionClock();
+    } else if ((this.stage === 'retention' || this.stage === 'reveal') && !this.ret) this.stage = 'lobby';
     if (this.state && (this.stage === 'bidding' || this.stage === 'rtm' || this.stage === 'hammer' || this.stage === 'paused')) {
       if (this.state.lot?.status === 'rtm') settleRtm(this.data, this.state);
       if (this.state.lot && this.state.lot.status !== 'open') nextLot(this.data, this.state);
@@ -572,7 +701,7 @@ export class RoomCore {
 export function publicAuction(s: AuctionState): PublicAuction {
   const teams: PublicAuction['teams'] = {};
   for (const t of Object.values(s.teams)) teams[t.id] = { id: t.id, human: t.human, purseLakh: t.purseLakh, startPurseLakh: t.startPurseLakh };
-  return { season: s.season, realism: s.settings.realism, round: s.round, order: s.order, cursor: s.cursor, teams, log: s.log, phase: s.phase };
+  return { season: s.season, realism: s.settings.realism, round: s.round, order: s.order, cursor: s.cursor, teams, log: s.log, phase: s.phase, ...(s.retentions ? { retentions: s.retentions } : {}) };
 }
 
 /** The no-decision default when an RTM clock runs out: don't use it, don't raise. */

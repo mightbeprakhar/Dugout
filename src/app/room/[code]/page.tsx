@@ -46,7 +46,7 @@ function Room({ code, me, name }: { code: string; me: string; name: string }) {
     return (
       <Shell>
         <span>Joining room {code}…</span>
-        {slow && <span className="copy mt-2 block max-w-[40ch] text-sm text-muted">Still trying to reach the room server. Check your connection; if you’re running Dugout yourself, make sure the PartyKit server is up.</span>}
+        {slow && <span className="copy mt-2 block max-w-[40ch] text-sm text-muted">Still trying to reach the room server. Check your connection; if you’re running Dugout yourself, make sure the room server (wrangler dev) is up.</span>}
       </Shell>
     );
   }

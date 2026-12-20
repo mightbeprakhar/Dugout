@@ -19,6 +19,13 @@ To play online rooms with phones on the same Wi‑Fi, open `http://<your-compute
 - **Pass and play**: up to three people on one screen, each with their own bid button and key (1, 2, 3).
 - **Online rooms**: create a room, share the link or the 5-letter code, friends claim franchises from their phones. Unclaimed franchises are AI. The room server runs the hammer clock so everyone sees the same countdown; if the host leaves, someone else becomes host and the auction carries on. Dropped connections rejoin as the same person.
 
+**Retentions**: before the hammer, choose "As it really happened" (real squads and purses) or "Pick your own" (the default in rooms). With Pick your own, every human franchise gets last season's squad with each player's contract salary, rating and record, and decides who stays:
+
+- **Mini auctions**: keep or release each player. Kept players stay on their contract salary, which comes off the salary cap.
+- **Mega auctions** (2011, 2014, 2018, 2022, 2025): pick retentions in order. Each pick costs that season's slab (2025: ₹18 / 14 / 11 / 18 / 14 Cr capped, ₹4 Cr uncapped), within its limits, and unused retentions become Right to Match cards where the era had them.
+
+A live panel shows the purse left, slots and overseas slots, and the screen won't let you lock in a squad that breaks the rules or can't be filled. "Real choices" puts back what the franchise really did. Online rooms run a 3-minute clock the host can extend or end; anyone not locked in when it runs out keeps their real retentions. Choices stay private until everyone's are revealed together. AI franchises keep their real retentions at realism 0.5 and up, and choose on value below that. Released players go into the auction pool; after the auction, each squad card compares your retentions with reality. 2008 has no retention round.
+
 Every AI franchise bids in its own style, measured from its real auctions: KKR moves early and brings old faces home, Rajasthan plays Moneyball, Gujarat pays what it takes for bowlers, Punjab spends freely on stars. The style shows on each team tile and in the auction rail, and a player's last franchise shows as an "Ex-" chip on the lot.
 
 Player cards show a real photo wherever Wikimedia Commons has a freely licensed one (credited on the in-game Photo credits page); everyone else gets an illustrated card. Teams appear as their colours and short names, never logos.

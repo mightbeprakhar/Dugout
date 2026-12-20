@@ -79,6 +79,93 @@ export interface SeasonData {
   teams: TeamSeason[];
   pool: PoolPlayer[];
   results: RealResult[]; // real outcomes; empty for a season that hasn't happened
+  /** Last season's squads and this season's retention rules (every season but the first). See retention.ts. */
+  retention?: Retention;
+  /**
+   * Set by applyRetentions when the players chose their own retentions:
+   * - realGone: players a team really bought at this auction who are now retained elsewhere (the AI looks for a replacement in that role);
+   * - fresh: players who were really retained but are in this pool, so history has nothing to say about them.
+   */
+  realGone?: { team: TeamId; role: Role }[];
+  fresh?: PlayerId[];
+}
+
+/** Who a team keeps before the auction, in pick order (mega auctions charge by pick). */
+export type Retentions = Record<TeamId, PlayerId[]>;
+
+export interface RetentionRules {
+  kind: 'mini' | 'mega';
+  /** The official salary cap (purse before retentions) where a source states it. Each team's working cap is in its squad (capLakh). */
+  capLakh?: number;
+  // ---- mega auctions ----
+  /** Most players a team may retain. */
+  maxRetain?: number;
+  maxCapped?: number;
+  maxCappedIndian?: number;
+  maxIndian?: number;
+  maxOverseas?: number;
+  maxUncapped?: number;
+  /**
+   * Purse cost of each capped pick, in pick order. Keyed by how many players are retained in all
+   * ("1", "2", …), or "any" when the slabs don't depend on it.
+   */
+  slabs?: Record<string, number[]>;
+  /** Which count picks the slab list: all players retained (2018), or capped players only (2022). Default: all. */
+  slabsBy?: 'retained' | 'capped';
+  /** Cost of an uncapped retention, wherever he is picked. */
+  uncappedLakh?: number;
+  /**
+   * What a pick costs: 'slab' = the slab; 'max' = the slab, or his real retention price if that was higher;
+   * 'agreed' = his real retention price if he really was retained, else the slab.
+   */
+  cost?: 'slab' | 'max' | 'agreed';
+  /** RTM cards by number retained (index 0 = none retained); past the end, the last entry. */
+  rtmByRetained?: number[];
+  /** 2025: a team that retains this many capped players may only use its RTM on an uncapped player. */
+  rtmUncappedOnlyAtCapped?: number;
+}
+
+/** One player on last season's books, as of this season's auction date. */
+export interface SquadPlayer {
+  id: PlayerId;
+  name: string;
+  country?: string;
+  role: Role;
+  overseas: boolean;
+  status: Status;
+  /** Contract salary for the season gone (lakh). */
+  salaryLakh: number;
+  /** Salary not in our sources: estimated. */
+  est?: true;
+  /** What really happened: kept, released into the auction, traded to another team (to), or left the IPL (not in this auction). */
+  real: 'kept' | 'released' | 'traded' | 'left';
+  to?: TeamId;
+  /** Real retention price, for kept players where a source has it (mega pick costs use it). */
+  retainLakh?: number;
+  /** Kept in reality outside the retention rules (our sources list him with the squad but no retention price): free in the real choices only. */
+  free?: true;
+  /** Real pick order among the kept players (mega). */
+  order?: number;
+  /** Sim skills from his IPL record before this auction (added by the loader from stats.json). */
+  skill?: { bat: number; bowl: number; m: number };
+  played?: TeamId[];
+}
+
+export interface TeamSquad {
+  /** Team's season-to-season franchise and the season its squad is from (CSK and RR in 2018 come from 2015). */
+  fromSeason: number;
+  /**
+   * The cap this team retains against: its real purse plus what its real retentions cost here, so the
+   * real choices give exactly the real purse. Matches the official cap when our salaries are complete.
+   */
+  capLakh: number;
+  players: SquadPlayer[];
+}
+
+export interface Retention {
+  rules: RetentionRules;
+  /** Franchises with a squad from last season. New teams keep their real picks. */
+  teams: Record<TeamId, TeamSquad>;
 }
 
 export interface SquadEntry {
@@ -161,4 +248,6 @@ export interface AuctionState {
   market: Record<PlayerId, MarketView>;
   log: LogEntry[];
   phase: 'running' | 'finished';
+  /** The retentions everyone chose, when they chose their own (see retention.ts). Absent = as it really happened. */
+  retentions?: Retentions;
 }

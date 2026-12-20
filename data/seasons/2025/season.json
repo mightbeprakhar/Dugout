@@ -35,12 +35,45 @@
   },
   "sources": {
     "pool": "Official TATA IPL 2025 Auction List with RTM, 19 Nov 2024 (577 players, set order, reserve prices, capped status, 2024 team and RTM eligibility), as transcribed in github.com/Venu200723/ipl-auction",
-    "retentions": "Official IPL 2025 retained players, prices and remaining purses (iplt20.com), and RTM cards per team as reported on 31 Oct 2024",
+    "retentions": "ESPNcricinfo, \"IPL mega auction: Six retentions, RTM back, Impact Player to stay\" (28 Sep 2024): ₹120 Cr purse; six retentions and RTMs combined, at most five capped and two uncapped; 18 / 14 / 11 Cr for the first three capped, 18 / 14 for the fourth and fifth; 4 Cr for an uncapped player. Real retention prices from iplt20.com (31 Oct 2024).",
     "results": "IPL 2025 mega auction results (github.com/souvik1053/IPL-2025-Mega-Auction-Dataset)",
     "squads": "Cricsheet IPL ball-by-ball data, 2008-2026 (cricsheet.org, via the github.com/ritesh-ojha/IPL-DATASET mirror): squads who played each season, and every player's record before the auction",
     "notes": [
       "RTM follows the 2025 rule: after the hammer the old team can claim its RTM, the winning bidder may raise once, and the old team then matches or lets him go. MI and SRH may only use their RTM on uncapped players.",
-      "bidSteps are approximate."
+      "bidSteps are approximate.",
+      "2025 retentions: up to six, with RTM cards for the rest. A player who was really retained costs what he really signed for (Klaasen ₹23 Cr); anyone else costs the slab for his pick.",
+      "Retention round squads: each franchise’s 2024 squad at the end of the 2024 auction, with that auction’s prices and retained players’ contracts (auction ledger; Wikipedia personnel lists).",
+      "Each team’s working cap is its real purse plus what its real retentions cost under these rules, so keeping the real players gives the real purse: CSK ₹120.00 Cr, DC ₹116.75 Cr, GT ₹120.00 Cr, KKR ₹108.00 Cr, LSG ₹120.00 Cr, MI ₹120.00 Cr, PBKS ₹120.00 Cr, RR ₹120.00 Cr, RCB ₹120.00 Cr, SRH ₹120.00 Cr. The official cap was ₹120 Cr.",
+      "Retention round gaps: 18 capped/uncapped statuses are guessed from salary.",
+      "Players traded before the auction show on their old team but can only be kept by the team that traded for them; players not in this auction at all (retired, injured or unlisted) cannot be released into it. Ages are not in our sources, so the AI’s own retention choices go on rating, role and salary."
     ]
+  },
+  "retention": {
+    "kind": "mega",
+    "capLakh": 12000,
+    "maxRetain": 6,
+    "maxCapped": 5,
+    "maxUncapped": 2,
+    "slabs": {
+      "any": [
+        1800,
+        1400,
+        1100,
+        1800,
+        1400
+      ]
+    },
+    "uncappedLakh": 400,
+    "cost": "agreed",
+    "rtmByRetained": [
+      6,
+      5,
+      4,
+      3,
+      2,
+      1,
+      0
+    ],
+    "rtmUncappedOnlyAtCapped": 5
   }
 }

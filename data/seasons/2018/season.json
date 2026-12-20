@@ -36,7 +36,7 @@
   "sources": {
     "results": "Sold players by season, 2013-2022 (github.com/kalilurrahman/IPLAuctionData, compiled from public auction reports)",
     "squads": "Cricsheet IPL ball-by-ball data, 2008-2026 (cricsheet.org, via the github.com/ritesh-ojha/IPL-DATASET mirror): squads who played each season, and every player's record before the auction",
-    "retentions": "Retention lists and remaining purses announced 4 Jan 2018 (80 Cr purse; 15 / 11 / 7 Cr deductions for three, 12.5 / 8.5 for two, 12.5 for one)",
+    "retentions": "IPL player policies declared for 2018 season (iplt20.com, 6 Dec 2017): ₹80 Cr salary cap; up to five players by retention and RTM together, at most three of either; 15 / 11 / 7 Cr for three retentions, 12.5 / 8.5 for two, 12.5 for one, 3 Cr for an uncapped player; at most three capped Indians, two overseas, two uncapped",
     "unsold": "en.wikipedia.org/wiki/List_of_2018_Indian_Premier_League_personnel_changes (same rule); en.wikipedia.org/wiki/List_of_2018_Indian_Premier_League_personnel_changes, auction summary: \"remain unsold\"; en.wikipedia.org/wiki/List_of_2019_Indian_Premier_League_personnel_changes, released players marked REP (\"unsold originally in 2018 auction but later signed up as a replacement\")",
     "notes": [
       "The pool is the 169 players who were sold plus the unsold players our sources name (see below); the full 578-player register and the real lot order are not in our sources, so sets and order are arranged by us in the IPL style, from base price and each player's record before the auction.",
@@ -44,7 +44,42 @@
       "RTM cards follow the rule of five retentions and RTMs combined, at most three RTMs; CSK and RR (back from suspension) could match players from their 2015 squads.",
       "Steve Smith and David Warner were retained but later banned for the 2018 season; the simulator still lets them play.",
       "Unsold players in the pool: 20 of 189 (4 from the ledger; 16 named on Wikipedia, including the in-season replacements, who had to come from the unsold pool). Their base prices are estimated from their record before the auction where the ledger has none. The rest of the unsold players are missing: their full lists are on iplt20.com and in the ESPNcricinfo \"sold and unsold\" articles Wikipedia cites, which are not in our sources.",
-      "Countries: where the season source gives none for an overseas player, the country comes from the same player in another season, or from the table in scripts/data/countries.ts (other auction lists, T20 World Cup squads, Wikidata; each entry names its source). Caribbean islands are shown as West Indies."
+      "Countries: where the season source gives none for an overseas player, the country comes from the same player in another season, or from the table in scripts/data/countries.ts (other auction lists, T20 World Cup squads, Wikidata; each entry names its source). Caribbean islands are shown as West Indies.",
+      "2018 retentions: up to three, then RTM cards up to five in all (at most three RTMs). A player retained above his slab (Kohli, ₹17 Cr) costs what he was paid.",
+      "Retention round squads: each franchise’s 2017 squad (Chennai and Rajasthan: their 2015 squads, back from suspension) at the end of the 2017 auction, with that auction’s prices and retained players’ contracts (auction ledger; Wikipedia personnel lists).",
+      "Each team’s working cap is its real purse plus what its real retentions cost under these rules, so keeping the real players gives the real purse: CSK ₹80.00 Cr, DD ₹80.00 Cr, KKR ₹80.00 Cr, KXIP ₹80.00 Cr, MI ₹80.00 Cr, RR ₹80.00 Cr, RCB ₹80.00 Cr, SRH ₹80.00 Cr. The official cap was ₹80 Cr.",
+      "Retention round gaps: 3 of 173 contract salaries are not in our sources and are set at the minimum price; 9 capped/uncapped statuses are guessed from salary.",
+      "Players traded before the auction show on their old team but can only be kept by the team that traded for them; players not in this auction at all (retired, injured or unlisted) cannot be released into it. Ages are not in our sources, so the AI’s own retention choices go on rating, role and salary."
+    ]
+  },
+  "retention": {
+    "kind": "mega",
+    "capLakh": 8000,
+    "maxRetain": 3,
+    "maxCappedIndian": 3,
+    "maxOverseas": 2,
+    "maxUncapped": 2,
+    "slabs": {
+      "1": [
+        1250
+      ],
+      "2": [
+        1250,
+        850
+      ],
+      "3": [
+        1500,
+        1100,
+        700
+      ]
+    },
+    "uncappedLakh": 300,
+    "cost": "max",
+    "rtmByRetained": [
+      3,
+      3,
+      3,
+      2
     ]
   }
 }

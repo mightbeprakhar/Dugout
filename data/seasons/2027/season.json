@@ -11,10 +11,22 @@
     "rtmCards": 0,
     "minPlayerPriceLakh": 30,
     "bidSteps": [
-      { "belowLakh": 100, "stepLakh": 5 },
-      { "belowLakh": 200, "stepLakh": 10 },
-      { "belowLakh": 500, "stepLakh": 20 },
-      { "belowLakh": null, "stepLakh": 25 }
+      {
+        "belowLakh": 100,
+        "stepLakh": 5
+      },
+      {
+        "belowLakh": 200,
+        "stepLakh": 10
+      },
+      {
+        "belowLakh": 500,
+        "stepLakh": 20
+      },
+      {
+        "belowLakh": null,
+        "stepLakh": 25
+      }
     ],
     "acceleratedRound": true
   },
@@ -25,7 +37,16 @@
     "notes": [
       "bidSteps are approximate and need checking against the official 2027 auction rules",
       "retained ratingEstimate values are hand-set tiers (90/82/74/65), placeholders until the stats pipeline exists",
-      "Nahid Rana (RR, 15 Cr) appears in reported results but not in the register we have, so he is left out"
-    ]
+      "Nahid Rana (RR, 15 Cr) appears in reported results but not in the register we have, so he is left out",
+      "2027 retentions (mini auction): a kept player stays on his contract salary, which comes off the cap; no limit but the squad rules.",
+      "Retention round squads: each franchise’s 2026 squad at the end of the 2026 auction, with that auction’s prices and retained players’ contracts (auction ledger; Wikipedia personnel lists).",
+      "Each team’s working cap is its real purse plus what its real retentions cost under these rules, so keeping the real players gives the real purse: CSK ₹135.00 Cr, DC ₹124.50 Cr, GT ₹130.00 Cr, KKR ₹124.00 Cr, LSG ₹130.00 Cr, MI ₹130.00 Cr, PBKS ₹130.00 Cr, RR ₹130.00 Cr, RCB ₹124.30 Cr, SRH ₹130.00 Cr. Our sources give no official cap for this season.",
+      "Retention round gaps: 1 of 267 contract salaries are not in our sources and are set at the minimum price; 98 capped/uncapped statuses are guessed from salary.",
+      "Players traded before the auction show on their old team but can only be kept by the team that traded for them; players not in this auction at all (retired, injured or unlisted) cannot be released into it. Ages are not in our sources, so the AI’s own retention choices go on rating, role and salary."
+    ],
+    "retentions": "Auction ledger (retained and traded players with prices)"
+  },
+  "retention": {
+    "kind": "mini"
   }
 }

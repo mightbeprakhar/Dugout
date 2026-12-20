@@ -5,7 +5,7 @@
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
 import { useMemo, useState, type ReactNode } from 'react';
 import { grade, type Grade } from '../engine/grade';
-import type { SeasonData, SquadEntry, TeamId } from '../engine/types';
+import type { PlayerId, Retentions, SeasonData, SquadEntry, TeamId } from '../engine/types';
 import type { Control, RoomClient } from '../client/types';
 import { money, ROLE_LABEL } from '../lib/format';
 import { teamMeta, teamState } from '../lib/squads';
@@ -18,12 +18,15 @@ import { usePlayerCard } from './PlayerSheet';
 import { battingOrder } from '../lib/battingOrder';
 import type { SimInput } from '../sim/model';
 import { getSeasonMeta, getSeasonModel } from '../data/load';
+import { checkRetention, realKeep, squadOf as squadOfTeam } from '../engine/retention';
 import type { PlayerLine, SeasonSummary, TeamOdds } from '../sim/season';
 import { useSeasonSim } from '../sim/useSeasonSim';
 
 interface Props {
   client: RoomClient;
   data: SeasonData;
+  /** The season as it really was, before any retention round. */
+  base: SeasonData;
   auction: PublicAuction;
   controls: Control[];
   isHost: boolean;
@@ -36,7 +39,7 @@ interface Ranked { id: TeamId; g: Grade; spent: number; left: number; bought: Sq
 const pct = (x: number) => (x >= 0.995 ? '99%+' : x > 0 && x < 0.005 ? '<1%' : `${Math.round(x * 100)}%`);
 const ordinal = (n: number) => `${n}${n === 1 ? 'st' : n === 2 ? 'nd' : n === 3 ? 'rd' : 'th'}`;
 
-export function Results({ client, data, auction, controls, isHost, onExit }: Props) {
+export function Results({ client, data, base, auction, controls, isHost, onExit }: Props) {
   const view = client.view!;
   const reduce = useReducedMotion();
   const mine = controls.map(c => c.team);
@@ -141,7 +144,7 @@ export function Results({ client, data, auction, controls, isHost, onExit }: Pro
           )}
         </div>
 
-        <SquadCard data={data} r={ranked.find(r => r.id === focus)!} rank={ranked.findIndex(r => r.id === focus) + 1} ownerName={view.members.find(m => m.team === focus)?.name ?? 'AI'} summary={summary} running={running} />
+        <SquadCard data={data} r={ranked.find(r => r.id === focus)!} rank={ranked.findIndex(r => r.id === focus) + 1} ownerName={view.members.find(m => m.team === focus)?.name ?? 'AI'} summary={summary} running={running} base={base} retentions={auction.retentions} />
       </section>
 
       {summary && <SeasonPreview data={data} summary={summary} mine={mine} />}
@@ -284,8 +287,12 @@ function roomPick(ids: TeamId[], count: (t: TeamId) => number, data: SeasonData)
   return teamMeta(data, best).name;
 }
 
-function verdict(data: SeasonData, p: SquadEntry, team: TeamId): { text: string; tone: 'good' | 'bad' | 'plain' } {
+function verdict(data: SeasonData, p: SquadEntry, team: TeamId, base: SeasonData): { text: string; tone: 'good' | 'bad' | 'plain' } {
   const real = data.results.find(r => r.playerId === p.playerId);
+  if (!real && data.fresh?.includes(p.playerId)) {
+    const by = base.teams.find(t => t.retained.some(x => x.id === p.playerId));
+    return { text: `Retained${by ? ` by ${by.id}` : ''} in reality`, tone: 'plain' };
+  }
   if (!real) return { text: 'Unsold in reality', tone: 'plain' };
   const diff = p.priceLakh! - real.priceLakh;
   const where = real.team === team ? '' : ` to ${real.team}`;
@@ -294,7 +301,7 @@ function verdict(data: SeasonData, p: SquadEntry, team: TeamId): { text: string;
   return { text: `Fair · real ${money(real.priceLakh)}${where}`, tone: 'plain' };
 }
 
-function SquadCard({ data, r, rank, ownerName, summary, running }: { data: SeasonData; r: Ranked; rank: number; ownerName: string; summary: SeasonSummary | null; running: boolean }) {
+function SquadCard({ data, r, rank, ownerName, summary, running, base, retentions }: { data: SeasonData; r: Ranked; rank: number; ownerName: string; summary: SeasonSummary | null; running: boolean; base: SeasonData; retentions?: Retentions }) {
   const t = teamMeta(data, r.id);
   const [copied, setCopied] = useState('');
   const keyPlayers = (summary?.players ?? []).filter(p => p.team === r.id).slice(0, 3);
@@ -373,7 +380,7 @@ function SquadCard({ data, r, rank, ownerName, summary, running }: { data: Seaso
           {r.bought.length === 0 ? <p className="text-sm font-semibold text-muted">No buys</p> : (
             <BTable cols="minmax(0,1fr) 76px" head={['Bought tonight', 'Price']}>
               {r.bought.map(p => {
-                const v = verdict(data, p, r.id);
+                const v = verdict(data, p, r.id, base);
                 return (
                   <div key={p.playerId} className="brow min-h-12 py-1">
                     <span className="min-w-0">
@@ -389,11 +396,41 @@ function SquadCard({ data, r, rank, ownerName, summary, running }: { data: Seaso
           {r.spent > 0 && <p className="mt-2 text-sm font-semibold text-fg-2">{money(r.spent)} spent · {money(r.left)} left</p>}
         </div>
       </div>
+      {retentions?.[r.id] && squadOfTeam(base, r.id) && <RetentionsVsReality base={base} team={r.id} keep={retentions[r.id]!} />}
       <div className="flex items-center gap-3 border-t border-rule p-4">
         <Button variant="primary" onClick={share} disabled={running}>{running ? 'Waiting for the season…' : 'Share squad card'}</Button>
         <span className="text-sm font-semibold text-fg-2" aria-live="polite">{copied}</span>
       </div>
     </FramePanel>
+  );
+}
+
+/** The retention round, next to what the franchise really did. */
+function RetentionsVsReality({ base, team, keep }: { base: SeasonData; team: TeamId; keep: PlayerId[] }) {
+  const sq = squadOfTeam(base, team)!;
+  const real = realKeep(base, team);
+  const rows = sq.players.filter(p => keep.includes(p.id) || real.includes(p.id))
+    .sort((a, b) => Number(real.includes(b.id) && keep.includes(b.id)) - Number(real.includes(a.id) && keep.includes(a.id)) || b.salaryLakh - a.salaryLakh);
+  const same = rows.filter(p => keep.includes(p.id) && real.includes(p.id)).length;
+  const chk = checkRetention(base, team, keep);
+  const realPurse = base.teams.find(t => t.id === team)!.purseLakh;
+  return (
+    <div className="border-t border-rule p-5">
+      <SectionTitle title="Your retentions vs reality" size="md" className="mb-2.5"
+        sub={`${same} of ${real.length} real retentions kept · purse ${money(chk.purseLakh)} (real ${money(realPurse)})`} />
+      <BTable cols="minmax(0,1fr) 72px 88px" head={['Player', 'You', 'Reality']}>
+        {rows.map(p => {
+          const you = keep.includes(p.id), them = real.includes(p.id);
+          return (
+            <div key={p.id} className="brow min-h-10 text-[15px]">
+              <Name id={p.id} className="truncate font-semibold">{p.name}</Name>
+              <span className={cx('font-bold', you ? 'text-white' : 'text-muted')}>{you ? 'Kept' : 'Released'}</span>
+              <span className={cx('text-right text-[13px] font-semibold', you === them ? 'text-good' : 'text-amber')}>{them ? 'Kept' : p.real === 'released' ? 'Released' : p.real === 'traded' ? `To ${p.to}` : 'Left'}</span>
+            </div>
+          );
+        })}
+      </BTable>
+    </div>
   );
 }
 

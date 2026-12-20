@@ -5,6 +5,7 @@ import pool from './pool.json';
 import results from './results.json';
 import sim from './sim.json';
 import stats from './stats.json';
+import squads from './squads.json';
 import type { SeasonFiles } from '../../../src/data/load';
 
-export default { season, teams, pool, results, sim, stats } as unknown as SeasonFiles;
+export default { season, teams, pool, results, sim, stats, squads } as unknown as SeasonFiles;

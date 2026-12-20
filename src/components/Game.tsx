@@ -18,6 +18,8 @@ import { setSoundEnabled, sfxBid, sfxGoing, sfxNewLot, sfxSold, sfxUnsold, sound
 import { Backdrop } from './Backdrop';
 import { BiddingWar, InfoTabs, PurseBoard, PursePhone, SquadTable } from './Boards';
 import { Results } from './Results';
+import { RetentionScreen, RevealScreen } from './Retention';
+import { applyRetentions } from '../engine/retention';
 import { Stage, type Call } from './Stage';
 import { PlayerSheetProvider, usePlayerCard } from './PlayerSheet';
 import { Button, Footer, FramePanel, HeaderBar, IconButton, Kbd, Wordmark, cx } from './ui';
@@ -32,9 +34,18 @@ interface Props {
 }
 
 export function Game(props: Props) {
-  const data = useSeason(props.client.view?.settings.season);
-  if (!data) return <Loading />;
-  return <PlayerSheetProvider data={data}><GameScreen {...props} data={data} /></PlayerSheetProvider>;
+  const base = useSeason(props.client.view?.settings.season);
+  // With a retention round, the auction runs on the season after everyone's retentions.
+  const ret = props.client.auction?.retentions;
+  const data = useMemo(() => (base && ret ? applyRetentions(base, ret) : base), [base, ret]);
+  if (!base || !data) return <Loading />;
+  const stage = props.client.view?.stage;
+  if ((stage === 'retention' || stage === 'reveal') && props.client.view?.retention) {
+    const isHost = props.client.local || props.client.view.hostId === props.client.me;
+    const Screen = stage === 'retention' ? RetentionScreen : RevealScreen;
+    return <PlayerSheetProvider data={base}><Screen client={props.client} controls={props.controls} base={base} isHost={isHost} onExit={props.onExit} /></PlayerSheetProvider>;
+  }
+  return <PlayerSheetProvider data={data}><GameScreen {...props} data={data} base={base} /></PlayerSheetProvider>;
 }
 
 export function Loading({ text = 'Setting up the hall…' }: { text?: string }) {
@@ -44,7 +55,7 @@ export function Loading({ text = 'Setting up the hall…' }: { text?: string }) 
 /** Whose call a pending Right to Match is: the old team (claim, match) or the winning bidder (raise). */
 const rtmActorOf = (lot: RoomView['lot']) => (lot?.status === 'rtm' && lot.rtm ? (lot.rtm.stage === 'raise' ? lot.leader : lot.rtm.team) : null);
 
-function GameScreen({ client, controls, roomCode, onExit, data }: Props & { data: SeasonData }) {
+function GameScreen({ client, controls, roomCode, onExit, data, base }: Props & { data: SeasonData; base: SeasonData }) {
   const { view, auction, receivedAt, send, error } = client;
   const lot = view?.lot ?? null;
   const mine = useMemo(() => controls.map(c => c.team), [controls]);
@@ -156,7 +167,7 @@ function GameScreen({ client, controls, roomCode, onExit, data }: Props & { data
   }
 
   if (view.stage === 'results') {
-    return <Results client={client} data={data} auction={auction} controls={controls} isHost={isHost} onExit={onExit} roomCode={roomCode} />;
+    return <Results client={client} data={data} base={base} auction={auction} controls={controls} isHost={isHost} onExit={onExit} roomCode={roomCode} />;
   }
 
   const sold = auction.log.filter(e => e.kind === 'sold');

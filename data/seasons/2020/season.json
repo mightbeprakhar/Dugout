@@ -38,7 +38,17 @@
       "The pool is the players sold at the auction plus the unsold players our sources name (see below); the full register and the real lot order are not in our sources, so sets and order are arranged by us in the IPL style, from base price and each player's record before the auction.",
       "Base prices missing from the ledger are estimated from the player's IPL record before the auction (never from the sale price); capped status is a guess from the base price, or from that record when the base is missing.",
       "Unsold players in the pool: 3 of 65 (3 from the ledger). Their base prices are estimated from their record before the auction where the ledger has none. The rest of the unsold players are missing: their full lists are on iplt20.com and in the ESPNcricinfo \"sold and unsold\" articles Wikipedia cites, which are not in our sources.",
-      "Countries: where the season source gives none for an overseas player, the country comes from the same player in another season, or from the table in scripts/data/countries.ts (other auction lists, T20 World Cup squads, Wikidata; each entry names its source). Caribbean islands are shown as West Indies."
-    ]
+      "Countries: where the season source gives none for an overseas player, the country comes from the same player in another season, or from the table in scripts/data/countries.ts (other auction lists, T20 World Cup squads, Wikidata; each entry names its source). Caribbean islands are shown as West Indies.",
+      "2020 retentions (mini auction): a kept player stays on his contract salary, which comes off the cap; no limit but the squad rules.",
+      "Retention round squads: each franchise’s 2019 squad at the end of the 2019 auction, with that auction’s prices and retained players’ contracts (auction ledger; Wikipedia personnel lists).",
+      "Each team’s working cap is its real purse plus what its real retentions cost under these rules, so keeping the real players gives the real purse: CSK ₹85.00 Cr, DC ₹80.00 Cr, KKR ₹79.50 Cr, KXIP ₹85.00 Cr, MI ₹85.00 Cr, RR ₹82.50 Cr, RCB ₹85.00 Cr, SRH ₹84.50 Cr. The official cap was ₹85 Cr.",
+      "Retention round gaps: 44 capped/uncapped statuses are guessed from salary.",
+      "Players traded before the auction show on their old team but can only be kept by the team that traded for them; players not in this auction at all (retired, injured or unlisted) cannot be released into it. Ages are not in our sources, so the AI’s own retention choices go on rating, role and salary."
+    ],
+    "retentions": "iplt20.com, IPL player policies declared for 2018 season (85 Cr for 2020)"
+  },
+  "retention": {
+    "kind": "mini",
+    "capLakh": 8500
   }
 }

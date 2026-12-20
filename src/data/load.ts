@@ -5,7 +5,7 @@
 //   await loadSeason(2018)   // fetches the chunk once, then getSeason(2018) works synchronously
 // The room server, scripts and tests import src/data/all.ts, which registers every season up front.
 
-import type { PoolPlayer, RealResult, Rules, SeasonData, TeamSeason } from '../engine/types';
+import type { PoolPlayer, RealResult, RetentionRules, Rules, SeasonData, TeamSeason, TeamSquad } from '../engine/types';
 import type { PlayerStats, SeasonModel, SimFile, Venue } from '../sim/model';
 import catalog from '../../data/seasons/index.json';
 import venuesFile from '../../data/venues.json';
@@ -30,12 +30,14 @@ export interface SeasonMeta {
 }
 
 export interface SeasonFiles {
-  season: { season: number; type: string; auctionDate: string; venue: string; rules: Rules; sources: Record<string, unknown> };
+  season: { season: number; type: string; auctionDate: string; venue: string; rules: Rules; retention?: RetentionRules; sources: Record<string, unknown> };
   teams: TeamSeason[];
   pool: PoolPlayer[];
   results: RealResult[];
   sim: SimFile;
   stats: Record<string, PlayerStats>;
+  /** Last season's squads for the retention round (empty for 2008). */
+  squads?: { season: number; teams: Record<string, TeamSquad> };
 }
 
 interface Bundle { data: SeasonData; meta: SeasonMeta; model: SeasonModel; sources: Record<string, unknown> }
@@ -95,6 +97,19 @@ export function registerSeason(f: SeasonFiles): void {
     }),
     results: f.results,
   };
+  if (f.season.retention && f.squads && Object.keys(f.squads.teams).length) {
+    const teams: Record<string, TeamSquad> = {};
+    for (const [id, t] of Object.entries(f.squads.teams)) {
+      teams[id] = {
+        ...t,
+        players: t.players.map(p => {
+          const st = f.stats[p.id];
+          return st ? { ...p, ...(st.teams ? { played: st.teams } : {}), skill: { bat: st.bat, bowl: st.bowl, m: st.m } } : p;
+        }),
+      };
+    }
+    data.retention = { rules: f.season.retention, teams };
+  }
   const grounds = venuesFile.venues as Omit<Venue, 'home'>[];
   const ground = (id: string, home: string): Venue => {
     const g = grounds.find(v => v.id === id);

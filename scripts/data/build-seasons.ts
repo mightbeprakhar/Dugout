@@ -87,13 +87,13 @@ const CONFIGS: Config[] = [
     teams: ['CSK', 'DD', 'KKR', 'KXIP', 'MI', 'RR', 'RCB', 'SRH'],
     rules: { ...base(10, 27, 16, 9), rtm: { finalRaise: false } },
     purses: { CSK: 2100, MI: 2100, RR: 2100, RCB: 3050, KKR: 3800, SRH: 3800, KXIP: 4350, DD: 6000 }, // KXIP: Miller plus an uncapped retention (4 Cr)
-    rtm: { CSK: 0, MI: 0, RR: 0, RCB: 2, KKR: 3, SRH: 3, KXIP: 3, DD: 3 },
+    rtm: { CSK: 1, MI: 1, RR: 1, RCB: 1, KKR: 2, SRH: 2, KXIP: 2, DD: 3 }, // Wikipedia, List of 2014 IPL personnel changes
     slabs: [10, 20, 30, 50, 100, 150, 200],
     sources: { results: KALIL, squads: CRICSHEET, retentions: 'Retention lists and the 60 Cr purse with 12.5 / 9.5 / 7.5 / 5.5 / 4 Cr deductions, as widely reported in Jan 2014' },
     notes: [
       'The pool is the 154 players who were sold plus the unsold players our sources name (see below); the full register and the real lot order are not in our sources, so sets and order are arranged by us in the IPL style, from base price and each player\'s record before the auction.',
       'Base prices are not in our sources: they are estimated from each player\'s IPL record before the auction and the 2014 slabs (never from the sale price). Capped/uncapped status for Indian players is a guess from that record. Overseas status comes from the sold list.',
-      'Purses follow the retention deductions (60 Cr less 12.5 / 9.5 / 7.5 / 5.5 / 4 Cr per retained player); RTM cards per team (up to 3, five retentions and RTMs combined) are approximate.',
+      'Purses follow the retention deductions (60 Cr less 12.5 / 9.5 / 7.5 / 5.5 / 4 Cr per retained player); RTM cards per team from Wikipedia’s 2014 personnel changes list (three for no retentions, two for one or two, one for three or more).',
       'Squad limits (16-27, 9 overseas) and bid steps are approximate.',
       'RTM eligibility uses the 2013 squads that played (Cricsheet).',
     ],

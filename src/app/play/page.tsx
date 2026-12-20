@@ -7,14 +7,14 @@ import { Backdrop } from '../../components/Backdrop';
 import { Game, Loading } from '../../components/Game';
 import { TeamTile } from '../../components/TeamTile';
 import { BottomBar, Button, FramePanel, HeaderBar, SectionTitle, Wordmark } from '../../components/ui';
-import { RealismSlider, SpeedChoice } from '../../components/SettingsFields';
+import { RealismSlider, RetentionChoice, SpeedChoice } from '../../components/SettingsFields';
 import { clearLocalSave, hasLocalSave, localSaveSeason, useLocalRoom, type LocalSetup } from '../../client/useLocalRoom';
 import type { Control } from '../../client/types';
 import { useSeason } from '../../client/useSeason';
 import { availableSeasons, getSeasonMeta, latestSeason } from '../../data/load';
 import { SeasonPicker } from '../../components/SeasonPicker';
 import type { TeamId } from '../../engine/types';
-import type { Speed } from '../../room/protocol';
+import type { RetentionMode, Speed } from '../../room/protocol';
 import { savedName } from '../../lib/identity';
 import { unlockAudio } from '../../lib/sound';
 
@@ -65,6 +65,7 @@ function Setup({ shared, initialSeason, onStart }: { shared: boolean; initialSea
   const [names, setNames] = useState<string[]>(['', '', '']);
   const [realism, setRealism] = useState(0.7);
   const [speed, setSpeed] = useState<Speed>('normal');
+  const [retentions, setRetentions] = useState<RetentionMode>('real');
   const max = shared ? 3 : 1;
 
   useEffect(() => { const n = savedName(); if (n) setNames(x => [n, x[1]!, x[2]!]); }, []);
@@ -75,7 +76,7 @@ function Setup({ shared, initialSeason, onStart }: { shared: boolean; initialSea
 
   const start = () => onStart({
     players: picked.map((team, i) => ({ team, name: names[i]?.trim() || (shared ? `Player ${i + 1}` : 'You') })),
-    settings: { season, realism, speed },
+    settings: { season, realism, speed, retentions },
   });
 
   return (
@@ -92,7 +93,9 @@ function Setup({ shared, initialSeason, onStart }: { shared: boolean; initialSea
         <p className="copy mt-3 max-w-[64ch] text-base text-fg-2 lg:text-lg">
           {shared
             ? 'Everyone shares this screen. Each player bids with their own key: 1, 2 or 3, or their own button.'
-            : `You start with its real ${meta.season} retained squad and purse. The other ${meta.teams.length - 1} are run by the AI.`}
+            : retentions === 'pick' && season > 2008
+              ? `First you choose who to keep from its ${meta.season - 1} squad. The other ${meta.teams.length - 1} are run by the AI.`
+              : `You start with its real ${meta.season} retained squad and purse. The other ${meta.teams.length - 1} are run by the AI.`}
           {meta.rtm && ' Right to Match cards are in play.'}
           {meta.soldOnly && ' Our sources only list the players who were sold that year, so the pool is those players.'}
         </p>
@@ -124,6 +127,7 @@ function Setup({ shared, initialSeason, onStart }: { shared: boolean; initialSea
         <FramePanel className="mt-8 grid gap-5 p-5 sm:grid-cols-2">
           <RealismSlider value={realism} onChange={setRealism} />
           <SpeedChoice value={speed} onChange={setSpeed} />
+          <div className="sm:col-span-2"><RetentionChoice season={season} value={retentions} onChange={setRetentions} /></div>
         </FramePanel>
       </main>
 

@@ -7,7 +7,7 @@ import { useSeason } from '../client/useSeason';
 import { getSeasonMeta } from '../data/load';
 import { Backdrop } from './Backdrop';
 import { SeasonPicker } from './SeasonPicker';
-import { RealismSlider, SpeedChoice } from './SettingsFields';
+import { RealismSlider, RetentionChoice, SpeedChoice } from './SettingsFields';
 import { TeamTile } from './TeamTile';
 import { BRow, BTable, BottomBar, Button, FramePanel, HeaderBar, SectionTitle, Wordmark, cx } from './ui';
 import { teamInk } from '../lib/teamInk';
@@ -83,6 +83,9 @@ export function Lobby({ client, code, onExit }: { client: RoomClient; code: stri
         <FramePanel className="mt-8 grid gap-5 p-5 sm:grid-cols-2">
           <RealismSlider value={view.settings.realism} disabled={!isHost} onChange={realism => client.send({ t: 'settings', settings: { realism } })} />
           <SpeedChoice value={view.settings.speed} disabled={!isHost} onChange={speed => client.send({ t: 'settings', settings: { speed } })} />
+          <div className="sm:col-span-2">
+            <RetentionChoice season={view.settings.season} value={view.settings.retentions ?? 'real'} disabled={!isHost} onChange={retentions => client.send({ t: 'settings', settings: { retentions } })} />
+          </div>
         </FramePanel>
       </main>
 

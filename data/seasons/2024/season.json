@@ -37,7 +37,17 @@
     "notes": [
       "The pool is every player on the auction list (sold or unsold, from iplt20.com); the real lot order is not in our sources, so sets and order are arranged by us in the IPL style, from base price and each player's record before the auction.",
       "Capped status is a guess from the base price.",
-      "Countries: where the season source gives none for an overseas player, the country comes from the same player in another season, or from the table in scripts/data/countries.ts (other auction lists, T20 World Cup squads, Wikidata; each entry names its source). Caribbean islands are shown as West Indies."
-    ]
+      "Countries: where the season source gives none for an overseas player, the country comes from the same player in another season, or from the table in scripts/data/countries.ts (other auction lists, T20 World Cup squads, Wikidata; each entry names its source). Caribbean islands are shown as West Indies.",
+      "2024 retentions (mini auction): a kept player stays on his contract salary, which comes off the cap; no limit but the squad rules.",
+      "Retention round squads: each franchise’s 2023 squad at the end of the 2023 auction, with that auction’s prices and retained players’ contracts (auction ledger; Wikipedia personnel lists).",
+      "Each team’s working cap is its real purse plus what its real retentions cost under these rules, so keeping the real players gives the real purse: CSK ₹100.00 Cr, DC ₹96.50 Cr, GT ₹100.00 Cr, KKR ₹92.00 Cr, LSG ₹99.50 Cr, MI ₹100.00 Cr, PBKS ₹100.00 Cr, RR ₹100.00 Cr, RCB ₹100.00 Cr, SRH ₹100.00 Cr. The official cap was ₹100 Cr.",
+      "Retention round gaps: 38 capped/uncapped statuses are guessed from salary.",
+      "Players traded before the auction show on their old team but can only be kept by the team that traded for them; players not in this auction at all (retired, injured or unlisted) cannot be released into it. Ages are not in our sources, so the AI’s own retention choices go on rating, role and salary."
+    ],
+    "retentions": "Wisden, \"IPL auction 2024: budget and purse available for each team\" (₹100 Cr)"
+  },
+  "retention": {
+    "kind": "mini",
+    "capLakh": 10000
   }
 }

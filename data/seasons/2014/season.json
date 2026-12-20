@@ -36,16 +36,45 @@
   "sources": {
     "results": "Sold players by season, 2013-2022 (github.com/kalilurrahman/IPLAuctionData, compiled from public auction reports)",
     "squads": "Cricsheet IPL ball-by-ball data, 2008-2026 (cricsheet.org, via the github.com/ritesh-ojha/IPL-DATASET mirror): squads who played each season, and every player's record before the auction",
-    "retentions": "Retention lists and the 60 Cr purse with 12.5 / 9.5 / 7.5 / 5.5 / 4 Cr deductions, as widely reported in Jan 2014",
+    "retentions": "₹60 Cr budget, retention prices 12.5 / 9.5 / 7.5 / 5.5 / 4 Cr and RTM cards per team (en.wikipedia.org/wiki/List_of_2014_Indian_Premier_League_personnel_changes); up to five retentions, at most four capped Indians, three RTM cards for none retained, one for three or more (ESPNcricinfo, \"IPL franchises allowed to retain up to five players\", 24 Dec 2013)",
     "unsold": "en.wikipedia.org/wiki/List_of_2014_Indian_Premier_League_personnel_changes (same rule); en.wikipedia.org/wiki/List_of_2014_Indian_Premier_League_personnel_changes, auction summary: \"remain unsold\"",
     "notes": [
       "The pool is the 154 players who were sold plus the unsold players our sources name (see below); the full register and the real lot order are not in our sources, so sets and order are arranged by us in the IPL style, from base price and each player's record before the auction.",
       "Base prices are not in our sources: they are estimated from each player's IPL record before the auction and the 2014 slabs (never from the sale price). Capped/uncapped status for Indian players is a guess from that record. Overseas status comes from the sold list.",
-      "Purses follow the retention deductions (60 Cr less 12.5 / 9.5 / 7.5 / 5.5 / 4 Cr per retained player); RTM cards per team (up to 3, five retentions and RTMs combined) are approximate.",
+      "Purses follow the retention deductions (60 Cr less 12.5 / 9.5 / 7.5 / 5.5 / 4 Cr per retained player); RTM cards per team from Wikipedia’s 2014 personnel changes list (three for no retentions, two for one or two, one for three or more).",
       "Squad limits (16-27, 9 overseas) and bid steps are approximate.",
       "RTM eligibility uses the 2013 squads that played (Cricsheet).",
       "Unsold players in the pool: 12 of 166 (12 named on Wikipedia, including the in-season replacements, who had to come from the unsold pool). Their base prices are estimated from their record before the auction where the ledger has none. The rest of the unsold players are missing: their full lists are on iplt20.com and in the ESPNcricinfo \"sold and unsold\" articles Wikipedia cites, which are not in our sources.",
-      "Countries: where the season source gives none for an overseas player, the country comes from the same player in another season, or from the table in scripts/data/countries.ts (other auction lists, T20 World Cup squads, Wikidata; each entry names its source). Caribbean islands are shown as West Indies."
+      "Countries: where the season source gives none for an overseas player, the country comes from the same player in another season, or from the table in scripts/data/countries.ts (other auction lists, T20 World Cup squads, Wikidata; each entry names its source). Caribbean islands are shown as West Indies.",
+      "2014 retentions: up to five (at most four capped Indians) at 12.5 / 9.5 / 7.5 / 5.5 / 4 Cr in pick order, an uncapped player 4 Cr. RTM cards: three if none retained, two for one or two, one for three or more.",
+      "Wikipedia lists Rajasthan’s deduction as ₹37.5 Cr though its five prices add up to ₹39 Cr; we follow the ₹21 Cr purse.",
+      "Retention round squads: each franchise’s 2013 squad at the end of the 2013 auction, with that auction’s prices and retained players’ contracts (auction ledger; Wikipedia personnel lists).",
+      "Each team’s working cap is its real purse plus what its real retentions cost under these rules, so keeping the real players gives the real purse: CSK ₹60.00 Cr, DD ₹60.00 Cr, KKR ₹60.00 Cr, KXIP ₹60.00 Cr, MI ₹60.00 Cr, RR ₹60.00 Cr, RCB ₹60.00 Cr, SRH ₹60.00 Cr. The official cap was ₹60 Cr.",
+      "Retention round gaps: 24 of 166 contract salaries are not in our sources and are set at the minimum price; 20 capped/uncapped statuses are guessed from salary.",
+      "Players traded before the auction show on their old team but can only be kept by the team that traded for them; players not in this auction at all (retired, injured or unlisted) cannot be released into it. Ages are not in our sources, so the AI’s own retention choices go on rating, role and salary."
+    ]
+  },
+  "retention": {
+    "kind": "mega",
+    "capLakh": 6000,
+    "maxRetain": 5,
+    "maxCappedIndian": 4,
+    "slabs": {
+      "any": [
+        1250,
+        950,
+        750,
+        550,
+        400
+      ]
+    },
+    "uncappedLakh": 400,
+    "cost": "slab",
+    "rtmByRetained": [
+      3,
+      2,
+      2,
+      1
     ]
   }
 }

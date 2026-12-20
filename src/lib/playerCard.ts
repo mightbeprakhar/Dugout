@@ -6,6 +6,7 @@
 
 import { estimateRating, player } from '../engine/auction';
 import { franchiseOf } from '../engine/personality';
+import { squadRating } from '../engine/retention';
 import type { PlayerId, Role, SeasonData, Status, TeamId } from '../engine/types';
 import type { PlayerStats } from '../sim/model';
 
@@ -141,12 +142,15 @@ function sections(st: PlayerStats): Section[] {
 export function cardFor(data: SeasonData, stats: Record<string, PlayerStats>, id: PlayerId): CardData {
   const st = stats[id];
   const pool = data.pool.find(p => p.id === id);
-  const kept = pool ? undefined : data.teams.flatMap(t => t.retained).find(r => r.id === id);
+  const ret = pool ? undefined : data.teams.flatMap(t => t.retained).find(r => r.id === id);
+  // Last season's squads (the retention round) hold players who are in neither.
+  const onBooks = pool || ret ? undefined : Object.values(data.retention?.teams ?? {}).flatMap(t => t.players).find(p => p.id === id);
+  const kept = ret ?? (onBooks ? { ...onBooks, ratingEstimate: squadRating(data, onBooks) } : undefined);
   if (!pool && !kept) player(data, id); // throws: unknown player
   const role = (pool ?? kept)!.role;
   const asNow = (t: TeamId) => data.teams.find(x => franchiseOf(x.id) === franchiseOf(t))?.id ?? t;
   const ex = [...new Set((st?.teams ?? []).map(asNow).reverse())].reverse();
-  const status = pool?.status;
+  const status = pool?.status ?? onBooks?.status;
   return {
     id,
     name: (pool ?? kept)!.name,

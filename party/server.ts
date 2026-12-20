@@ -30,7 +30,7 @@ export class AuctionRoom extends Server<Env> {
   }
 
   onConnect(conn: Connection) {
-    this.send(conn, { t: 'view', view: this.core.view(true) });
+    this.send(conn, { t: 'view', view: this.core.view(true, this.members.get(conn.id)) });
   }
 
   onMessage(conn: Connection, raw: WSMessage) {
@@ -50,6 +50,7 @@ export class AuctionRoom extends Server<Env> {
       if (typeof msg.id !== 'string' || !/^[\w-]{6,64}$/.test(msg.id)) return;
       this.members.set(conn.id, msg.id);
       this.core.connect(msg.id, String(msg.name ?? ''));
+      // connect() broadcasts: this connection now gets its member's own view (and retention draft).
       return;
     }
     const member = this.members.get(conn.id);
@@ -69,8 +70,13 @@ export class AuctionRoom extends Server<Env> {
 
   private send(conn: Connection, msg: ServerMsg) { conn.send(JSON.stringify(msg)); }
 
+  /** Each connection gets its own view: retention drafts are private to their franchise until the reveal. */
   private broadcastView(auctionChanged: boolean) {
-    this.broadcast(JSON.stringify({ t: 'view', view: this.core.view(auctionChanged) } satisfies ServerMsg));
+    const shared = this.core.stage !== 'retention' ? JSON.stringify({ t: 'view', view: this.core.view(auctionChanged) } satisfies ServerMsg) : null;
+    for (const conn of this.getConnections()) {
+      if (shared) conn.send(shared);
+      else this.send(conn, { t: 'view', view: this.core.view(auctionChanged, this.members.get(conn.id)) });
+    }
     if (!this.saveTimer) {
       this.saveTimer = setTimeout(() => {
         this.saveTimer = null;

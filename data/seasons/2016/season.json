@@ -40,7 +40,18 @@
       "Remaining purses are not in our sources: each team gets what it really spent plus a quarter, and at least half the typical purse.",
       "Rising Pune Supergiants and Gujarat Lions start with their five draft picks from Dec 2015 (CSK and RR were suspended).",
       "No unsold players are in the pool: none are named in our sources. The rest of the unsold players are missing: their full lists are on iplt20.com and in the ESPNcricinfo \"sold and unsold\" articles Wikipedia cites, which are not in our sources.",
-      "Countries: where the season source gives none for an overseas player, the country comes from the same player in another season, or from the table in scripts/data/countries.ts (other auction lists, T20 World Cup squads, Wikidata; each entry names its source). Caribbean islands are shown as West Indies."
-    ]
+      "Countries: where the season source gives none for an overseas player, the country comes from the same player in another season, or from the table in scripts/data/countries.ts (other auction lists, T20 World Cup squads, Wikidata; each entry names its source). Caribbean islands are shown as West Indies.",
+      "2016 retentions (mini auction): a kept player stays on his contract salary, which comes off the cap; no limit but the squad rules.",
+      "Retention round squads: each franchise’s 2015 squad at the end of the 2015 auction, with that auction’s prices and retained players’ contracts (auction ledger; Wikipedia personnel lists).",
+      "Each team’s working cap is its real purse plus what its real retentions cost under these rules, so keeping the real players gives the real purse: DD ₹58.45 Cr, KKR ₹59.45 Cr, KXIP ₹55.35 Cr, MI ₹53.00 Cr, RCB ₹65.99 Cr, SRH ₹61.20 Cr. The official cap was ₹66 Cr.",
+      "Retention round gaps: 3 of 140 contract salaries are not in our sources and are set at the minimum price; 36 capped/uncapped statuses are guessed from salary.",
+      "New this season, with no squad to retain from: GL, RPS (they keep their real picks).",
+      "Players traded before the auction show on their old team but can only be kept by the team that traded for them; players not in this auction at all (retired, injured or unlisted) cannot be released into it. Ages are not in our sources, so the AI’s own retention choices go on rating, role and salary."
+    ],
+    "retentions": "en.wikipedia.org/wiki/List_of_2016_Indian_Premier_League_personnel_changes"
+  },
+  "retention": {
+    "kind": "mini",
+    "capLakh": 6600
   }
 }

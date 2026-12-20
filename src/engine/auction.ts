@@ -6,7 +6,8 @@
 // - All randomness goes through the seeded RNG stored in state.rngState, so the same seed and the
 //   same sequence of calls always give the same auction. That keeps multiplayer and replays in sync.
 
-import type { AuctionState, PlayerId, PoolPlayer, Role, SeasonData, Settings, TeamId, TeamState } from './types';
+import type { AuctionState, PlayerId, PoolPlayer, Retentions, Role, SeasonData, Settings, TeamId, TeamState } from './types';
+import { applyRetentions } from './retention';
 import { gauss, next, rand, seedFrom } from './rng';
 import { hesitation, personalityOf, taste } from './personality';
 import { freeMarketValue, marketScale, preAuctionRating } from './rating';
@@ -106,7 +107,17 @@ export function estimateRating(data: SeasonData, p: PoolPlayer): number {
   return preAuctionRating(p, data.rules.minPlayerPriceLakh, p.skill);
 }
 
-export function createAuction(data: SeasonData, settings: Settings, seed: number | string): AuctionState {
+/**
+ * The season an auction runs on: the base season, or, when the players chose their own retentions,
+ * the season after them (retention.ts). Every other engine call takes this, not the base season.
+ */
+export function auctionData(base: SeasonData, state: Pick<AuctionState, 'retentions'> | null | undefined): SeasonData {
+  return state?.retentions ? applyRetentions(base, state.retentions) : base;
+}
+
+/** Start an auction. With retentions, released players join the pool and purses and RTM cards follow the choices. */
+export function createAuction(base: SeasonData, settings: Settings, seed: number | string, retentions?: Retentions): AuctionState {
+  const data = retentions ? applyRetentions(base, retentions) : base;
   const state: AuctionState = {
     season: data.season,
     settings: { realism: clamp(settings.realism, 0, 1), humans: [...settings.humans] },
@@ -121,6 +132,7 @@ export function createAuction(data: SeasonData, settings: Settings, seed: number
     market: {},
     log: [],
     phase: 'running',
+    ...(retentions ? { retentions } : {}),
   };
   for (const t of data.teams) {
     state.teams[t.id] = {
@@ -190,6 +202,8 @@ function missedRealTargets(data: SeasonData, state: AuctionState, t: TeamState, 
     const gone = (state.sold[p.id] && state.sold[p.id]!.team !== t.id) || state.log.some(e => e.kind === 'unsold' && e.playerId === p.id);
     if (gone) n++;
   }
+  // Real buys now retained by another team: gone before the auction started.
+  for (const g of data.realGone ?? []) if (g.team === t.id && g.role === role) n++;
   return n;
 }
 
@@ -213,7 +227,8 @@ function aiLimitsFor(data: SeasonData, state: AuctionState, p: PoolPlayer): { li
   // more in a real bidding war: the real buyer turns up, rivals come and push close to the real price.
   // w is the realism weight for this lot: k when he went at base, up to k(2 − k) in a full war, 0 at realism 0.
   const war = real ? Math.max(0, Math.min(1, Math.log(real.priceLakh / p.basePriceLakh) / Math.log(WAR_RATIO))) : 0;
-  const w = k * (1 + (1 - k) * war);
+  // A player who was really retained has no history at this auction: a free market for him.
+  const w = data.fresh?.includes(p.id) ? 0 : k * (1 + (1 - k) * war);
   // Second-round lots count as late in the auction.
   const progress = state.round === 2 ? 1 : state.cursor / Math.max(1, state.order.length - 1);
   const upcoming = k > 0 ? upcomingRealTargets(data, state) : null;

@@ -1,0 +1,1823 @@
+{
+ "season": 2018,
+ "teams": {
+  "CSK": {
+   "fromSeason": 2015,
+   "capLakh": 8000,
+   "players": [
+    {
+     "id": "ms-dhoni",
+     "name": "MS Dhoni",
+     "country": "India",
+     "role": "WK",
+     "overseas": false,
+     "status": "capped",
+     "salaryLakh": 1250,
+     "real": "kept",
+     "retainLakh": 1500,
+     "order": 0
+    },
+    {
+     "id": "suresh-raina",
+     "name": "Suresh Raina",
+     "country": "India",
+     "role": "BAT",
+     "overseas": false,
+     "status": "capped",
+     "salaryLakh": 950,
+     "real": "kept",
+     "retainLakh": 1100,
+     "order": 1
+    },
+    {
+     "id": "ravindra-jadeja",
+     "name": "Ravindra Jadeja",
+     "country": "India",
+     "role": "AR",
+     "overseas": false,
+     "status": "capped",
+     "salaryLakh": 550,
+     "real": "kept",
+     "retainLakh": 700,
+     "order": 2
+    },
+    {
+     "id": "ravichandran-ashwin",
+     "name": "Ravichandran Ashwin",
+     "country": "India",
+     "role": "AR",
+     "overseas": false,
+     "status": "capped",
+     "salaryLakh": 750,
+     "real": "released"
+    },
+    {
+     "id": "faf-du-plessis",
+     "name": "Faf du Plessis",
+     "country": "South Africa",
+     "role": "BAT",
+     "overseas": true,
+     "status": "capped",
+     "salaryLakh": 475,
+     "real": "released"
+    },
+    {
+     "id": "dwayne-bravo",
+     "name": "Dwayne Bravo",
+     "country": "West Indies",
+     "role": "AR",
+     "overseas": true,
+     "status": "capped",
+     "salaryLakh": 400,
+     "real": "released"
+    },
+    {
+     "id": "brendon-mccullum",
+     "name": "Brendon McCullum",
+     "country": "New Zealand",
+     "role": "BAT",
+     "overseas": true,
+     "status": "capped",
+     "salaryLakh": 325,
+     "real": "released"
+    },
+    {
+     "id": "mohit-sharma",
+     "name": "Mohit Sharma",
+     "country": "India",
+     "role": "PACE",
+     "overseas": false,
+     "status": "capped",
+     "salaryLakh": 200,
+     "real": "released"
+    },
+    {
+     "id": "andrew-tye",
+     "name": "Andrew Tye",
+     "country": "Australia",
+     "role": "AR",
+     "overseas": true,
+     "status": "capped",
+     "salaryLakh": 20,
+     "real": "released"
+    },
+    {
+     "id": "pawan-negi",
+     "name": "Pawan Negi",
+     "country": "India",
+     "role": "AR",
+     "overseas": false,
+     "status": "capped",
+     "salaryLakh": 10,
+     "real": "released"
+    },
+    {
+     "id": "pratyush-singh",
+     "name": "Pratyush Singh",
+     "country": "India",
+     "role": "AR",
+     "overseas": false,
+     "status": "uncapped",
+     "salaryLakh": 10,
+     "real": "released"
+    },
+    {
+     "id": "dwayne-smith",
+     "name": "Dwayne Smith",
+     "country": "West Indies",
+     "role": "AR",
+     "overseas": true,
+     "status": "capped",
+     "salaryLakh": 450,
+     "real": "left"
+    },
+    {
+     "id": "ashish-nehra",
+     "name": "Ashish Nehra",
+     "country": "India",
+     "role": "PACE",
+     "overseas": false,
+     "status": "capped",
+     "salaryLakh": 200,
+     "real": "left"
+    },
+    {
+     "id": "irfan-pathan",
+     "name": "Irfan Pathan",
+     "country": "India",
+     "role": "AR",
+     "overseas": false,
+     "status": "capped",
+     "salaryLakh": 150,
+     "real": "left"
+    },
+    {
+     "id": "ishwar-pandey",
+     "name": "Ishwar Pandey",
+     "country": "India",
+     "role": "PACE",
+     "overseas": false,
+     "status": "capped",
+     "salaryLakh": 150,
+     "real": "left"
+    },
+    {
+     "id": "michael-hussey",
+     "name": "Michael Hussey",
+     "country": "Australia",
+     "role": "BAT",
+     "overseas": true,
+     "status": "capped",
+     "salaryLakh": 150,
+     "real": "left"
+    },
+    {
+     "id": "kyle-abbott",
+     "name": "Kyle Abbott",
+     "country": "South Africa",
+     "role": "PACE",
+     "overseas": true,
+     "status": "capped",
+     "salaryLakh": 30,
+     "real": "left"
+    },
+    {
+     "id": "rahul-sharma",
+     "name": "Rahul Sharma",
+     "country": "India",
+     "role": "PACE",
+     "overseas": false,
+     "status": "capped",
+     "salaryLakh": 30,
+     "real": "left"
+    },
+    {
+     "id": "ankush-bains",
+     "name": "Ankush Bains",
+     "country": "India",
+     "role": "WK",
+     "overseas": false,
+     "status": "uncapped",
+     "salaryLakh": 10,
+     "real": "left"
+    },
+    {
+     "id": "eklavya-dwivedi",
+     "name": "Eklavya Dwivedi",
+     "country": "India",
+     "role": "WK",
+     "overseas": false,
+     "status": "capped",
+     "salaryLakh": 10,
+     "real": "left"
+    }
+   ]
+  },
+  "DD": {
+   "fromSeason": 2017,
+   "capLakh": 8000,
+   "players": [
+    {
+     "id": "rishabh-pant",
+     "name": "Rishabh Pant",
+     "country": "India",
+     "role": "WK",
+     "overseas": false,
+     "status": "capped",
+     "salaryLakh": 190,
+     "real": "kept",
+     "retainLakh": 800,
+     "order": 0
+    },
+    {
+     "id": "chris-morris",
+     "name": "Chris Morris",
+     "country": "South Africa",
+     "role": "AR",
+     "overseas": true,
+     "status": "capped",
+     "salaryLakh": 700,
+     "real": "kept",
+     "retainLakh": 710,
+     "order": 1
+    },
+    {
+     "id": "shreyas-iyer",
+     "name": "Shreyas Iyer",
+     "country": "India",
+     "role": "BAT",
+     "overseas": false,
+     "status": "capped",
+     "salaryLakh": 260,
+     "real": "kept",
+     "retainLakh": 700,
+     "order": 2
+    },
+    {
+     "id": "kagiso-rabada",
+     "name": "Kagiso Rabada",
+     "country": "South Africa",
+     "role": "PACE",
+     "overseas": true,
+     "status": "capped",
+     "salaryLakh": 500,
+     "real": "released"
+    },
+    {
+     "id": "pat-cummins",
+     "name": "Pat Cummins",
+     "country": "Australia",
+     "role": "PACE",
+     "overseas": true,
+     "status": "capped",
+     "salaryLakh": 450,
+     "real": "released"
+    },
+    {
+     "id": "mohammed-shami",
+     "name": "Mohammed Shami",
+     "country": "India",
+     "role": "PACE",
+     "overseas": false,
+     "status": "capped",
+     "salaryLakh": 425,
+     "real": "released"
+    },
+    {
+     "id": "carlos-brathwaite",
+     "name": "Carlos Brathwaite",
+     "country": "West Indies",
+     "role": "AR",
+     "overseas": true,
+     "status": "capped",
+     "salaryLakh": 420,
+     "real": "released"
+    },
+    {
+     "id": "sanju-samson",
+     "name": "Sanju Samson",
+     "country": "India",
+     "role": "WK",
+     "overseas": false,
+     "status": "capped",
+     "salaryLakh": 420,
+     "real": "released"
+    },
+    {
+     "id": "karun-nair",
+     "name": "Karun Nair",
+     "country": "India",
+     "role": "BAT",
+     "overseas": false,
+     "status": "capped",
+     "salaryLakh": 400,
+     "real": "released"
+    },
+    {
+     "id": "corey-anderson",
+     "name": "Corey Anderson",
+     "country": "New Zealand",
+     "role": "BAT",
+     "overseas": true,
+     "status": "capped",
+     "salaryLakh": 100,
+     "real": "released"
+    },
+    {
+     "id": "murugan-ashwin",
+     "name": "Murugan Ashwin",
+     "country": "India",
+     "role": "SPIN",
+     "overseas": false,
+     "status": "uncapped",
+     "salaryLakh": 100,
+     "real": "released"
+    },
+    {
+     "id": "shahbaz-nadeem",
+     "name": "Shahbaz Nadeem",
+     "country": "India",
+     "role": "SPIN",
+     "overseas": false,
+     "status": "capped",
+     "salaryLakh": 85,
+     "real": "released"
+    },
+    {
+     "id": "sam-billings",
+     "name": "Sam Billings",
+     "country": "England",
+     "role": "WK",
+     "overseas": true,
+     "status": "capped",
+     "salaryLakh": 30,
+     "real": "released"
+    },
+    {
+     "id": "aditya-tare",
+     "name": "Aditya Tare",
+     "country": "India",
+     "role": "WK",
+     "overseas": false,
+     "status": "capped",
+     "salaryLakh": 25,
+     "real": "released"
+    },
+    {
+     "id": "amit-mishra",
+     "name": "Amit Mishra",
+     "country": "India",
+     "role": "SPIN",
+     "overseas": false,
+     "status": "capped",
+     "salaryLakh": 10,
+     "real": "released"
+    },
+    {
+     "id": "jayant-yadav",
+     "name": "Jayant Yadav",
+     "country": "India",
+     "role": "AR",
+     "overseas": false,
+     "status": "uncapped",
+     "salaryLakh": 10,
+     "real": "released"
+    },
+    {
+     "id": "navdeep-saini",
+     "name": "Navdeep Saini",
+     "country": "India",
+     "role": "PACE",
+     "overseas": false,
+     "status": "uncapped",
+     "salaryLakh": 10,
+     "real": "released"
+    },
+    {
+     "id": "zaheer-khan",
+     "name": "Zaheer Khan",
+     "country": "India",
+     "role": "PACE",
+     "overseas": false,
+     "status": "capped",
+     "salaryLakh": 400,
+     "real": "left"
+    },
+    {
+     "id": "angelo-mathews",
+     "name": "Angelo Mathews",
+     "country": "Sri Lanka",
+     "role": "AR",
+     "overseas": true,
+     "status": "capped",
+     "salaryLakh": 200,
+     "real": "left"
+    },
+    {
+     "id": "ankit-bawne",
+     "name": "Ankit Bawne",
+     "country": "India",
+     "role": "BAT",
+     "overseas": false,
+     "status": "uncapped",
+     "salaryLakh": 10,
+     "real": "left"
+    },
+    {
+     "id": "shashank-singh",
+     "name": "Shashank Singh",
+     "country": "India",
+     "role": "BAT",
+     "overseas": false,
+     "status": "uncapped",
+     "salaryLakh": 10,
+     "real": "left"
+    }
+   ]
+  },
+  "KKR": {
+   "fromSeason": 2017,
+   "capLakh": 8000,
+   "players": [
+    {
+     "id": "sunil-narine",
+     "name": "Sunil Narine",
+     "country": "West Indies",
+     "role": "SPIN",
+     "overseas": true,
+     "status": "capped",
+     "salaryLakh": 950,
+     "real": "kept",
+     "retainLakh": 850,
+     "order": 0
+    },
+    {
+     "id": "andre-russell",
+     "name": "Andre Russell",
+     "country": "West Indies",
+     "role": "AR",
+     "overseas": true,
+     "status": "capped",
+     "salaryLakh": 700,
+     "real": "kept",
+     "retainLakh": 700,
+     "order": 1
+    },
+    {
+     "id": "gautam-gambhir",
+     "name": "Gautam Gambhir",
+     "country": "India",
+     "role": "BAT",
+     "overseas": false,
+     "status": "capped",
+     "salaryLakh": 1250,
+     "real": "released"
+    },
+    {
+     "id": "robin-uthappa",
+     "name": "Robin Uthappa",
+     "country": "India",
+     "role": "BAT",
+     "overseas": false,
+     "status": "capped",
+     "salaryLakh": 500,
+     "real": "released"
+    },
+    {
+     "id": "trent-boult",
+     "name": "Trent Boult",
+     "country": "New Zealand",
+     "role": "PACE",
+     "overseas": true,
+     "status": "capped",
+     "salaryLakh": 500,
+     "real": "released"
+    },
+    {
+     "id": "piyush-chawla",
+     "name": "Piyush Chawla",
+     "country": "India",
+     "role": "SPIN",
+     "overseas": false,
+     "status": "capped",
+     "salaryLakh": 425,
+     "real": "released"
+    },
+    {
+     "id": "chris-woakes",
+     "name": "Chris Woakes",
+     "country": "England",
+     "role": "AR",
+     "overseas": true,
+     "status": "capped",
+     "salaryLakh": 420,
+     "real": "released"
+    },
+    {
+     "id": "nathan-coulter-nile",
+     "name": "Nathan Coulter-Nile",
+     "country": "Australia",
+     "role": "PACE",
+     "overseas": true,
+     "status": "capped",
+     "salaryLakh": 350,
+     "real": "released"
+    },
+    {
+     "id": "yusuf-pathan",
+     "name": "Yusuf Pathan",
+     "country": "India",
+     "role": "AR",
+     "overseas": false,
+     "status": "capped",
+     "salaryLakh": 325,
+     "real": "released"
+    },
+    {
+     "id": "shakib-al-hasan",
+     "name": "Shakib Al Hasan",
+     "country": "Bangladesh",
+     "role": "AR",
+     "overseas": true,
+     "status": "capped",
+     "salaryLakh": 280,
+     "real": "released"
+    },
+    {
+     "id": "umesh-yadav",
+     "name": "Umesh Yadav",
+     "country": "India",
+     "role": "PACE",
+     "overseas": false,
+     "status": "capped",
+     "salaryLakh": 260,
+     "real": "released"
+    },
+    {
+     "id": "manish-pandey",
+     "name": "Manish Pandey",
+     "country": "India",
+     "role": "BAT",
+     "overseas": false,
+     "status": "capped",
+     "salaryLakh": 170,
+     "real": "released"
+    },
+    {
+     "id": "ankit-rajpoot",
+     "name": "Ankit Rajpoot",
+     "country": "India",
+     "role": "PACE",
+     "overseas": false,
+     "status": "uncapped",
+     "salaryLakh": 150,
+     "real": "released"
+    },
+    {
+     "id": "chris-lynn",
+     "name": "Chris Lynn",
+     "country": "Australia",
+     "role": "BAT",
+     "overseas": true,
+     "status": "capped",
+     "salaryLakh": 130,
+     "real": "released"
+    },
+    {
+     "id": "suryakumar-yadav",
+     "name": "Suryakumar Yadav",
+     "country": "India",
+     "role": "BAT",
+     "overseas": false,
+     "status": "capped",
+     "salaryLakh": 70,
+     "real": "released"
+    },
+    {
+     "id": "kuldeep-yadav",
+     "name": "Kuldeep Yadav",
+     "country": "India",
+     "role": "SPIN",
+     "overseas": false,
+     "status": "uncapped",
+     "salaryLakh": 40,
+     "real": "released"
+    },
+    {
+     "id": "ishank-jaggi",
+     "name": "Ishank Jaggi",
+     "country": "India",
+     "role": "BAT",
+     "overseas": false,
+     "status": "uncapped",
+     "salaryLakh": 10,
+     "real": "released"
+    },
+    {
+     "id": "sayan-ghosh",
+     "name": "Sayan Ghosh",
+     "country": "India",
+     "role": "PACE",
+     "overseas": false,
+     "status": "uncapped",
+     "salaryLakh": 10,
+     "real": "released"
+    },
+    {
+     "id": "rishi-dhawan",
+     "name": "Rishi Dhawan",
+     "country": "India",
+     "role": "AR",
+     "overseas": false,
+     "status": "capped",
+     "salaryLakh": 55,
+     "real": "left"
+    },
+    {
+     "id": "darren-bravo",
+     "name": "Darren Bravo",
+     "country": "West Indies",
+     "role": "BAT",
+     "overseas": true,
+     "status": "capped",
+     "salaryLakh": 50,
+     "real": "left"
+    },
+    {
+     "id": "rovman-powell",
+     "name": "Rovman Powell",
+     "country": "West Indies",
+     "role": "BAT",
+     "overseas": true,
+     "status": "capped",
+     "salaryLakh": 30,
+     "real": "left"
+    },
+    {
+     "id": "sanjay-yadav",
+     "name": "Sanjay Yadav",
+     "country": "India",
+     "role": "AR",
+     "overseas": false,
+     "status": "uncapped",
+     "salaryLakh": 10,
+     "real": "left"
+    }
+   ]
+  },
+  "KXIP": {
+   "fromSeason": 2017,
+   "capLakh": 8000,
+   "players": [
+    {
+     "id": "axar-patel",
+     "name": "Axar Patel",
+     "country": "India",
+     "role": "AR",
+     "overseas": false,
+     "status": "capped",
+     "salaryLakh": 10,
+     "real": "kept",
+     "retainLakh": 675,
+     "order": 0
+    },
+    {
+     "id": "david-miller",
+     "name": "David Miller",
+     "country": "South Africa",
+     "role": "BAT",
+     "overseas": true,
+     "status": "capped",
+     "salaryLakh": 1250,
+     "real": "released"
+    },
+    {
+     "id": "mohit-sharma",
+     "name": "Mohit Sharma",
+     "country": "India",
+     "role": "PACE",
+     "overseas": false,
+     "status": "capped",
+     "salaryLakh": 650,
+     "real": "released"
+    },
+    {
+     "id": "glenn-maxwell",
+     "name": "Glenn Maxwell",
+     "country": "Australia",
+     "role": "AR",
+     "overseas": true,
+     "status": "capped",
+     "salaryLakh": 600,
+     "real": "released"
+    },
+    {
+     "id": "manan-vohra",
+     "name": "Manan Vohra",
+     "country": "India",
+     "role": "BAT",
+     "overseas": false,
+     "status": "capped",
+     "salaryLakh": 400,
+     "real": "released"
+    },
+    {
+     "id": "t-natarajan",
+     "name": "T Natarajan",
+     "country": "India",
+     "role": "PACE",
+     "overseas": false,
+     "status": "uncapped",
+     "salaryLakh": 300,
+     "real": "released"
+    },
+    {
+     "id": "wriddhiman-saha",
+     "name": "Wriddhiman Saha",
+     "country": "India",
+     "role": "WK",
+     "overseas": false,
+     "status": "capped",
+     "salaryLakh": 220,
+     "real": "released"
+    },
+    {
+     "id": "gurkeerat-singh-mann",
+     "name": "Gurkeerat Singh Mann",
+     "country": "India",
+     "role": "AR",
+     "overseas": false,
+     "status": "capped",
+     "salaryLakh": 130,
+     "real": "released"
+    },
+    {
+     "id": "sandeep-sharma",
+     "name": "Sandeep Sharma",
+     "country": "India",
+     "role": "PACE",
+     "overseas": false,
+     "status": "capped",
+     "salaryLakh": 85,
+     "real": "released"
+    },
+    {
+     "id": "marcus-stoinis",
+     "name": "Marcus Stoinis",
+     "country": "Australia",
+     "role": "BAT",
+     "overseas": true,
+     "status": "capped",
+     "salaryLakh": 55,
+     "real": "released"
+    },
+    {
+     "id": "rahul-tewatia",
+     "name": "Rahul Tewatia",
+     "country": "India",
+     "role": "BAT",
+     "overseas": false,
+     "status": "uncapped",
+     "salaryLakh": 25,
+     "real": "released"
+    },
+    {
+     "id": "anureet-singh",
+     "name": "Anureet Singh",
+     "country": "India",
+     "role": "PACE",
+     "overseas": false,
+     "status": "uncapped",
+     "salaryLakh": 20,
+     "real": "released"
+    },
+    {
+     "id": "hashim-amla",
+     "name": "Hashim Amla",
+     "country": "South Africa",
+     "role": "BAT",
+     "overseas": true,
+     "status": "capped",
+     "salaryLakh": 10,
+     "est": true,
+     "real": "released"
+    },
+    {
+     "id": "rinku-singh",
+     "name": "Rinku Singh",
+     "country": "India",
+     "role": "BAT",
+     "overseas": false,
+     "status": "uncapped",
+     "salaryLakh": 10,
+     "real": "released"
+    },
+    {
+     "id": "varun-aaron",
+     "name": "Varun Aaron",
+     "country": "India",
+     "role": "PACE",
+     "overseas": false,
+     "status": "capped",
+     "salaryLakh": 280,
+     "real": "left"
+    },
+    {
+     "id": "shaun-marsh",
+     "name": "Shaun Marsh",
+     "country": "Australia",
+     "role": "BAT",
+     "overseas": true,
+     "status": "capped",
+     "salaryLakh": 220,
+     "real": "left"
+    },
+    {
+     "id": "eoin-morgan",
+     "name": "Eoin Morgan",
+     "country": "England",
+     "role": "BAT",
+     "overseas": true,
+     "status": "capped",
+     "salaryLakh": 200,
+     "real": "left"
+    },
+    {
+     "id": "konganda-charamanna-cariappa",
+     "name": "Konganda Charamanna Cariappa",
+     "country": "India",
+     "role": "SPIN",
+     "overseas": false,
+     "status": "uncapped",
+     "salaryLakh": 80,
+     "real": "left"
+    },
+    {
+     "id": "martin-guptill",
+     "name": "Martin Guptill",
+     "country": "New Zealand",
+     "role": "BAT",
+     "overseas": true,
+     "status": "capped",
+     "salaryLakh": 50,
+     "real": "left"
+    },
+    {
+     "id": "matt-henry",
+     "name": "Matt Henry",
+     "country": "New Zealand",
+     "role": "PACE",
+     "overseas": true,
+     "status": "capped",
+     "salaryLakh": 50,
+     "real": "left"
+    },
+    {
+     "id": "darren-sammy",
+     "name": "Darren Sammy",
+     "country": "West Indies",
+     "role": "AR",
+     "overseas": true,
+     "status": "capped",
+     "salaryLakh": 30,
+     "real": "left"
+    },
+    {
+     "id": "swapnil-singh",
+     "name": "Swapnil Singh",
+     "country": "India",
+     "role": "BAT",
+     "overseas": false,
+     "status": "uncapped",
+     "salaryLakh": 10,
+     "real": "left"
+    }
+   ]
+  },
+  "MI": {
+   "fromSeason": 2017,
+   "capLakh": 8000,
+   "players": [
+    {
+     "id": "rohit-sharma",
+     "name": "Rohit Sharma",
+     "country": "India",
+     "role": "BAT",
+     "overseas": false,
+     "status": "capped",
+     "salaryLakh": 1250,
+     "real": "kept",
+     "retainLakh": 1500,
+     "order": 0
+    },
+    {
+     "id": "hardik-pandya",
+     "name": "Hardik Pandya",
+     "country": "India",
+     "role": "AR",
+     "overseas": false,
+     "status": "capped",
+     "salaryLakh": 10,
+     "real": "kept",
+     "retainLakh": 1100,
+     "order": 1
+    },
+    {
+     "id": "jasprit-bumrah",
+     "name": "Jasprit Bumrah",
+     "country": "India",
+     "role": "PACE",
+     "overseas": false,
+     "status": "capped",
+     "salaryLakh": 120,
+     "real": "kept",
+     "retainLakh": 700,
+     "order": 2
+    },
+    {
+     "id": "kieron-pollard",
+     "name": "Kieron Pollard",
+     "country": "West Indies",
+     "role": "AR",
+     "overseas": true,
+     "status": "capped",
+     "salaryLakh": 750,
+     "real": "released"
+    },
+    {
+     "id": "harbhajan-singh",
+     "name": "Harbhajan Singh",
+     "country": "India",
+     "role": "SPIN",
+     "overseas": false,
+     "status": "capped",
+     "salaryLakh": 550,
+     "real": "released"
+    },
+    {
+     "id": "ambati-rayudu",
+     "name": "Ambati Rayudu",
+     "country": "India",
+     "role": "WK",
+     "overseas": false,
+     "status": "capped",
+     "salaryLakh": 400,
+     "real": "released"
+    },
+    {
+     "id": "jos-buttler",
+     "name": "Jos Buttler",
+     "country": "England",
+     "role": "WK",
+     "overseas": true,
+     "status": "capped",
+     "salaryLakh": 380,
+     "real": "released"
+    },
+    {
+     "id": "karn-sharma",
+     "name": "Karn Sharma",
+     "country": "India",
+     "role": "SPIN",
+     "overseas": false,
+     "status": "capped",
+     "salaryLakh": 320,
+     "real": "released"
+    },
+    {
+     "id": "vinay-kumar",
+     "name": "Vinay Kumar",
+     "country": "India",
+     "role": "PACE",
+     "overseas": false,
+     "status": "capped",
+     "salaryLakh": 280,
+     "real": "released"
+    },
+    {
+     "id": "tim-southee",
+     "name": "Tim Southee",
+     "country": "New Zealand",
+     "role": "PACE",
+     "overseas": true,
+     "status": "capped",
+     "salaryLakh": 250,
+     "real": "released"
+    },
+    {
+     "id": "krishnappa-gowtham",
+     "name": "Krishnappa Gowtham",
+     "country": "India",
+     "role": "AR",
+     "overseas": false,
+     "status": "uncapped",
+     "salaryLakh": 200,
+     "real": "released"
+    },
+    {
+     "id": "krunal-pandya",
+     "name": "Krunal Pandya",
+     "country": "India",
+     "role": "AR",
+     "overseas": false,
+     "status": "capped",
+     "salaryLakh": 200,
+     "real": "released"
+    },
+    {
+     "id": "mitchell-johnson",
+     "name": "Mitchell Johnson",
+     "country": "Australia",
+     "role": "PACE",
+     "overseas": true,
+     "status": "capped",
+     "salaryLakh": 200,
+     "real": "released"
+    },
+    {
+     "id": "parthiv-patel",
+     "name": "Parthiv Patel",
+     "country": "India",
+     "role": "WK",
+     "overseas": false,
+     "status": "capped",
+     "salaryLakh": 140,
+     "real": "released"
+    },
+    {
+     "id": "mitchell-mcclenaghan",
+     "name": "Mitchell McClenaghan",
+     "country": "New Zealand",
+     "role": "PACE",
+     "overseas": true,
+     "status": "capped",
+     "salaryLakh": 30,
+     "real": "released"
+    },
+    {
+     "id": "saurabh-tiwary",
+     "name": "Saurabh Tiwary",
+     "country": "India",
+     "role": "BAT",
+     "overseas": false,
+     "status": "capped",
+     "salaryLakh": 30,
+     "real": "released"
+    },
+    {
+     "id": "kulwant-khejroliya",
+     "name": "Kulwant Khejroliya",
+     "country": "India",
+     "role": "PACE",
+     "overseas": false,
+     "status": "uncapped",
+     "salaryLakh": 10,
+     "real": "released"
+    },
+    {
+     "id": "nitish-rana",
+     "name": "Nitish Rana",
+     "country": "India",
+     "role": "BAT",
+     "overseas": false,
+     "status": "uncapped",
+     "salaryLakh": 10,
+     "real": "released"
+    },
+    {
+     "id": "asela-gunaratne",
+     "name": "Asela Gunaratne",
+     "country": "India",
+     "role": "BAT",
+     "overseas": false,
+     "status": "capped",
+     "salaryLakh": 30,
+     "real": "left"
+    },
+    {
+     "id": "nicholas-pooran",
+     "name": "Nicholas Pooran",
+     "country": "West Indies",
+     "role": "WK",
+     "overseas": true,
+     "status": "capped",
+     "salaryLakh": 30,
+     "real": "left"
+    },
+    {
+     "id": "lendl-simmons",
+     "name": "Lendl Simmons",
+     "country": "West Indies",
+     "role": "BAT",
+     "overseas": true,
+     "status": "capped",
+     "salaryLakh": 10,
+     "real": "left"
+    }
+   ]
+  },
+  "RR": {
+   "fromSeason": 2015,
+   "capLakh": 8000,
+   "players": [
+    {
+     "id": "steve-smith",
+     "name": "Steve Smith",
+     "country": "Australia",
+     "role": "BAT",
+     "overseas": true,
+     "status": "capped",
+     "salaryLakh": 400,
+     "real": "kept",
+     "retainLakh": 1200,
+     "order": 0
+    },
+    {
+     "id": "shane-watson",
+     "name": "Shane Watson",
+     "country": "Australia",
+     "role": "AR",
+     "overseas": true,
+     "status": "capped",
+     "salaryLakh": 1250,
+     "real": "released"
+    },
+    {
+     "id": "ajinkya-rahane",
+     "name": "Ajinkya Rahane",
+     "country": "India",
+     "role": "BAT",
+     "overseas": false,
+     "status": "capped",
+     "salaryLakh": 750,
+     "real": "released"
+    },
+    {
+     "id": "stuart-binny",
+     "name": "Stuart Binny",
+     "country": "India",
+     "role": "AR",
+     "overseas": false,
+     "status": "capped",
+     "salaryLakh": 550,
+     "real": "released"
+    },
+    {
+     "id": "sanju-samson",
+     "name": "Sanju Samson",
+     "country": "India",
+     "role": "WK",
+     "overseas": false,
+     "status": "capped",
+     "salaryLakh": 400,
+     "real": "released"
+    },
+    {
+     "id": "tim-southee",
+     "name": "Tim Southee",
+     "country": "New Zealand",
+     "role": "PACE",
+     "overseas": true,
+     "status": "capped",
+     "salaryLakh": 120,
+     "real": "released"
+    },
+    {
+     "id": "dhawal-kulkarni",
+     "name": "Dhawal Kulkarni",
+     "country": "India",
+     "role": "PACE",
+     "overseas": false,
+     "status": "capped",
+     "salaryLakh": 110,
+     "real": "released"
+    },
+    {
+     "id": "karun-nair",
+     "name": "Karun Nair",
+     "country": "India",
+     "role": "BAT",
+     "overseas": false,
+     "status": "capped",
+     "salaryLakh": 75,
+     "real": "released"
+    },
+    {
+     "id": "ankit-sharma",
+     "name": "Ankit Sharma",
+     "country": "India",
+     "role": "AR",
+     "overseas": false,
+     "status": "uncapped",
+     "salaryLakh": 10,
+     "real": "released"
+    },
+    {
+     "id": "barinder-sran",
+     "name": "Barinder Sran",
+     "country": "India",
+     "role": "PACE",
+     "overseas": false,
+     "status": "uncapped",
+     "salaryLakh": 10,
+     "real": "released"
+    },
+    {
+     "id": "pardeep-sahu",
+     "name": "Pardeep Sahu",
+     "country": "India",
+     "role": "AR",
+     "overseas": false,
+     "status": "uncapped",
+     "salaryLakh": 10,
+     "real": "released"
+    },
+    {
+     "id": "rahul-tewatia",
+     "name": "Rahul Tewatia",
+     "country": "India",
+     "role": "BAT",
+     "overseas": false,
+     "status": "uncapped",
+     "salaryLakh": 10,
+     "real": "released"
+    },
+    {
+     "id": "chris-morris",
+     "name": "Chris Morris",
+     "country": "South Africa",
+     "role": "AR",
+     "overseas": true,
+     "status": "capped",
+     "salaryLakh": 140,
+     "real": "traded",
+     "to": "DD"
+    },
+    {
+     "id": "james-faulkner",
+     "name": "James Faulkner",
+     "country": "Australia",
+     "role": "AR",
+     "overseas": true,
+     "status": "capped",
+     "salaryLakh": 950,
+     "real": "left"
+    },
+    {
+     "id": "rajat-bhatia",
+     "name": "Rajat Bhatia",
+     "country": "India",
+     "role": "AR",
+     "overseas": false,
+     "status": "capped",
+     "salaryLakh": 170,
+     "real": "left"
+    },
+    {
+     "id": "rusty-theron",
+     "name": "Rusty Theron",
+     "country": "South Africa",
+     "role": "BAT",
+     "overseas": true,
+     "status": "capped",
+     "salaryLakh": 30,
+     "real": "left"
+    },
+    {
+     "id": "dinesh-salunkhe",
+     "name": "Dinesh Salunkhe",
+     "country": "India",
+     "role": "AR",
+     "overseas": false,
+     "status": "uncapped",
+     "salaryLakh": 10,
+     "real": "left"
+    },
+    {
+     "id": "pravin-tambe",
+     "name": "Pravin Tambe",
+     "country": "India",
+     "role": "SPIN",
+     "overseas": false,
+     "status": "uncapped",
+     "salaryLakh": 10,
+     "real": "left"
+    },
+    {
+     "id": "sagar-trivedi",
+     "name": "Sagar Trivedi",
+     "country": "India",
+     "role": "AR",
+     "overseas": false,
+     "status": "uncapped",
+     "salaryLakh": 10,
+     "real": "left"
+    }
+   ]
+  },
+  "RCB": {
+   "fromSeason": 2017,
+   "capLakh": 8000,
+   "players": [
+    {
+     "id": "virat-kohli",
+     "name": "Virat Kohli",
+     "country": "India",
+     "role": "BAT",
+     "overseas": false,
+     "status": "capped",
+     "salaryLakh": 1250,
+     "real": "kept",
+     "retainLakh": 1700,
+     "order": 0
+    },
+    {
+     "id": "ab-de-villiers",
+     "name": "AB de Villiers",
+     "country": "South Africa",
+     "role": "WK",
+     "overseas": true,
+     "status": "capped",
+     "salaryLakh": 750,
+     "real": "kept",
+     "retainLakh": 1100,
+     "order": 1
+    },
+    {
+     "id": "sarfaraz-khan",
+     "name": "Sarfaraz Khan",
+     "country": "India",
+     "role": "BAT",
+     "overseas": false,
+     "status": "uncapped",
+     "salaryLakh": 175,
+     "real": "kept",
+     "retainLakh": 175,
+     "order": 2
+    },
+    {
+     "id": "chris-gayle",
+     "name": "Chris Gayle",
+     "country": "West Indies",
+     "role": "BAT",
+     "overseas": true,
+     "status": "capped",
+     "salaryLakh": 950,
+     "real": "released"
+    },
+    {
+     "id": "shane-watson",
+     "name": "Shane Watson",
+     "country": "Australia",
+     "role": "AR",
+     "overseas": true,
+     "status": "capped",
+     "salaryLakh": 950,
+     "real": "released"
+    },
+    {
+     "id": "aniket-choudhary",
+     "name": "Aniket Choudhary",
+     "country": "India",
+     "role": "PACE",
+     "overseas": false,
+     "status": "uncapped",
+     "salaryLakh": 200,
+     "real": "released"
+    },
+    {
+     "id": "kedar-jadhav",
+     "name": "Kedar Jadhav",
+     "country": "India",
+     "role": "AR",
+     "overseas": false,
+     "status": "capped",
+     "salaryLakh": 200,
+     "real": "released"
+    },
+    {
+     "id": "stuart-binny",
+     "name": "Stuart Binny",
+     "country": "India",
+     "role": "AR",
+     "overseas": false,
+     "status": "capped",
+     "salaryLakh": 200,
+     "real": "released"
+    },
+    {
+     "id": "kl-rahul",
+     "name": "KL Rahul",
+     "country": "India",
+     "role": "BAT",
+     "overseas": false,
+     "status": "capped",
+     "salaryLakh": 100,
+     "real": "released"
+    },
+    {
+     "id": "pawan-negi",
+     "name": "Pawan Negi",
+     "country": "India",
+     "role": "AR",
+     "overseas": false,
+     "status": "capped",
+     "salaryLakh": 100,
+     "real": "released"
+    },
+    {
+     "id": "mandeep-singh",
+     "name": "Mandeep Singh",
+     "country": "India",
+     "role": "AR",
+     "overseas": false,
+     "status": "capped",
+     "salaryLakh": 80,
+     "real": "released"
+    },
+    {
+     "id": "adam-milne",
+     "name": "Adam Milne",
+     "country": "New Zealand",
+     "role": "PACE",
+     "overseas": true,
+     "status": "capped",
+     "salaryLakh": 70,
+     "real": "released"
+    },
+    {
+     "id": "harshal-patel",
+     "name": "Harshal Patel",
+     "country": "India",
+     "role": "PACE",
+     "overseas": false,
+     "status": "capped",
+     "salaryLakh": 40,
+     "real": "released"
+    },
+    {
+     "id": "billy-stanlake",
+     "name": "Billy Stanlake",
+     "country": "Australia",
+     "role": "PACE",
+     "overseas": true,
+     "status": "capped",
+     "salaryLakh": 30,
+     "real": "released"
+    },
+    {
+     "id": "avesh-khan",
+     "name": "Avesh Khan",
+     "country": "India",
+     "role": "PACE",
+     "overseas": false,
+     "status": "uncapped",
+     "salaryLakh": 10,
+     "est": true,
+     "real": "released"
+    },
+    {
+     "id": "sachin-baby",
+     "name": "Sachin Baby",
+     "country": "India",
+     "role": "BAT",
+     "overseas": false,
+     "status": "uncapped",
+     "salaryLakh": 10,
+     "real": "released"
+    },
+    {
+     "id": "yuzvendra-chahal",
+     "name": "Yuzvendra Chahal",
+     "country": "India",
+     "role": "SPIN",
+     "overseas": false,
+     "status": "capped",
+     "salaryLakh": 10,
+     "real": "released"
+    },
+    {
+     "id": "tymal-mills",
+     "name": "Tymal Mills",
+     "country": "England",
+     "role": "PACE",
+     "overseas": true,
+     "status": "capped",
+     "salaryLakh": 1200,
+     "real": "left"
+    },
+    {
+     "id": "travis-head",
+     "name": "Travis Head",
+     "country": "Australia",
+     "role": "BAT",
+     "overseas": true,
+     "status": "capped",
+     "salaryLakh": 50,
+     "real": "left"
+    },
+    {
+     "id": "sreenath-aravind",
+     "name": "Sreenath Aravind",
+     "country": "India",
+     "role": "PACE",
+     "overseas": false,
+     "status": "uncapped",
+     "salaryLakh": 19,
+     "real": "left"
+    },
+    {
+     "id": "iqbal-abdulla",
+     "name": "Iqbal Abdulla",
+     "country": "India",
+     "role": "SPIN",
+     "overseas": false,
+     "status": "uncapped",
+     "salaryLakh": 10,
+     "real": "left"
+    },
+    {
+     "id": "pravin-dubey",
+     "name": "Pravin Dubey",
+     "country": "India",
+     "role": "BAT",
+     "overseas": false,
+     "status": "uncapped",
+     "salaryLakh": 10,
+     "real": "left"
+    },
+    {
+     "id": "tabraiz-shamsi",
+     "name": "Tabraiz Shamsi",
+     "country": "South Africa",
+     "role": "SPIN",
+     "overseas": true,
+     "status": "capped",
+     "salaryLakh": 10,
+     "est": true,
+     "real": "left"
+    }
+   ]
+  },
+  "SRH": {
+   "fromSeason": 2017,
+   "capLakh": 8000,
+   "players": [
+    {
+     "id": "david-warner",
+     "name": "David Warner",
+     "country": "Australia",
+     "role": "BAT",
+     "overseas": true,
+     "status": "capped",
+     "salaryLakh": 550,
+     "real": "kept",
+     "retainLakh": 1200,
+     "order": 0
+    },
+    {
+     "id": "bhuvneshwar-kumar",
+     "name": "Bhuvneshwar Kumar",
+     "country": "India",
+     "role": "PACE",
+     "overseas": false,
+     "status": "capped",
+     "salaryLakh": 425,
+     "real": "kept",
+     "retainLakh": 850,
+     "order": 1
+    },
+    {
+     "id": "shikhar-dhawan",
+     "name": "Shikhar Dhawan",
+     "country": "India",
+     "role": "BAT",
+     "overseas": false,
+     "status": "capped",
+     "salaryLakh": 1250,
+     "real": "released"
+    },
+    {
+     "id": "yuvraj-singh",
+     "name": "Yuvraj Singh",
+     "country": "India",
+     "role": "AR",
+     "overseas": false,
+     "status": "capped",
+     "salaryLakh": 700,
+     "real": "released"
+    },
+    {
+     "id": "deepak-hooda",
+     "name": "Deepak Hooda",
+     "country": "India",
+     "role": "AR",
+     "overseas": false,
+     "status": "capped",
+     "salaryLakh": 420,
+     "real": "released"
+    },
+    {
+     "id": "rashid-khan",
+     "name": "Rashid Khan",
+     "country": "Afghanistan",
+     "role": "SPIN",
+     "overseas": true,
+     "status": "capped",
+     "salaryLakh": 400,
+     "real": "released"
+    },
+    {
+     "id": "mohammed-siraj",
+     "name": "Mohammed Siraj",
+     "country": "India",
+     "role": "PACE",
+     "overseas": false,
+     "status": "uncapped",
+     "salaryLakh": 260,
+     "real": "released"
+    },
+    {
+     "id": "mustafizur-rahman",
+     "name": "Mustafizur Rahman",
+     "country": "Bangladesh",
+     "role": "PACE",
+     "overseas": true,
+     "status": "capped",
+     "salaryLakh": 140,
+     "real": "released"
+    },
+    {
+     "id": "barinder-sran",
+     "name": "Barinder Sran",
+     "country": "India",
+     "role": "PACE",
+     "overseas": false,
+     "status": "uncapped",
+     "salaryLakh": 120,
+     "real": "released"
+    },
+    {
+     "id": "kane-williamson",
+     "name": "Kane Williamson",
+     "country": "New Zealand",
+     "role": "AR",
+     "overseas": true,
+     "status": "capped",
+     "salaryLakh": 60,
+     "real": "released"
+    },
+    {
+     "id": "ben-cutting",
+     "name": "Ben Cutting",
+     "country": "Australia",
+     "role": "AR",
+     "overseas": true,
+     "status": "capped",
+     "salaryLakh": 50,
+     "real": "released"
+    },
+    {
+     "id": "chris-jordan",
+     "name": "Chris Jordan",
+     "country": "England",
+     "role": "PACE",
+     "overseas": true,
+     "status": "capped",
+     "salaryLakh": 50,
+     "real": "released"
+    },
+    {
+     "id": "naman-ojha",
+     "name": "Naman Ojha",
+     "country": "India",
+     "role": "WK",
+     "overseas": false,
+     "status": "capped",
+     "salaryLakh": 50,
+     "real": "released"
+    },
+    {
+     "id": "vijay-shankar",
+     "name": "Vijay Shankar",
+     "country": "India",
+     "role": "AR",
+     "overseas": false,
+     "status": "uncapped",
+     "salaryLakh": 35,
+     "real": "released"
+    },
+    {
+     "id": "ben-laughlin",
+     "name": "Ben Laughlin",
+     "country": "Australia",
+     "role": "PACE",
+     "overseas": true,
+     "status": "capped",
+     "salaryLakh": 30,
+     "real": "released"
+    },
+    {
+     "id": "mohammad-nabi",
+     "name": "Mohammad Nabi",
+     "country": "Afghanistan",
+     "role": "AR",
+     "overseas": true,
+     "status": "capped",
+     "salaryLakh": 30,
+     "real": "released"
+    },
+    {
+     "id": "bipul-sharma",
+     "name": "Bipul Sharma",
+     "country": "India",
+     "role": "AR",
+     "overseas": false,
+     "status": "capped",
+     "salaryLakh": 10,
+     "real": "released"
+    },
+    {
+     "id": "ricky-bhui",
+     "name": "Ricky Bhui",
+     "country": "India",
+     "role": "WK",
+     "overseas": false,
+     "status": "uncapped",
+     "salaryLakh": 10,
+     "real": "released"
+    },
+    {
+     "id": "siddarth-kaul",
+     "name": "Siddarth Kaul",
+     "country": "India",
+     "role": "PACE",
+     "overseas": false,
+     "status": "uncapped",
+     "salaryLakh": 10,
+     "real": "released"
+    },
+    {
+     "id": "tanmay-agarwal",
+     "name": "Tanmay Agarwal",
+     "country": "India",
+     "role": "AR",
+     "overseas": false,
+     "status": "uncapped",
+     "salaryLakh": 10,
+     "real": "released"
+    },
+    {
+     "id": "ashish-nehra",
+     "name": "Ashish Nehra",
+     "country": "India",
+     "role": "PACE",
+     "overseas": false,
+     "status": "capped",
+     "salaryLakh": 550,
+     "real": "left"
+    },
+    {
+     "id": "moises-henriques",
+     "name": "Moises Henriques",
+     "country": "Australia",
+     "role": "AR",
+     "overseas": true,
+     "status": "capped",
+     "salaryLakh": 100,
+     "real": "left"
+    },
+    {
+     "id": "eklavya-dwivedi",
+     "name": "Eklavya Dwivedi",
+     "country": "India",
+     "role": "WK",
+     "overseas": false,
+     "status": "capped",
+     "salaryLakh": 75,
+     "real": "left"
+    },
+    {
+     "id": "abhimanyu-mithun",
+     "name": "Abhimanyu Mithun",
+     "country": "India",
+     "role": "PACE",
+     "overseas": false,
+     "status": "capped",
+     "salaryLakh": 30,
+     "real": "left"
+    },
+    {
+     "id": "pravin-tambe",
+     "name": "Pravin Tambe",
+     "country": "India",
+     "role": "SPIN",
+     "overseas": false,
+     "status": "uncapped",
+     "salaryLakh": 10,
+     "real": "left"
+    }
+   ]
+  }
+ }
+}

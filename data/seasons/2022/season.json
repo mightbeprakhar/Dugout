@@ -37,7 +37,45 @@
     "notes": [
       "The dataset has the players who went under the hammer (sold or unsold), not the full 590 register; the real lot order and sets are not in it, so sets and order are arranged by us in the IPL style, from base price and each player's record before the auction.",
       "Capped/uncapped status is inferred from the base price; nationality comes from other seasons' lists where the dataset lacks it.",
-      "Countries: where the season source gives none for an overseas player, the country comes from the same player in another season, or from the table in scripts/data/countries.ts (other auction lists, T20 World Cup squads, Wikidata; each entry names its source). Caribbean islands are shown as West Indies."
-    ]
+      "Countries: where the season source gives none for an overseas player, the country comes from the same player in another season, or from the table in scripts/data/countries.ts (other auction lists, T20 World Cup squads, Wikidata; each entry names its source). Caribbean islands are shown as West Indies.",
+      "2022 retentions: up to four; capped players cost 16 / 12 / 8 / 6 Cr (four capped), 15 / 11 / 7 (three), 14 / 10 (two), 14 (one), uncapped 4 Cr each (Punjab: Agarwal 14 + Arshdeep 4 = 18 Cr; Rajasthan: Samson 14 + Buttler 10 + Jaiswal 4 = 28 Cr). No RTM cards. Gujarat Titans and Lucknow Super Giants were new and kept their three draft picks.",
+      "Retention round squads: each franchise’s 2021 squad at the end of the 2021 auction, with that auction’s prices and retained players’ contracts (auction ledger; Wikipedia personnel lists).",
+      "Each team’s working cap is its real purse plus what its real retentions cost under these rules, so keeping the real players gives the real purse: CSK ₹90.00 Cr, DC ₹90.00 Cr, KKR ₹90.00 Cr, MI ₹90.00 Cr, PBKS ₹90.00 Cr, RR ₹90.00 Cr, RCB ₹90.00 Cr, SRH ₹90.00 Cr. The official cap was ₹90 Cr.",
+      "Retention round gaps: 10 capped/uncapped statuses are guessed from salary.",
+      "New this season, with no squad to retain from: GT, LSG (they keep their real picks).",
+      "Players traded before the auction show on their old team but can only be kept by the team that traded for them; players not in this auction at all (retired, injured or unlisted) cannot be released into it. Ages are not in our sources, so the AI’s own retention choices go on rating, role and salary."
+    ],
+    "retentions": "VIVO IPL 2022 Player Retention (iplt20.com) and ESPNcricinfo, \"IPL 2022 auction purse swells to INR 90 crore\": ₹90 Cr purse; up to four retentions (at most three Indians, two overseas, two uncapped); 16 / 12 / 8 / 6 Cr for four, 15 / 11 / 7 for three, 14 / 10 for two, 14 for one; 4 Cr for an uncapped player. No RTM."
+  },
+  "retention": {
+    "kind": "mega",
+    "capLakh": 9000,
+    "maxRetain": 4,
+    "maxIndian": 3,
+    "maxOverseas": 2,
+    "maxUncapped": 2,
+    "slabs": {
+      "1": [
+        1400
+      ],
+      "2": [
+        1400,
+        1000
+      ],
+      "3": [
+        1500,
+        1100,
+        700
+      ],
+      "4": [
+        1600,
+        1200,
+        800,
+        600
+      ]
+    },
+    "slabsBy": "capped",
+    "uncappedLakh": 400,
+    "cost": "max"
   }
 }

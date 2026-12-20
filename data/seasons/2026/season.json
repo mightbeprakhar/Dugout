@@ -37,7 +37,17 @@
     "notes": [
       "bidSteps are approximate.",
       "Auqib Nabi is in the results but not in our copy of the auction list; he is added at the end with a base price estimated from his IPL record before the auction.",
-      "Yarra Prithviraj is in the results but not in our copy of the auction list; he is added at the end with a base price estimated from his IPL record before the auction."
-    ]
+      "Yarra Prithviraj is in the results but not in our copy of the auction list; he is added at the end with a base price estimated from his IPL record before the auction.",
+      "2026 retentions (mini auction): a kept player stays on his contract salary, which comes off the cap; no limit but the squad rules.",
+      "Retention round squads: each franchise’s 2025 squad at the end of the 2025 auction, with that auction’s prices and retained players’ contracts (auction ledger; Wikipedia personnel lists).",
+      "Each team’s working cap is its real purse plus what its real retentions cost under these rules, so keeping the real players gives the real purse: CSK ₹123.00 Cr, DC ₹121.75 Cr, GT ₹125.00 Cr, KKR ₹119.00 Cr, LSG ₹125.00 Cr, MI ₹125.00 Cr, PBKS ₹125.00 Cr, RR ₹121.00 Cr, RCB ₹125.00 Cr, SRH ₹125.00 Cr. The official cap was ₹125 Cr.",
+      "Retention round gaps: 79 capped/uncapped statuses are guessed from salary.",
+      "Players traded before the auction show on their old team but can only be kept by the team that traded for them; players not in this auction at all (retired, injured or unlisted) cannot be released into it. Ages are not in our sources, so the AI’s own retention choices go on rating, role and salary."
+    ],
+    "retentions": "en.wikipedia.org/wiki/List_of_2026_Indian_Premier_League_personnel_changes"
+  },
+  "retention": {
+    "kind": "mini",
+    "capLakh": 12500
   }
 }

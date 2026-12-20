@@ -381,7 +381,7 @@ describe('Right to Match in a room', () => {
     const clock = fakeClock();
     const core = new RoomCore({ id: 'rtm', scheduler: clock.sched, random: () => 0.5, seed: 3 });
     core.connect('a', 'Asha');
-    core.handle('a', { t: 'settings', settings: { season: 2018 } });
+    core.handle('a', { t: 'settings', settings: { season: 2018, retentions: 'real' } });
     core.handle('a', { t: 'claim', team: 'CSK' });
     core.handle('a', { t: 'start' });
     const d = getSeason(2018);

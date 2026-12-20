@@ -35,6 +35,8 @@ function room(opts: { local?: boolean } = {}) {
   let r = 0;
   const random = () => { r = (r * 9301 + 49297) % 233280; return r / 233280; };
   const core = new RoomCore({ id: 'test', scheduler: clock.sched, random, seed: 7, ...opts });
+  // These tests are about the auction itself: real retentions, straight to lot 1.
+  core.updateSettingsDirect({ retentions: 'real' });
   return { core, clock };
 }
 

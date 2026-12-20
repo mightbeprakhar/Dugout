@@ -2,7 +2,7 @@
 // The same shapes are used for online rooms (over a WebSocket) and for solo / shared-screen play,
 // where the room runs inside the browser.
 
-import type { Bid, LogEntry, PlayerId, TeamId } from '../engine/types';
+import type { Bid, LogEntry, PlayerId, Retentions, TeamId } from '../engine/types';
 
 export type Speed = 'normal' | 'fast' | 'turbo';
 
@@ -13,11 +13,20 @@ export const REVEAL_MS: Record<Speed, number> = { normal: 2200, fast: 1600, turb
 /** How long a human has to make a Right to Match decision. */
 export const RTM_MS: Record<Speed, number> = { normal: 9000, fast: 7000, turbo: 5000 };
 
+/** Retentions: 'real' = as it really happened; 'pick' = a retention round before the auction (src/engine/retention.ts). */
+export type RetentionMode = 'real' | 'pick';
+
 export interface RoomSettings {
   season: number;
   realism: number; // 0-1, see engine Settings.realism
   speed: Speed;
+  retentions: RetentionMode;
 }
+
+/** Retention round clock in online rooms: default, the most the host can add up to, and one extension. */
+export const RETENTION_MS = 180_000;
+export const RETENTION_MAX_MS = 15 * 60_000;
+export const RETENTION_ADD_MS = 60_000;
 
 export interface Member {
   id: string; // stable per device (kept in localStorage), not the socket id
@@ -32,8 +41,23 @@ export interface Member {
 /** Lots in a row a player can sit through (each running the full timer) before they're put on auto-pass. */
 export const AWAY_LOTS = 3;
 
-/** rtm: the hammer fell, and a Right to Match decision is pending (see PublicLot.rtm). */
-export type Stage = 'lobby' | 'bidding' | 'rtm' | 'hammer' | 'paused' | 'results';
+/**
+ * retention: each human franchise picks who to keep; reveal: everyone's retentions side by side before lot 1.
+ * rtm: the hammer fell, and a Right to Match decision is pending (see PublicLot.rtm).
+ */
+export type Stage = 'lobby' | 'retention' | 'reveal' | 'bidding' | 'rtm' | 'hammer' | 'paused' | 'results';
+
+/**
+ * The retention round. Drafts are private: each member sees only their own franchise's (a shared
+ * screen sees every human franchise's). At the reveal, final holds every team's retentions.
+ */
+export interface RetentionView {
+  /** Human franchises taking part (those with a squad from last season). */
+  teams: TeamId[];
+  locked: TeamId[];
+  drafts: Retentions;
+  final?: Retentions;
+}
 
 export interface PublicLot {
   playerId: PlayerId;
@@ -61,6 +85,8 @@ export interface PublicAuction {
   teams: Record<TeamId, PublicTeam>;
   log: LogEntry[];
   phase: 'running' | 'finished';
+  /** Everyone's retentions, when they chose their own: clients rebuild the season with applyRetentions. */
+  retentions?: Retentions;
 }
 
 export type GameEvent =
@@ -82,7 +108,8 @@ export interface RoomView {
   auction?: PublicAuction | null;
   auctionRev: number;
   lot: PublicLot | null;
-  /** Hammer clock at the moment this view was sent. */
+  retention?: RetentionView;
+  /** Hammer clock (or the retention clock) at the moment this view was sent. */
   clock: { remainingMs: number; totalMs: number } | null;
   /** Human teams that passed on the current lot. */
   passed: TeamId[];
@@ -96,6 +123,12 @@ export type ClientMsg =
   | { t: 'claim'; team: TeamId | null }
   | { t: 'settings'; settings: Partial<RoomSettings> }
   | { t: 'start' }
+  /** Retention round: a franchise's draft (players to keep, in pick order), locking it in, and the host's clock. */
+  | { t: 'retain'; team: TeamId; keep: PlayerId[] }
+  | { t: 'lock'; team: TeamId; on: boolean }
+  | { t: 'retentionClock'; addMs?: number; end?: boolean }
+  /** From the reveal: start lot 1. */
+  | { t: 'begin' }
   /** amountLakh is the bid the client saw, so two people pressing at once don't push the price up twice. */
   | { t: 'bid'; team: TeamId; amountLakh: number }
   | { t: 'pass'; team: TeamId }

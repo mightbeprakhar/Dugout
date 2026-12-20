@@ -42,7 +42,28 @@
       "Retained squads combine the retentions, trades and pre-auction signings in the ledger with players Cricsheet shows playing for the same franchise the season before and after (so under contract at the auction), leaving out anyone the ledger lists in that auction, as a replacement or as a post-auction signing. Retained players who never played are missing.",
       "Squads start with the 12 retentions, the uncapped direct signings in the ledger and the uncapped players who stayed with the same franchise from 2010. Uncapped players who joined a new franchise outside the auction without a ledger entry are missing (Kochi and Pune have only their ledger signings), and in-season replacements (Chris Gayle, Sourav Ganguly) are in the pool as the unsold players they were.",
       "Unsold players in the pool: 12 of 139 (12 named on Wikipedia, including the in-season replacements, who had to come from the unsold pool). Their base prices are estimated from their record before the auction where the ledger has none. The rest of the unsold players are missing: their full lists are on iplt20.com and in the ESPNcricinfo \"sold and unsold\" articles Wikipedia cites, which are not in our sources.",
-      "Countries: where the season source gives none for an overseas player, the country comes from the same player in another season, or from the table in scripts/data/countries.ts (other auction lists, T20 World Cup squads, Wikidata; each entry names its source). Caribbean islands are shown as West Indies."
-    ]
+      "Countries: where the season source gives none for an overseas player, the country comes from the same player in another season, or from the table in scripts/data/countries.ts (other auction lists, T20 World Cup squads, Wikidata; each entry names its source). Caribbean islands are shown as West Indies.",
+      "2011 retentions: up to four players, US$1.8m, 1.3m, 0.9m and 0.5m off the US$9m purse in pick order. No RTM.",
+      "Retention round squads: each franchise’s 2010 squad at the end of the 2010 auction, with that auction’s prices and retained players’ contracts (auction ledger; Wikipedia personnel lists).",
+      "Each team’s working cap is its real purse plus what its real retentions cost under these rules, so keeping the real players gives the real purse: CSK ₹40.73 Cr, DCH ₹40.95 Cr, DD ₹40.86 Cr, KXIP ₹40.95 Cr, KKR ₹40.95 Cr, MI ₹40.73 Cr, RR ₹40.80 Cr, RCB ₹46.71 Cr. The official cap was ₹40.5 Cr.",
+      "Retention round gaps: 26 of 152 contract salaries are not in our sources and are set at the minimum price; 33 capped/uncapped statuses are guessed from salary.",
+      "New this season, with no squad to retain from: KTK, PWI (they keep their real picks).",
+      "Players traded before the auction show on their old team but can only be kept by the team that traded for them; players not in this auction at all (retired, injured or unlisted) cannot be released into it. Ages are not in our sources, so the AI’s own retention choices go on rating, role and salary."
+    ],
+    "retentions": "US$9 million purse (ESPNcricinfo, \"The playing field at the player auction\"); retention deductions of US$1.8m / 1.3m / 0.9m / 0.5m in pick order, as the auction ledger records them (Mumbai: Tendulkar 1.8m, Harbhajan 1.3m, Pollard 0.9m, Malinga 0.5m), from en.wikipedia.org/wiki/List_of_2011_Indian_Premier_League_personnel_changes"
+  },
+  "retention": {
+    "kind": "mega",
+    "capLakh": 4050,
+    "maxRetain": 4,
+    "slabs": {
+      "any": [
+        810,
+        585,
+        405,
+        225
+      ]
+    },
+    "cost": "slab"
   }
 }
