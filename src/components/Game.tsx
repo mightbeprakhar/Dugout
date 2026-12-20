@@ -167,6 +167,7 @@ function GameScreen({ client, controls, roomCode, onExit, data }: Props & { data
                   <MenuItem onClick={() => { const v = !showReality; setShowReality(v); localStorage.setItem('dugout:reality', v ? 'on' : 'off'); }}>
                     {showReality ? 'Hide' : 'Show'} what really happened
                   </MenuItem>
+                  <MenuItem onClick={() => window.open('/credits', '_blank', 'noopener')}>Photo credits</MenuItem>
                   <MenuItem onClick={onExit}>Leave</MenuItem>
                 </motion.div>
               )}

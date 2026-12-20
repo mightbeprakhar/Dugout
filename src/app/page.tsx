@@ -105,7 +105,7 @@ export default function Home() {
         </section>
 
         <footer className="mt-auto pt-12 text-xs leading-relaxed text-mute">
-          A fan-made game, not affiliated with the IPL or BCCI. Player cards are our own illustrations; teams appear as colours and short names.
+          A fan-made game, not affiliated with the IPL or BCCI. Player photos are freely licensed from Wikimedia Commons (<Link href="/credits" className="underline underline-offset-2 hover:text-spot">photo credits</Link>); players without one get our own illustration. Teams appear as colours and short names.
           Player form in the season simulator comes from Cricsheet&apos;s open ball-by-ball data.
         </footer>
       </main>

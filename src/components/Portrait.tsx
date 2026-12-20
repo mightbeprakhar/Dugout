@@ -1,8 +1,13 @@
-// Our own illustrated player card portrait, generated from the player's id.
-// No real photos: those belong to the IPL, the BCCI and photo agencies.
+// The player card portrait: a freely licensed photo from Wikimedia Commons when we have one
+// (scripts/data/photos.ts; credits on /credits), otherwise our own illustration generated from the id.
+// Never agency or IPL photos: only Commons files under CC0, CC BY, CC BY-SA or public domain.
 
-import { memo } from 'react';
+import { memo, useState } from 'react';
+import photoIds from '../../data/photos/ids.json';
 import { hash } from '../lib/format';
+
+const PHOTOS = new Set<string>(photoIds as string[]);
+export const hasPhoto = (id: string) => PHOTOS.has(id);
 
 const COUNTRY: Record<string, { kit: string; trim: string; skin: number }> = {
   India: { kit: '#1f5fd6', trim: '#ff9933', skin: 3 },
@@ -28,7 +33,37 @@ interface Props {
   className?: string;
 }
 
-export const Portrait = memo(function Portrait({ id, country = 'India', kit, className }: Props) {
+export const Portrait = memo(function Portrait(props: Props) {
+  const [failed, setFailed] = useState(false);
+  if (PHOTOS.has(props.id) && !failed) return <Photo {...props} onError={() => setFailed(true)} />;
+  return <Illustration {...props} />;
+});
+
+const ARCH = 'M0 140V48a60 48 0 0 1 120 0v92z';
+
+/** A real photo in the same arched frame, graded into the hall and tinted with the buyer's colours once sold. */
+function Photo({ id, kit, className, onError }: Props & { onError: () => void }) {
+  const uid = `ph${hash(id).toString(36)}`;
+  return (
+    <svg viewBox="0 0 120 140" className={className} role="img" aria-label="Player photo (Wikimedia Commons)">
+      <defs>
+        <clipPath id={`${uid}clip`}><path d={ARCH} /></clipPath>
+        <linearGradient id={`${uid}fade`} x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0.55" stopColor="#0b081c" stopOpacity="0" />
+          <stop offset="1" stopColor={kit?.primary ?? '#0b081c'} stopOpacity={kit ? 0.75 : 0.7} />
+        </linearGradient>
+      </defs>
+      <g clipPath={`url(#${uid}clip)`}>
+        <rect width="120" height="140" fill="#1a1533" />
+        <image href={`/players/${id}.webp`} width="120" height="140" preserveAspectRatio="xMidYMin slice" onError={onError} />
+        <rect width="120" height="140" fill={`url(#${uid}fade)`} />
+      </g>
+      <path d="M1 140V48a59 47 0 0 1 118 0v92" fill="none" stroke={kit?.primary ?? '#fff3d4'} strokeOpacity={kit ? 0.9 : 0.25} strokeWidth={kit ? 2.5 : 1.5} />
+    </svg>
+  );
+}
+
+function Illustration({ id, country = 'India', kit, className }: Props) {
   const h = hash(id);
   const c = COUNTRY[country] ?? { kit: '#4b4370', trim: '#f2b544', skin: 2 };
   const jersey = kit?.primary ?? c.kit;
@@ -54,7 +89,7 @@ export const Portrait = memo(function Portrait({ id, country = 'India', kit, cla
           <stop offset="0" stopColor="#fff3d4" stopOpacity="0.45" />
           <stop offset="1" stopColor="#fff3d4" stopOpacity="0" />
         </radialGradient>
-        <clipPath id={`${uid}clip`}><path d="M0 140V48a60 48 0 0 1 120 0v92z" /></clipPath>
+        <clipPath id={`${uid}clip`}><path d={ARCH} /></clipPath>
       </defs>
       <g clipPath={`url(#${uid}clip)`}>
         <rect width="120" height="140" fill={`url(#${uid}bg)`} />
@@ -104,4 +139,5 @@ export const Portrait = memo(function Portrait({ id, country = 'India', kit, cla
       <path d="M1 140V48a59 47 0 0 1 118 0v92" fill="none" stroke="#fff3d4" strokeOpacity="0.25" strokeWidth="1.5" />
     </svg>
   );
-});
+}
+

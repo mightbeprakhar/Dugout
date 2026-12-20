@@ -14,7 +14,8 @@
     "sim": "tsx scripts/sim-auction.ts",
     "season": "tsx scripts/sim-season.ts",
     "data:seasons": "tsx scripts/data/build-seasons.ts",
-    "data:calibrate": "tsx scripts/data/calibrate.ts"
+    "data:calibrate": "tsx scripts/data/calibrate.ts",
+    "data:photos": "NODE_USE_ENV_PROXY=1 tsx scripts/data/photos.ts"
   },
   "dependencies": {
     "@fontsource-variable/big-shoulders-display": "^5.3.1",
@@ -30,9 +31,12 @@
     "@types/node": "^26.6.12",
     "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",
+    "@vladmandic/face-api": "^1.7.15",
     "concurrently": "^10.1.0",
     "partykit": "^0.0.115",
+    "playwright": "^1.63.0",
     "postcss": "^8.5.35",
+    "sharp": "^0.35.6",
     "tailwindcss": "^4.3.5",
     "tsx": "^4.23.16",
     "typescript": "^7.1.2",

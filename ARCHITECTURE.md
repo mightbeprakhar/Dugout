@@ -21,6 +21,7 @@ Phases 1–3 are playable, and phase 4 is mostly done: every IPL auction from 20
 - `src/data/load.ts` — seasons are loaded lazily, one chunk each (`loadSeason(year)`, then `getSeason`/`getSeasonModel`). `data/seasons/index.json` is the always-bundled catalog the pickers read. Server, scripts and tests import `src/data/all.ts`, which registers every season synchronously. In components use `useSeason(year)` (`src/client/useSeason.ts`).
 - `data/seasons/<year>/` — `season.json` (rules, RTM, sources + notes), `teams.json` (retained squads, purses, RTM cards), `pool.json`, `results.json` (real buyers/prices), `sim.json` (format, home grounds, playoff venues, Impact Player), `stats.json` (per-player IPL record and skills before that auction), `bundle.ts` (imports them for the lazy chunk). 2027 is the real register in official set order; others are built by the data pipeline. `data/venues.json` holds every ground.
 - `scripts/data/` — the pipeline that builds past seasons and every `stats.json` from public mirrors (see `scripts/data/README.md`). Re-run with `npm run data:seasons -- <sources-dir> [years]`, then `npm run data:calibrate`.
+- `data/photos/` — `ids.json` (players with a photo, bundled with the portrait), `credits.json` (photographer, licence, source; only the credits page loads it), `overrides.json` (fix a wrong match: `qid`, `file`, `skip`, or `top` for the crop).
 - `docs/prototype/index.html` — the original single-file prototype, kept for reference.
 
 ## Room model
@@ -67,6 +68,7 @@ Next.js (App Router) + TypeScript + Tailwind + Framer Motion; Canvas/WebGL for b
 - `npm run sim -- <realism> <runs> [season]` — AI-only auctions vs reality (sold count, spend, real-buyer hit rate). Re-run after changing AI logic.
 - `npm run season -- <runs> <realism> [season]` — AI-only auction, then the season simulator: title odds, average first-innings score, top players, timing. Re-run after changing the match engine; each season should land near its real average first innings (`sim.json` `scoring.firstInnings`).
 - `npm run data:seasons -- <sources-dir> [years]` — rebuild past seasons, `stats.json` files and the catalog from the source mirrors.
+- `npm run data:photos -- [--only id,id]` — find freely licensed player photos on Wikimedia Commons (needs commons/upload.wikimedia.org, www.wikidata.org and en.wikipedia.org); cached in `.cache/photos`, misses listed in `.cache/photos/misses.txt`.
 - `npm run data:calibrate -- [years]` — fit each season's scoring shift so its simulated first innings matches the real one. Re-run after rebuilding data or changing the match engine.
 
 ## Data rules
@@ -79,7 +81,8 @@ Next.js (App Router) + TypeScript + Tailwind + Framer Motion; Canvas/WebGL for b
 
 ## Hard constraints
 
-- **No real player photos or team logos** scraped from the web — they're owned by the IPL/BCCI/agencies. Use our own illustrated player cards; team colours + short names instead of logos.
+- **Player photos only from Wikimedia Commons under free licences** (CC0, CC BY, CC BY-SA, public domain, GODL-India), fetched by `npm run data:photos` (`scripts/data/photos.ts`) into `public/players/<id>.webp`, with every photographer and licence in `data/photos/credits.json`, listed on `/credits`. Never agency, IPL or BCCI photos. Players without a free photo keep our illustrated card (`Portrait.tsx`). A test checks every photo is credited and freely licensed.
+- **No team logos**: they're the franchises' trademarks. Team colours + short names instead.
 - Must be smooth on a mid-range Android phone: 60 fps animations, first screen < 2 s on mobile data, respect `prefers-reduced-motion`.
 - Big touch targets on phones; keyboard shortcuts on desktop (Space = bid, P = pass, S = sim set, Esc = pause).
 

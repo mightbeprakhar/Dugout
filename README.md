@@ -21,6 +21,8 @@ To play online rooms with phones on the same Wi‑Fi, open `http://<your-compute
 
 Every AI franchise bids in its own style, measured from its real auctions: KKR moves early and brings old faces home, Rajasthan plays Moneyball, Gujarat pays what it takes for bowlers, Punjab spends freely on stars. The style shows on each team tile and in the auction rail, and a player's last franchise shows as an "Ex-" chip on the lot.
 
+Player cards show a real photo wherever Wikimedia Commons has a freely licensed one (credited on the in-game Photo credits page); everyone else gets an illustrated card. Teams appear as their colours and short names, never logos.
+
 Keys on a laptop: Space bid, P pass, S skip the rest of the set, Esc pause. When a Right to Match call is yours, Space uses the card and P lets the player go.
 
 ## After the auction
@@ -42,4 +44,4 @@ npm run sim -- 0.7 50 2018     # AI-only auctions vs reality (season optional)
 npm run season -- 1000 0.7 2025 # AI-only auction, then 1,000 simulated seasons
 ```
 
-Season data is built by `scripts/data/` (see its README). See `ARCHITECTURE.md` for the architecture and the rules of the codebase.
+Season data is built by `scripts/data/` (see its README); player photos by `npm run data:photos`. See `ARCHITECTURE.md` for the architecture and the rules of the codebase.
