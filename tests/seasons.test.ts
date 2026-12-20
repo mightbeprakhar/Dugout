@@ -93,6 +93,17 @@ describe('season data', () => {
     expect(os('Ravindra Jadeja')).toBe(false);
   });
 
+  it('gives every pool player a real country, matching the overseas flag', () => {
+    for (const year of availableSeasons) for (const p of getSeason(year).pool) {
+      expect(p.country, `${year} ${p.name}`).not.toBe('Overseas');
+      expect(p.country === 'India', `${year} ${p.name} (${p.country})`).toBe(!p.overseas);
+    }
+    const country = (y: number, n: string) => getSeason(y).pool.find(p => p.name === n)!;
+    expect(country(2011, 'Stuart Broad')).toMatchObject({ country: 'England', overseas: true });
+    expect(country(2023, 'Rahkeem Cornwall')).toMatchObject({ country: 'West Indies', overseas: true });
+    expect(country(2021, 'Sandeep Bavanaka')).toMatchObject({ country: 'India', overseas: false });
+  });
+
   it('uses real IPL records for player skills, relative to their era', () => {
     const s14 = getSeasonModel(2014).stats, s27 = getSeasonModel(2027).stats;
     expect(Object.keys(s14).length).toBeGreaterThan(100);

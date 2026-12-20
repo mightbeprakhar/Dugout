@@ -13,6 +13,7 @@ import { phaseBowlType, ratingFromSkills, skillsFor, type StatLine } from './ski
 import { priorRating } from '../../src/engine/rating';
 import { REPLACEMENTS_FROM_UNSOLD, UNSOLD, unsoldSources } from './unsold';
 import { FULL_NAMES } from './names';
+import { fillCountries } from './countries';
 
 const SRC = process.argv[2];
 if (!SRC) { console.error('usage: tsx scripts/data/build-seasons.ts <sources-dir>'); process.exit(1); }
@@ -1132,8 +1133,13 @@ for (const cfg of ALL) {
   write(b);
 }
 fullNames2027();
+reportCountries(fillCountries(OUT, ALL.map(c => c.season)));
 stats2027();
 writeCatalog();
+
+function reportCountries(left: Record<number, string[]>) {
+  for (const [y, ids] of Object.entries(left)) console.warn(`  ${y}: no country for ${ids.join(', ')}`);
+}
 
 function writeCatalog() {
   const BLURB: Record<number, string> = {

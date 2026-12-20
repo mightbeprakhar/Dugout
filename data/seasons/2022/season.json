@@ -36,7 +36,8 @@
     "purses": "Remaining purses after retentions and the GT/LSG draft, as announced",
     "notes": [
       "The dataset has the players who went under the hammer (sold or unsold), not the full 590 register; the real lot order and sets are not in it, so sets and order are arranged by us in the IPL style, from base price and each player's record before the auction.",
-      "Capped/uncapped status is inferred from the base price; nationality comes from other seasons' lists where the dataset lacks it."
+      "Capped/uncapped status is inferred from the base price; nationality comes from other seasons' lists where the dataset lacks it.",
+      "Countries: where the season source gives none for an overseas player, the country comes from the same player in another season, or from the table in scripts/data/countries.ts (other auction lists, T20 World Cup squads, Wikidata; each entry names its source). Caribbean islands are shown as West Indies."
     ]
   }
 }

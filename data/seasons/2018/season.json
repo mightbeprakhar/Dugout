@@ -43,7 +43,8 @@
       "Base prices are not in our sources: they are estimated from each player's IPL record before the auction and the 2018 slabs (never from the sale price). Capped/uncapped status for Indian players is a guess from that record.",
       "RTM cards follow the rule of five retentions and RTMs combined, at most three RTMs; CSK and RR (back from suspension) could match players from their 2015 squads.",
       "Steve Smith and David Warner were retained but later banned for the 2018 season; the simulator still lets them play.",
-      "Unsold players in the pool: 20 of 189 (4 from the ledger; 16 named on Wikipedia, including the in-season replacements, who had to come from the unsold pool). Their base prices are estimated from their record before the auction where the ledger has none. The rest of the unsold players are missing: their full lists are on iplt20.com and in the ESPNcricinfo \"sold and unsold\" articles Wikipedia cites, which are not in our sources."
+      "Unsold players in the pool: 20 of 189 (4 from the ledger; 16 named on Wikipedia, including the in-season replacements, who had to come from the unsold pool). Their base prices are estimated from their record before the auction where the ledger has none. The rest of the unsold players are missing: their full lists are on iplt20.com and in the ESPNcricinfo \"sold and unsold\" articles Wikipedia cites, which are not in our sources.",
+      "Countries: where the season source gives none for an overseas player, the country comes from the same player in another season, or from the table in scripts/data/countries.ts (other auction lists, T20 World Cup squads, Wikidata; each entry names its source). Caribbean islands are shown as West Indies."
     ]
   }
 }

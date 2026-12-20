@@ -36,7 +36,8 @@
     "purses": "Remaining purses after the Jan 2021 retentions and trades, as reported",
     "notes": [
       "The pool is every player who went under the hammer (sold or unsold, from iplt20.com); the real lot order is not in our sources, so sets and order are arranged by us in the IPL style, from base price and each player's record before the auction.",
-      "Capped status is a guess from the base price."
+      "Capped status is a guess from the base price.",
+      "Countries: where the season source gives none for an overseas player, the country comes from the same player in another season, or from the table in scripts/data/countries.ts (other auction lists, T20 World Cup squads, Wikidata; each entry names its source). Caribbean islands are shown as West Indies."
     ]
   }
 }

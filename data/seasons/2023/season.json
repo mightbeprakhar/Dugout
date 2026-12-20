@@ -36,7 +36,8 @@
     "purses": "Remaining purses after the Nov 2022 retentions, as announced",
     "notes": [
       "The pool is every player on the auction list (sold or unsold, from iplt20.com); the real lot order is not in our sources, so sets and order are arranged by us in the IPL style, from base price and each player's record before the auction.",
-      "Capped/uncapped status is inferred from the base price."
+      "Capped/uncapped status is inferred from the base price.",
+      "Countries: where the season source gives none for an overseas player, the country comes from the same player in another season, or from the table in scripts/data/countries.ts (other auction lists, T20 World Cup squads, Wikidata; each entry names its source). Caribbean islands are shown as West Indies."
     ]
   }
 }

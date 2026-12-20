@@ -15,6 +15,7 @@
     "season": "tsx scripts/sim-season.ts",
     "data:seasons": "tsx scripts/data/build-seasons.ts",
     "data:calibrate": "tsx scripts/data/calibrate.ts",
+    "data:countries": "tsx scripts/data/fill-countries.ts",
     "data:photos": "NODE_USE_ENV_PROXY=1 tsx scripts/data/photos.ts"
   },
   "dependencies": {
