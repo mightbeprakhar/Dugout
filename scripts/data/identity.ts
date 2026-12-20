@@ -1,0 +1,246 @@
+import { readFileSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
+
+// One player, one id and one name in every season.
+//
+// Our sources spell some players differently from one season to the next ("Pat Cummins"
+// and "Patrick Cummins", "Sheldon Cottrel", "Zahir Khan Pakten"), so the same man had two
+// ids: two career records, two "Ex-" histories, and in three seasons two entries. Each
+// group below is one player: the id every season uses, the name shown, and the other
+// ids our sources produced for him. Where spellings differ, the name is the one the
+// player's Wikipedia or ESPNcricinfo page uses, or the latest official IPL list.
+//
+// unifyPlayers() applies it after a build (and `npm run data:countries` runs it too):
+// it renames ids in pool, teams, results and stats, and where a season then has the
+// same player twice it keeps one: the auction entry over a retention (he was in the
+// auction, so he was not under contract), and the stat line with more matches.
+
+type Group = [id: string, name: string, also: string[], source?: string];
+
+const GROUPS: Group[] = [
+  // Name variants across seasons
+  ['steve-smith', 'Steve Smith', ['steven-smith']],
+  ['manoj-tiwary', 'Manoj Tiwary', ['manoj-tiwari']],
+  ['arun-karthik', 'Arun Karthik', ['arun-karthick'], 'en.wikipedia.org/wiki/Arun_Karthik (Kerala, then Puducherry; in the 2021 auction list as Arun Karthick)'],
+  ['siddarth-kaul', 'Siddarth Kaul', ['siddharth-kaul']],
+  ['iqbal-abdulla', 'Iqbal Abdulla', ['iqbal-abdullah']],
+  ['kusal-perera', 'Kusal Perera', ['kusal-janith-perera']],
+  ['akila-dananjaya', 'Akila Dananjaya', ['akila-dhananjaya']],
+  ['ankit-rajpoot', 'Ankit Rajpoot', ['ankit-singh-rajpoot']],
+  ['gurkeerat-singh-mann', 'Gurkeerat Singh Mann', ['gurkeerat-singh']],
+  ['ishwar-pandey', 'Ishwar Pandey', ['ishwar-chandra-pandey']],
+  ['parvez-rasool', 'Parvez Rasool', ['parveez-rasool']],
+  ['ankit-sharma', 'Ankit Sharma', ['ankit-nagendra-sharma']],
+  ['pat-cummins', 'Pat Cummins', ['patrick-cummins']],
+  ['apoorv-wankhade', 'Apoorv Wankhade', ['apoorv-vijay-wankhade']],
+  ['nikhil-naik', 'Nikhil Naik', ['nikhil-shankar-naik']],
+  ['srikar-bharat', 'Srikar Bharat', ['kona-srikar-bharat', 'k-s-bharat']],
+  ['barinder-sran', 'Barinder Sran', ['barinder-singh-sran']],
+  ['siddhesh-lad', 'Siddhesh Lad', ['siddhesh-dinesh-lad']],
+  ['pardeep-sahu', 'Pardeep Sahu', ['pradeep-sahu']],
+  ['armaan-jaffer', 'Armaan Jaffer', ['arman-jaffer']],
+  ['pravin-dubey', 'Pravin Dubey', ['praveen-dubey']],
+  ['murugan-ashwin', 'Murugan Ashwin', ['murgan-ashwin', 'm-ashwin']],
+  ['sanjay-yadav', 'Sanjay Yadav', ['r-sanjay-yadav']],
+  ['shubham-agarwal', 'Shubham Agarwal', ['shubham-agrawal'], 'en.wikipedia.org/wiki/Shubham_Agarwal (Chhattisgarh leg-spinner, Gujarat Lions 2017; later lists spell it Agrawal)'],
+  ['tejas-baroka', 'Tejas Baroka', ['tejas-singh-baroka']],
+  ['d-arcy-short', "D'Arcy Short", ['darcy-short']],
+  ['lungi-ngidi', 'Lungi Ngidi', ['lungisani-ngidi']],
+  ['zahir-khan-pakteen', 'Zahir Khan Pakteen', ['zahir-khan', 'zahir-khan-pakten']],
+  ['anirudha-joshi', 'Anirudha Joshi', ['anirudha-ashok-joshi', 'aniruddha-joshi']],
+  ['narayan-jagadeesan', 'Narayan Jagadeesan', ['jagadeesan-narayan']],
+  ['aryaman-birla', 'Aryaman Birla', ['aryaman-vikram-birla']],
+  ['midhun-sudhesan', 'Midhun Sudhesan', ['sudhesan-midhun', 'midhun-s', 's-midhun']],
+  ['mattakandathil-dineshan-nidheesh', 'Mattakandathil Dineshan Nidheesh', ['nidheesh-m-d-dinesan', 'nidheesh-md-dinesan', 'm-nidheesh']],
+  ['qais-ahmad', 'Qais Ahmad', ['qais-ahamad']],
+  ['matt-kelly', 'Matt Kelly', ['matthew-kelly']],
+  ['pankaj-jaswal', 'Pankaj Jaswal', ['pankaj-jaiswal']],
+  ['prabhsimran-singh', 'Prabhsimran Singh', ['prab-simran-singh']],
+  ['prayas-ray-barman', 'Prayas Ray Barman', ['prayas-barman']],
+  ['yarra-prithviraj', 'Yarra Prithviraj', ['prithviraj-yarra']],
+  ['km-asif', 'KM Asif', ['k-m-asif']],
+  ['josh-philippe', 'Josh Philippe', ['joshua-philippe', 'joshua-phillipe']],
+  ['sheldon-cottrell', 'Sheldon Cottrell', ['sheldon-cottrel']],
+  ['yashasvi-jaiswal', 'Yashasvi Jaiswal', ['yashaswi-jaiswal']],
+  ['bavanaka-sandeep', 'Bavanaka Sandeep', ['sandeep-bavanaka']],
+  ['prince-balwant-rai', 'Prince Balwant Rai', ['prince-balwant-rai-singh']],
+  ['sai-kishore', 'Sai Kishore', ['r-sai-kishore']],
+  ['ben-mcdermott', 'Ben McDermott', ['benjamin-mcdermott']],
+  ['vijayakanth-viyaskanth', 'Vijayakanth Viyaskanth', ['viyaskanth-vijayakanth']],
+  ['stephen-cheepurupalli', 'Stephen Cheepurupalli', ['cheepurupalli-stephen']],
+  ['deepraj-gaonkar', 'Deepraj Gaonkar', ['deeparaj-gaonkar']],
+  ['harishankar-reddy', 'Harishankar Reddy', ['harisankar-reddy', 'm-harishankar-reddy']],
+  ['tilak-varma', 'Tilak Varma', ['n-tilak-varma']],
+  ['jay-bista', 'Jay Bista', ['jay-gokul-bista']],
+  ['bhagath-varma', 'Bhagath Varma', ['k-bhagath-varma']],
+  ['maheesh-theekshana', 'Maheesh Theekshana', ['maheesh-theekshan']],
+  ['sonu-yadav', 'Sonu Yadav', ['r-sonu-yadav']],
+  ['suyash-prabhudessai', 'Suyash Prabhudessai', ['suyash-prabhudesai']],
+  ['tanay-thyagarajan', 'Tanay Thyagarajan', ['tanay-thyagarajann']],
+  ['waqar-salamkheil', 'Waqar Salamkheil', ['mohammad-waqar-salamkheil']],
+  ['pathum-nissanka', 'Pathum Nissanka', ['pathum-nissaanka']],
+  ['donovan-ferreira', 'Donovan Ferreira', ['donavon-ferreira']],
+  ['josh-little', 'Josh Little', ['joshua-little']],
+  ['shoriful-islam', 'Shoriful Islam', ['md-shoriful-islam']],
+  ['benny-howell', 'Benny Howell', ['ben-howell']],
+  ['br-sharath', 'BR Sharath', ['b-r-sharath']],
+  ['arshad-khan', 'Arshad Khan', ['mohd-arshad-khan']],
+  ['gurnoor-brar', 'Gurnoor Brar', ['gurnoor-singh-brar']],
+  ['sai-sudharsan', 'Sai Sudharsan', ['b-sai-sudharsan']],
+  ['rohan-kunnummal', 'Rohan Kunnummal', ['rohan-kunnumal']],
+  ['hrithik-shokeen', 'Hrithik Shokeen', ['hritik-shokeen']],
+  ['mukesh-kumar', 'Mukesh Kumar', ['mukesh-kumar-singh'], 'Bengal pace bowler; full name Mukesh Kumar Singh'],
+  ['kumar-kartikeya', 'Kumar Kartikeya', ['kumar-kartikeya-singh']],
+  ['safvan-patel', 'Safvan Patel', ['safyan-patel']],
+  ['nitish-kumar-reddy', 'Nitish Kumar Reddy', ['nitish-reddy']],
+  ['vijaykumar-vyshak', 'Vijaykumar Vyshak', ['vyshak-vijay-kumar', 'vyshak-vijaykumar']],
+  ['vasuki-koushik', 'Vasuki Koushik', ['koushik-vasuki']],
+  ['saurav-chauhan', 'Saurav Chauhan', ['saurav-chuahan']],
+  ['phil-salt', 'Phil Salt', ['philip-salt']],
+  ['allah-ghazanfar', 'Allah Ghazanfar', ['allah-mohammad', 'allah-mohammad-ghazanfar'], 'Allah Mohammad Ghazanfar, Afghan off-spinner, youngest player in the 2023 auction list (Wisden, Dec 2022)'],
+  ['pa-abdul', 'PA Abdul', ['abdul-pa']],
+  ['akshat-raghuwanshi', 'Akshat Raghuwanshi', ['akshat-raghuvanshi']],
+  ['lr-chethan', 'LR Chethan', ['chethan-lr', 'l-r-chethan']],
+  ['kunal-singh-rathore', 'Kunal Singh Rathore', ['kunal-rathore']],
+  ['atal-bihari-rai', 'Atal Bihari Rai', ['atal-rai']],
+  ['aniketh-reddy', 'Aniketh Reddy', ['g-aniketh-reddy']],
+  ['digvesh-rathi', 'Digvesh Rathi', ['digvesh-singh', 'digvesh-singh-rathi']],
+  ['mushtaq-beg', 'Mushtaq Beg', ['mustaq-beg']],
+  ['will-o-rourke', "Will O'Rourke", ['william-o-rourke', 'william-orourke']],
+  ['avanish-aravelly', 'Avanish Aravelly', ['avanish-rao-aravelly']],
+  ['manvanth-kumar', 'Manvanth Kumar', ['manvanth-kumar-l']],
+  ['rithik-easwaran', 'Rithik Easwaran', ['s-rithik-easwaran']],
+  ['swastik-chikara', 'Swastik Chikara', ['swastik-chhikara']],
+  ['rakshann-readdi', 'Rakshann Readdi', ['rakshan-readdi', 'c-rakshann-readdi']],
+  ['smaran-ravichandran', 'Smaran Ravichandran', ['smaran-ravichandaran']],
+  ['aryaman-singh-dhaliwal', 'Aryaman Singh Dhaliwal', ['aryaman-singh']],
+  ['roshan-waghsare', 'Roshan Waghsare', ['roshan-wagshare']],
+  ['emanjot-chahal', 'Emanjot Chahal', ['emanjot-singh-chahal']],
+  ['kartik-sharma', 'Kartik Sharma', ['karteek-sharma']],
+  ['will-sutherland', 'Will Sutherland', ['william-sutherland']],
+  ['pyla-avinash', 'Pyla Avinash', ['avinash-pyla']],
+  ['ben-sears', 'Ben Sears', ['benjamin-sears']],
+  ['bevon-jacobs', 'Bevon Jacobs', ['bevan-john-jacobs', 'bevon-john-jacobs']],
+  ['dan-lawrence', 'Dan Lawrence', ['daniel-lawrence']],
+  ['vaibhav-suryavanshi', 'Vaibhav Suryavanshi', ['vaibhav-sooryavanshi']],
+  ['yashvardhan-dalal', 'Yashvardhan Dalal', ['yash-dalal']],
+  ['mohammad-izhar', 'Mohammad Izhar', ['mohammed-izhar']],
+  ['satyanarayana-raju', 'Satyanarayana Raju', ['pv-satyanarayana-raju']],
+  ['dheeraj-kumar', 'Dheeraj Kumar', ['m-dheeraj-kumar']],
+  ['luckyraj-vaghela', 'Luckyraj Vaghela', ['luckyrajsinh-vaghela']],
+  ['varun-bisht', 'Varun Bisht', ['varun-raj-singh-bisht']],
+  ['lhuan-dre-pretorius', 'Lhuan-dre Pretorius', ['lhuan-dre-pretorious']],
+  ['sreesanth', 'Sreesanth', ['s-sreesanth']],
+  ['mayank-agarwal', 'Mayank Agarwal', ['mayank-agarawal']],
+  ['mandeep-singh', 'Mandeep Singh', ['mandeep-hardev-singh']],
+  ['abu-nechim', 'Abu Nechim Ahmed', ['abu-nechim-ahmed']],
+  ['t-natarajan', 'T Natarajan', ['thangarasu-natarajan']],
+  ['jp-duminy', 'JP Duminy', ['jean-paul-duminy']],
+  ['chaminda-vaas', 'Chaminda Vaas', ['wpujc-vaas']],
+  ['chidhambaram-muralidharen-gautam', 'Chidhambaram Muralidharen Gautam', ['c-m-gautam']],
+  ['mohammed-shami', 'Mohammed Shami', ['mohd-shami']],
+  ['mohammed-siraj', 'Mohammed Siraj', ['mohd-siraj']],
+  ['konganda-charamanna-cariappa', 'Konganda Charamanna Cariappa', ['k-c-cariappa']],
+  ['shrijith-krishnan', 'Shrijith Krishnan', ['k-l-shrijith']],
+  ['r-s-ambrish', 'RS Ambrish', []],
+  // Scorecard initials, full name found by web search
+  ['azhar-bilakhia', 'Azhar Bilakhia', ['aa-bilakhia'], 'ESPNcricinfo player 26946 (Azharuddin Anjum Bilakhia, Deccan Chargers 2009-10)'],
+  ['love-ablish', 'Love Ablish', ['l-ablish'], 'ESPNcricinfo player 26236 (Punjab pace bowler)'],
+  ['krishnakant-upadhyay', 'Krishnakant Upadhyay', ['k-upadhyay'], 'en.wikipedia.org/wiki/Krishnakant_Upadhyay (Pune Warriors 2012-13)'],
+  ['mohnish-mishra', 'Mohnish Mishra', ['md-mishra'], 'en.wikipedia.org/wiki/Mohnish_Mishra (Mohnish Dinesh Mishra, Pune Warriors 2011-12)'],
+  ['krishnappa-gowtham', 'Krishnappa Gowtham', ['k-gowtham']],
+  // Dotted initials, written like the rest
+  ['m-mohammed', 'M Mohammed', []],
+  ['j-kousik', 'J Kousik', []],
+  ['r-alexandar', 'R Alexandar', []],
+  ['r-silambarasan', 'R Silambarasan', []],
+  ['r-vivek', 'R Vivek', []],
+  ['s-kishan-kumar', 'S Kishan Kumar', []],
+  ['v-athisayaraj', 'V Athisayaraj', []],
+  ['v-gowtham', 'V Gowtham', []],
+  ['m-ajnas', 'M Ajnas', []],
+  ['p-vignesh', 'P Vignesh', []],
+  ['k-ajay-singh', 'K Ajay Singh', []],
+  ['m-b-darshan', 'MB Darshan', []],
+  ['k-v-sasikanth', 'KV Sasikanth', []],
+];
+
+/** Different players our sources gave one id: the later one gets its own. */
+const SPLIT: { id: string; season: number; to: string; why: string }[] = [
+  { id: 'mohammad-kaif', season: 2024, to: 'mohammad-kaif-2', why: 'an uncapped all-rounder in the 2024 list, not the India batter who retired in 2018' },
+];
+
+/** A role a source got wrong. */
+const ROLE: { id: string; season: number; role: string; why: string }[] = [
+  { id: 'allah-ghazanfar', season: 2023, role: 'SPIN', why: 'off-spinner (2023 list has him as a pace bowler)' },
+];
+
+export const CANON = new Map<string, { id: string; name: string }>();
+for (const [id, name, also] of GROUPS) for (const v of [id, ...also]) CANON.set(v, { id, name });
+
+type Named = { id: string; name: string; role?: string };
+type Stat = { m?: number };
+
+export function unifyPlayers(outDir: string, seasons: number[]): string[] {
+  const log: string[] = [];
+  for (const y of seasons) {
+    const dir = join(outDir, String(y));
+    const read = <T,>(f: string): T => JSON.parse(readFileSync(join(dir, f), 'utf8')) as T;
+    const save = (f: string, before: string, x: unknown, compact = false) => {
+      const after = (compact ? JSON.stringify(x) : JSON.stringify(x, null, 2)) + '\n';
+      if (after !== before) writeFileSync(join(dir, f), after);
+    };
+    const raw = (f: string) => readFileSync(join(dir, f), 'utf8');
+    const rename = new Map<string, string>();
+    const fix = (p: Named) => {
+      const split = SPLIT.find(s => s.id === p.id && s.season === y);
+      const to = split ? { id: split.to, name: p.name } : CANON.get(p.id);
+      if (!to) return;
+      if (to.id !== p.id) rename.set(p.id, to.id);
+      p.id = to.id; p.name = to.name;
+      const role = ROLE.find(r => r.id === p.id && r.season === y);
+      if (role) p.role = role.role;
+    };
+
+    const poolRaw = raw('pool.json'), teamsRaw = raw('teams.json'), resRaw = raw('results.json'), statsRaw = raw('stats.json');
+    let pool = read<Named[]>('pool.json');
+    const teams = read<{ id: string; retained: Named[] }[]>('teams.json');
+    let results = read<{ playerId: string; team: string; priceLakh: number }[]>('results.json');
+    const stats = read<Record<string, Stat>>('stats.json');
+    for (const p of pool) fix(p);
+    for (const t of teams) for (const p of t.retained) fix(p);
+    for (const r of results) r.playerId = rename.get(r.playerId) ?? r.playerId;
+
+    // the same player twice in one season
+    const sold = new Set(results.map(r => r.playerId));
+    const seen = new Map<string, Named>();
+    pool = pool.filter(p => {
+      const had = seen.get(p.id);
+      if (!had) { seen.set(p.id, p); return true; }
+      log.push(`${y}: ${p.name} listed twice in the pool, kept one`);
+      return false;
+    });
+    const inPool = new Set(pool.map(p => p.id));
+    const kept = new Set<string>();
+    for (const t of teams) t.retained = t.retained.filter(p => {
+      if (inPool.has(p.id)) { log.push(`${y}: ${p.name} was retained by ${t.id} and in the auction${sold.has(p.id) ? '' : ' (unsold)'}: kept the auction entry`); return false; }
+      if (kept.has(p.id)) { log.push(`${y}: ${p.name} retained twice by ${t.id}, kept one`); return false; }
+      kept.add(p.id); return true;
+    });
+    results = results.filter((r, i) => results.findIndex(x => x.playerId === r.playerId) === i);
+
+    const merged: Record<string, Stat> = {};
+    for (const [k, v] of Object.entries(stats)) {
+      const id = rename.get(k) ?? CANON.get(k)?.id ?? k, had = merged[id];
+      if (!had || (v.m ?? 0) > (had.m ?? 0)) merged[id] = v;
+    }
+    save('pool.json', poolRaw, pool);
+    save('teams.json', teamsRaw, teams);
+    save('results.json', resRaw, results);
+    save('stats.json', statsRaw, merged, true);
+  }
+  return log;
+}
+
+/** Sources for the names chosen above, for the README and season notes. */
+export const NAME_SOURCES = GROUPS.filter(g => g[3]).map(([id, name, , source]) => ({ id, name, source: source! }));

@@ -1,5 +1,6 @@
 import { readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { CANON } from './identity';
 
 // Countries for overseas players whose season source gives no nationality.
 // Without this table they would show as "Overseas". fillCountries (below) applies it
@@ -8,6 +9,14 @@ import { join } from 'node:path';
 // Each entry names its source. Caribbean players are listed as West Indies.
 
 export const COUNTRIES: Record<string, { country: string; source: string }> = {
+  // retained players no season list gives a country for (their international careers)
+  'dominic-thornely': { country: 'Australia', source: 'en.wikipedia.org/wiki/Dominic_Thornely' },
+  'luke-ronchi': { country: 'Australia', source: 'en.wikipedia.org/wiki/Luke_Ronchi (played for Australia in 2008; New Zealand from 2013)' },
+  'darren-lehmann': { country: 'Australia', source: 'en.wikipedia.org/wiki/Darren_Lehmann' },
+  'graham-napier': { country: 'England', source: 'en.wikipedia.org/wiki/Graham_Napier' },
+  'dillon-du-preez': { country: 'South Africa', source: 'en.wikipedia.org/wiki/Dillon_du_Preez' },
+  'mitch-owen': { country: 'Australia', source: 'en.wikipedia.org/wiki/Mitch_Owen' },
+  'lhuan-dre-pretorius': { country: 'South Africa', source: 'en.wikipedia.org/wiki/Lhuan-dre_Pretorius' },
   'aaron-finch': { country: 'Australia', source: 'auction ledger (Akshitha133/ipl-moneyball, nationality)' },
   'adam-voges': { country: 'Australia', source: 'IPL player table to 2017 (vinayak1998/IPL_stats, Player.csv)' },
   'adithya-ashok': { country: 'New Zealand', source: '2022 auction list (M-A-D-A-R-A/Sem-6, IPL_Auction_2022_FullList.csv)' },
@@ -198,16 +207,18 @@ export const COUNTRIES: Record<string, { country: string; source: string }> = {
 /**
  * Players a season source gives the wrong nation, which also gets their overseas flag
  * wrong (and so the overseas-slot rule). The ledger lists these overseas players as
- * Indian in the seasons named, and Bavanaka Sandeep, an uncapped Indian all-rounder,
+ * Indian in the seasons named (plus Chirag Suri of the UAE and Gulam Bodi), and Bavanaka Sandeep, an uncapped Indian all-rounder,
  * as overseas in 2021. Applied in every season the player appears in.
  */
 const T20WC = 'T20 World Cup squads 2007-2024 (Shamsvi/Streamlit_Mens_T-20_Cricket_WorldCup_2007-2024)';
-export const WRONG_NATION: Record<string, { country: string; source: string }> = {
-  'sandeep-bavanaka': { country: 'India', source: 'Wikidata Q21622705; 2020 and 2022 auction lists' },
+export const WRONG_NATION: Record<string, { country: string; source: string; status?: 'capped' | 'uncapped' }> = {
+  'chirag-suri': { country: 'UAE', status: 'uncapped', source: 'ESPNcricinfo "UAE\'s IPL boy" (2017): first UAE player with an IPL contract, Gujarat Lions' },
+  'gulam-bodi': { country: 'South Africa', source: 'en.wikipedia.org/wiki/Gulam_Bodi (Delhi Daredevils replacement, 2012)' },
+  'bavanaka-sandeep': { country: 'India', source: 'Wikidata Q21622705; 2020 and 2022 auction lists' },
   'dinesh-chandimal': { country: 'Sri Lanka', source: T20WC },
   'ian-bell': { country: 'England', source: T20WC },
   'jerome-taylor': { country: 'West Indies', source: T20WC },
-  'kusal-janith-perera': { country: 'Sri Lanka', source: 'player_countries.csv (sahilpanchal2006/Machine-learning-project)' },
+  'kusal-perera': { country: 'Sri Lanka', source: 'player_countries.csv (sahilpanchal2006/Machine-learning-project)' },
   'liam-plunkett': { country: 'England', source: T20WC },
   'mushfiqur-rahim': { country: 'Bangladesh', source: T20WC },
   'nuwan-kulasekara': { country: 'Sri Lanka', source: T20WC },
@@ -219,6 +230,13 @@ export const WRONG_NATION: Record<string, { country: string; source: string }> =
 /** Island names some sources use: the team is West Indies. */
 const WEST_INDIES = new Set(['Jamaica', 'Barbados', 'Trinidad and Tobago', 'Guyana', 'Saint Lucia', 'Antigua', 'Antigua and Barbuda', 'St Kitts', 'Grenada']);
 
+/** The table entry for a player under any id our sources gave him. */
+function countryOf(id: string): string | undefined {
+  if (COUNTRIES[id]) return COUNTRIES[id]!.country;
+  for (const [v, c] of CANON) if (c.id === id && COUNTRIES[v]) return COUNTRIES[v]!.country;
+  return undefined;
+}
+
 type Pooled = { id: string; country?: string; overseas: boolean; status?: string };
 
 /**
@@ -229,7 +247,11 @@ type Pooled = { id: string; country?: string; overseas: boolean; status?: string
 export function fillCountries(outDir: string, seasons: number[]): Record<number, string[]> {
   const read = (y: number): Pooled[] => JSON.parse(readFileSync(join(outDir, String(y), 'pool.json'), 'utf8'));
   const known = new Map<string, string>();
-  for (const y of seasons) for (const p of read(y)) if (p.country && p.country !== 'Overseas' && !WRONG_NATION[p.id]) known.set(p.id, p.country);
+  // where seasons disagree, the other nation wins: sources fall back to India for players they don't know
+  for (const y of seasons) for (const p of read(y)) {
+    if (!p.country || p.country === 'Overseas' || WRONG_NATION[p.id]) continue;
+    if (!known.has(p.id) || known.get(p.id) === 'India') known.set(p.id, WEST_INDIES.has(p.country) ? 'West Indies' : p.country);
+  }
   const left: Record<number, string[]> = {};
   for (const y of seasons) {
     const path = join(outDir, String(y), 'pool.json'), before = readFileSync(path, 'utf8');
@@ -239,14 +261,31 @@ export function fillCountries(outDir: string, seasons: number[]): Record<number,
       const fix = WRONG_NATION[p.id];
       if (fix && p.country !== fix.country) {
         const overseas = fix.country !== 'India';
-        Object.assign(p, { country: fix.country, overseas, status: overseas ? 'capped' : 'uncapped' });
+        Object.assign(p, { country: fix.country, overseas, status: fix.status ?? (overseas ? 'capped' : 'uncapped') });
       }
+      const other = known.get(p.id);
+      if (p.country === 'India' && other && other !== 'India') Object.assign(p, { country: other, overseas: true });
       if (p.country !== 'Overseas') continue;
-      const c = known.get(p.id) ?? COUNTRIES[p.id]?.country;
+      const c = known.get(p.id) ?? countryOf(p.id);
       if (c) p.country = c; else (left[y] ??= []).push(p.id);
     }
     const after = JSON.stringify(pool, null, 2) + '\n';
     if (after !== before) { writeFileSync(path, after); noteSources(join(outDir, String(y), 'season.json')); }
+
+    // retained players: the same sources, and India for anyone who is not overseas
+    const tPath = join(outDir, String(y), 'teams.json'), tBefore = readFileSync(tPath, 'utf8');
+    const teams = JSON.parse(tBefore) as { retained: (Pooled & { name: string })[] }[];
+    for (const t of teams) t.retained = t.retained.map(p => {
+      // a nation the player has in any pool or the tables beats a source's overseas flag
+      const sure = WRONG_NATION[p.id]?.country ?? known.get(p.id);
+      const overseas = sure ? sure !== 'India' : p.overseas;
+      const country = sure ?? (overseas ? countryOf(p.id) : 'India');
+      if (!country) (left[y] ??= []).push(p.id);
+      const { id, name, country: _, overseas: __, ...rest } = p;
+      return { id, name, country: country ?? 'Overseas', overseas, ...rest };
+    });
+    const tAfter = JSON.stringify(teams, null, 2) + '\n';
+    if (tAfter !== tBefore) writeFileSync(tPath, tAfter);
   }
   return left;
 }

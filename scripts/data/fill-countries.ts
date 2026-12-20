@@ -1,11 +1,13 @@
-// Fills the "Overseas" country placeholder in the built pools without a full rebuild:
-// npm run data:countries
+// Applies the player identity table and fills countries in the built seasons, without a
+// full rebuild: npm run data:countries
 import { readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { fillCountries } from './countries';
+import { unifyPlayers } from './identity';
 
 const OUT = join(import.meta.dirname, '../../data/seasons');
-const seasons = readdirSync(OUT).filter(d => /^\d{4}$/.test(d)).map(Number);
+const seasons = readdirSync(OUT).filter(d => /^\d{4}$/.test(d)).map(Number).sort();
+for (const line of unifyPlayers(OUT, seasons)) console.log(`  ${line}`);
 const left = fillCountries(OUT, seasons);
 for (const [y, ids] of Object.entries(left)) console.warn(`  ${y}: no country for ${ids.join(', ')}`);
-console.log(`countries filled for ${seasons.length} seasons; ${Object.values(left).flat().length} left as Overseas`);
+console.log(`players unified and countries filled for ${seasons.length} seasons; ${Object.values(left).flat().length} left without a country`);

@@ -27,6 +27,7 @@ export interface PoolPlayer {
 export interface RetainedPlayer {
   id: PlayerId;
   name: string;
+  country?: string;
   role: Role;
   overseas: boolean;
   ratingEstimate: number; // from his record or retention price, both known before the auction

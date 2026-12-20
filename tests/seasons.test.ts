@@ -101,7 +101,34 @@ describe('season data', () => {
     const country = (y: number, n: string) => getSeason(y).pool.find(p => p.name === n)!;
     expect(country(2011, 'Stuart Broad')).toMatchObject({ country: 'England', overseas: true });
     expect(country(2023, 'Rahkeem Cornwall')).toMatchObject({ country: 'West Indies', overseas: true });
-    expect(country(2021, 'Sandeep Bavanaka')).toMatchObject({ country: 'India', overseas: false });
+    expect(country(2021, 'Bavanaka Sandeep')).toMatchObject({ country: 'India', overseas: false });
+    expect(country(2017, 'Chirag Suri')).toMatchObject({ country: 'UAE', overseas: true });
+  });
+
+  it('retained players have a country too', () => {
+    for (const year of availableSeasons) for (const t of getSeason(year).teams) for (const p of t.retained) {
+      expect(p.country, `${year} ${p.name}`).toBeDefined();
+      expect(p.country === 'India', `${year} ${p.name} (${p.country})`).toBe(!p.overseas);
+    }
+  });
+
+  it('one player has one id, one name and one nation in every season', () => {
+    const seen = new Map<string, { name: string; country?: string; overseas: boolean }>();
+    for (const year of availableSeasons) {
+      const d = getSeason(year);
+      for (const p of [...d.pool, ...d.teams.flatMap(t => t.retained)]) {
+        const had = seen.get(p.id);
+        if (had) expect({ name: p.name, country: p.country, overseas: p.overseas }, `${year} ${p.id}`).toEqual(had);
+        else seen.set(p.id, { name: p.name, country: p.country, overseas: p.overseas });
+        expect(p.name, `${year} ${p.id}`).not.toMatch(/\./); // "Mohd. Shami", "K.S. Bharat"
+      }
+    }
+    // the spellings that used to split one player in two
+    for (const [a, b] of <[string, string][]>[['pat-cummins', 'patrick-cummins'], ['sheldon-cottrell', 'sheldon-cottrel'], ['srikar-bharat', 'k-s-bharat'], ['mohammed-shami', 'mohd-shami']]) {
+      expect(seen.has(a), a).toBe(true);
+      expect(seen.has(b), b).toBe(false);
+    }
+    expect(getSeason(2011).teams.find(t => t.id === 'KKR')!.retained.some(p => p.name === 'Manoj Tiwary')).toBe(false);
   });
 
   it('uses real IPL records for player skills, relative to their era', () => {

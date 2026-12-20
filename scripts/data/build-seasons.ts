@@ -14,6 +14,7 @@ import { priorRating } from '../../src/engine/rating';
 import { REPLACEMENTS_FROM_UNSOLD, UNSOLD, unsoldSources } from './unsold';
 import { FULL_NAMES } from './names';
 import { fillCountries } from './countries';
+import { unifyPlayers } from './identity';
 
 const SRC = process.argv[2];
 if (!SRC) { console.error('usage: tsx scripts/data/build-seasons.ts <sources-dir>'); process.exit(1); }
@@ -1133,6 +1134,7 @@ for (const cfg of ALL) {
   write(b);
 }
 fullNames2027();
+for (const line of unifyPlayers(OUT, ALL.map(c => c.season))) console.log(`  ${line}`);
 reportCountries(fillCountries(OUT, ALL.map(c => c.season)));
 stats2027();
 writeCatalog();

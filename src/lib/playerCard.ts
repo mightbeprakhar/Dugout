@@ -152,7 +152,7 @@ export function cardFor(data: SeasonData, stats: Record<string, PlayerStats>, id
     name: (pool ?? kept)!.name,
     role,
     status,
-    country: pool?.country,
+    country: (pool ?? kept)!.country,
     overseas: (pool ?? kept)!.overseas,
     rating: pool ? estimateRating(data, pool) : kept!.ratingEstimate,
     ex,
