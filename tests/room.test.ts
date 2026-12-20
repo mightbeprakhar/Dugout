@@ -173,3 +173,87 @@ describe('room flow', () => {
     expect(copy.stage).toBe('bidding');
   });
 });
+
+describe('auto-pass', () => {
+  /** An online room where Asha holds MI, at the first lot. MI's squad holds `have` players of that lot's role. */
+  function online(have: number) {
+    const { core, clock } = room();
+    core.connect('a', 'Asha');
+    core.handle('a', { t: 'claim', team: 'MI' });
+    core.handle('a', { t: 'start' });
+    const s = core.state!;
+    const role = data.pool.find(p => p.id === s.lot!.playerId)!.role;
+    s.teams.MI!.squad = Array.from({ length: have }, (_, i) => ({ playerId: `x${i}`, name: `X${i}`, role, overseas: false, rating: 60, priceLakh: null }));
+    return { core, clock, s, me: () => core.members.find(m => m.id === 'a')! };
+  }
+  const settle = (core: RoomCore, clock: ReturnType<typeof fakeClock>) => {
+    for (let i = 0; i < 400 && core.stage !== 'bidding'; i++) clock.advance(100);
+  };
+
+  it('passes on a role the team already has enough of, so the lot settles at once', () => {
+    const { core } = online(5);
+    expect(core.handle('a', { t: 'autopass', team: 'MI', on: true })).toBeNull();
+    expect(core.stage).not.toBe('bidding');
+    expect(core.view(false).members[0]!.autoPass).toBe('on');
+  });
+
+  it('stays in when the team still needs that role, or the player is starred', () => {
+    const needs = online(0);
+    needs.core.handle('a', { t: 'autopass', team: 'MI', on: true });
+    expect(needs.core.stage).toBe('bidding');
+    expect(needs.core.passed.has('MI')).toBe(false);
+
+    const starred = online(5);
+    starred.core.handle('a', { t: 'stars', ids: [starred.s.lot!.playerId] });
+    starred.core.handle('a', { t: 'autopass', team: 'MI', on: true });
+    expect(starred.core.stage).toBe('bidding');
+    expect(starred.core.passed.has('MI')).toBe(false);
+  });
+
+  it('puts a player who sits through 3 full-timer lots on auto-pass, until they act again', () => {
+    const { core, clock, me } = online(0);
+    for (let lot = 0; lot < 3; lot++) {
+      expect(me().autoPass).toBeUndefined();
+      core.state!.lot!.aiLimits = {}; // nobody else bids: the lot runs the full timer
+      clock.advance(HAMMER_MS.normal + 1);
+      settle(core, clock);
+    }
+    expect(me().autoPass).toBe('away');
+    expect(core.view(false).members[0]!.autoPass).toBe('away');
+    // away auto-pass passes on everything, so lots no longer wait for them
+    expect(core.stage).not.toBe('bidding');
+    core.handle('a', { t: 'pass', team: 'MI' });
+    expect(me().autoPass).toBeUndefined();
+  });
+
+  it('does not count a player who bid or passed on the lot', () => {
+    const { core, clock, me } = online(0);
+    for (let lot = 0; lot < 4; lot++) {
+      core.state!.lot!.aiLimits = {};
+      if (lot === 1) core.handle('a', { t: 'bid', team: 'MI', amountLakh: nextBidLakh(data, core.state!) });
+      clock.advance(HAMMER_MS.normal + 1);
+      settle(core, clock);
+    }
+    expect(me().autoPass).toBeUndefined();
+  });
+
+  it('never marks anyone away on a shared screen', () => {
+    const { core, clock } = room({ local: true });
+    core.connect('a', 'Asha');
+    core.handle('a', { t: 'claim', team: 'MI' });
+    core.handle('a', { t: 'start' });
+    for (let lot = 0; lot < 4; lot++) {
+      core.state!.lot!.aiLimits = {};
+      clock.advance(HAMMER_MS.normal + 1);
+      for (let i = 0; i < 400 && core.stage !== 'bidding'; i++) clock.advance(100);
+    }
+    expect(core.members[0]!.autoPass).toBeUndefined();
+  });
+
+  it('keeps stars out of the shared view but in the saved snapshot', () => {
+    const { core } = online(5);
+    core.handle('a', { t: 'stars', ids: ['someone'] });
+    expect(JSON.stringify(core.view(false))).not.toContain('someone');
+    expect(core.snapshot().stars).toEqual({ a: ['someone'] });
+  });
+});

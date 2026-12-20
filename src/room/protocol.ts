@@ -24,7 +24,13 @@ export interface Member {
   name: string;
   online: boolean;
   team: TeamId | null;
+  /** Passing automatically: 'on' = chosen (keeps starred players and roles the team still needs),
+   * 'away' = switched on after AWAY_LOTS lots without a bid or pass (passes on everything until they act). */
+  autoPass?: 'on' | 'away';
 }
+
+/** Lots in a row a player can sit through (each running the full timer) before they're put on auto-pass. */
+export const AWAY_LOTS = 3;
 
 /** rtm: the hammer fell, and a Right to Match decision is pending (see PublicLot.rtm). */
 export type Stage = 'lobby' | 'bidding' | 'rtm' | 'hammer' | 'paused' | 'results';
@@ -93,6 +99,9 @@ export type ClientMsg =
   /** amountLakh is the bid the client saw, so two people pressing at once don't push the price up twice. */
   | { t: 'bid'; team: TeamId; amountLakh: number }
   | { t: 'pass'; team: TeamId }
+  | { t: 'autopass'; team: TeamId; on: boolean }
+  /** The players this member starred: auto-pass never passes on them. Kept private to the server. */
+  | { t: 'stars'; ids: PlayerId[] }
   /** Right to Match: claim / match = use it or not; raise = the winning bidder's final raise (toLakh null = no raise). */
   | { t: 'rtm'; team: TeamId; use?: boolean; toLakh?: number | null }
   | { t: 'sim'; until: 'set' | 'end' }

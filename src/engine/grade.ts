@@ -46,7 +46,7 @@ export function grade(team: TeamState, rules: Rules): Grade {
   let penalty = 0;
   if (c.WK < 2) { notes.push(c.WK ? 'Only one keeper, so no cover if he gets injured' : 'No wicketkeeper in the squad'); penalty += 3; }
   if (c.PACE + c.SPIN < 6) { notes.push(`Thin on specialist bowlers (${c.PACE + c.SPIN})`); penalty += 3; }
-  if (c.SPIN < 2) { notes.push(`Only ${c.SPIN} specialist spinner${c.SPIN === 1 ? '' : 's'}`); penalty += 3; }
+  if (c.SPIN < 2) { notes.push(c.SPIN === 0 ? 'No specialist spinner' : 'Only 1 specialist spinner'); penalty += 3; }
   if (team.squad.length < rules.squadMin) { notes.push(`Squad of ${team.squad.length} is below the ${rules.squadMin}-player minimum`); penalty += 5; }
   if (!notes.length) notes.push('Balanced squad with cover in every role');
   return { score: Math.max(0, Math.min(100, Math.round((v - 62) * 3.6) - penalty)), xi, notes };

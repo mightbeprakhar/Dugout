@@ -14,6 +14,22 @@ import { freeMarketValue, marketScale, preAuctionRating } from './rating';
 export type Result = { ok: true } | { ok: false; reason: BidRefusal };
 export type BidRefusal = 'not-running' | 'no-open-lot' | 'unknown-team' | 'already-leading' | 'squad-full' | 'overseas-full' | 'purse';
 
+// Realism anchoring (aiLimitsFor). Tuned with `npm run sim` across every season so AI-only auctions
+// land near the real number of players sold and the real spend at realism 0.7.
+/** A real price this many times the base price counts as a full bidding war. */
+const WAR_RATIO = 4;
+/** Rivals of the real buyer: how often they turn up when he went at base, and how much more in a full war. */
+const RIVAL_BASE = 0.42;
+const RIVAL_WAR = 0.3;
+/** How close rivals push to the real price before dropping out: from 60% (no war) to 90% (full war). */
+const WAR_FLOOR = 0.3;
+/** The underbidder stops between this share of the real price and 98% of it. */
+const UNDERBID_LO = 0.96;
+/** Of the real targets still to come, the share of slots and of purse a team keeps for them. */
+const PURSE_KEEP = 0.3;
+/** In a war at least this hot (0–1), the real buyer and the underbidder bid to their limit without hesitating. */
+const FIRM_WAR = 0.3;
+
 const IDEAL: Record<Role, number> = { WK: 2, BAT: 6, AR: 6, PACE: 6, SPIN: 3 };
 
 // ---------- lookups ----------
@@ -132,6 +148,14 @@ export function createAuction(data: SeasonData, settings: Settings, seed: number
 
 // ---------- AI ----------
 
+/** The fewest of each role a playable squad carries: below this, a team still needs the role. */
+export const ROLE_MIN: Record<Role, number> = { WK: 2, BAT: 5, AR: 4, PACE: 5, SPIN: 2 };
+
+/** Whether a team is still short of this role (and has a slot to fill it). */
+export function needsRole(data: SeasonData, t: TeamState, role: Role): boolean {
+  return t.squad.length < data.rules.squadMax && roleCounts(t)[role] < ROLE_MIN[role];
+}
+
 function roleCounts(t: TeamState): Record<Role, number> {
   const c: Record<Role, number> = { WK: 0, BAT: 0, AR: 0, PACE: 0, SPIN: 0 };
   for (const p of t.squad) c[p.role]++;
@@ -142,6 +166,21 @@ function roleCounts(t: TeamState): Record<Role, number> {
  * Roles of the players this team really bought that are now off the table (taken by someone else or passed over),
  * so the AI looks for a replacement in that role instead of leaving the gap.
  */
+/** For each team, the players it really bought that are still to come in this auction: how many (and overseas), and what they cost. */
+function upcomingRealTargets(data: SeasonData, state: AuctionState): Map<TeamId, { n: number; os: number; lakh: number }> {
+  const ahead = new Map<TeamId, { n: number; os: number; lakh: number }>();
+  const later = new Set(state.order.slice(state.cursor + 1));
+  for (const r of data.results) {
+    if (!later.has(r.playerId) || state.sold[r.playerId]) continue;
+    const a = ahead.get(r.team) ?? { n: 0, os: 0, lakh: 0 };
+    a.n++;
+    if (player(data, r.playerId).overseas) a.os++;
+    a.lakh += r.priceLakh;
+    ahead.set(r.team, a);
+  }
+  return ahead;
+}
+
 function missedRealTargets(data: SeasonData, state: AuctionState, t: TeamState, role: Role): number {
   let n = 0;
   for (const r of data.results) {
@@ -163,16 +202,43 @@ function need(data: SeasonData, state: AuctionState, t: TeamState, p: PoolPlayer
 }
 
 /** Decide, once per lot, which AI teams are interested and the most each will pay. */
-function aiLimitsFor(data: SeasonData, state: AuctionState, p: PoolPlayer): Record<TeamId, number> {
+function aiLimitsFor(data: SeasonData, state: AuctionState, p: PoolPlayer): { limits: Record<TeamId, number>; firm: TeamId[] } {
   const limits: Record<TeamId, number> = {};
+  const firm: TeamId[] = [];
   const real = realResult(data, p.id);
   const k = state.settings.realism;
   const realTeam = real ? state.teams[real.team] : undefined;
   const realTeamCanChase = !!realTeam && !realTeam.human && !fits(data, realTeam, p);
+  // How hard he was really fought over: 0 = went at base, 1 = WAR_RATIO× base or more. History weighs
+  // more in a real bidding war: the real buyer turns up, rivals come and push close to the real price.
+  // w is the realism weight for this lot: k when he went at base, up to k(2 − k) in a full war, 0 at realism 0.
+  const war = real ? Math.max(0, Math.min(1, Math.log(real.priceLakh / p.basePriceLakh) / Math.log(WAR_RATIO))) : 0;
+  const w = k * (1 + (1 - k) * war);
   // Second-round lots count as late in the auction.
   const progress = state.round === 2 ? 1 : state.cursor / Math.max(1, state.order.length - 1);
+  const upcoming = k > 0 ? upcomingRealTargets(data, state) : null;
+  // Every player who really sold above base had an underbidder who went to one step below the price.
+  // History doesn't name him, so one rival that could have afforded it plays the part.
+  let underbidder: TeamId | null = null;
+  if (k > 0 && real && realTeamCanChase && real.priceLakh > p.basePriceLakh) {
+    const rivals = Object.values(state.teams).filter(t => !t.human && t.id !== real.team && !fits(data, t, p) && maxBidLakh(data, t) > p.basePriceLakh);
+    const can = rivals.filter(t => maxBidLakh(data, t) >= real.priceLakh * 0.5);
+    const pick = can.length ? can[Math.floor(rand(state, 0, can.length))] : rivals.sort((a, b) => maxBidLakh(data, b) - maxBidLakh(data, a))[0];
+    underbidder = pick?.id ?? null;
+  }
   for (const t of Object.values(state.teams)) {
     if (t.human || fits(data, t, p)) continue;
+    // Realism: keep a slot (and some purse) for each player this team really bought that is still to come,
+    // so it doesn't fill up on early lots and miss the players it really went for. Not in the accelerated
+    // round, where late fillers are what's left to buy.
+    const ahead = upcoming?.get(t.id);
+    let reserveLakh = 0;
+    if (ahead && real?.team !== t.id && t.id !== underbidder && state.round === 1) {
+      const slots = data.rules.squadMax - t.squad.length;
+      if (slots - Math.ceil(k * ahead.n) <= 0) continue;
+      if (p.overseas && data.rules.overseasMax - overseasCount(t) - Math.ceil(k * ahead.os) <= 0) continue;
+      reserveLakh = Math.round(k * PURSE_KEEP * ahead.lakh);
+    }
     const m = state.market[p.id]!;
     // The franchise's own taste (personality.ts) shapes its free-market view of the player.
     const like = taste(personalityOf(t.id), p, m.rating, progress, t.id);
@@ -188,25 +254,34 @@ function aiLimitsFor(data: SeasonData, state: AuctionState, p: PoolPlayer): Reco
     if (real && real.team === t.id) {
       history = 1; // the real buyer turns up
       // Blend "what they really paid" with "what the market thinks", by the realism setting.
-      value = k * real.priceLakh * (1 + 0.15 * u) + (1 - k) * market;
+      value = w * real.priceLakh * (1 + 0.15 * u) + (1 - w) * market;
+    } else if (real && t.id === underbidder) {
+      history = 1;
+      value = w * real.priceLakh * (UNDERBID_LO + (0.98 - UNDERBID_LO) * u) + (1 - w) * market;
     } else if (real) {
       // Rivals: with high realism they act as underbidders, pushing the price towards the real figure but
       // stopping short of it, unless the real buyer can't chase (then it's a free market for that player).
-      const anchored = realTeamCanChase ? k : 0;
-      history = 0.7 * nd * (realTeamCanChase ? 0.6 : 1);
-      value = anchored * real.priceLakh * (0.6 + 0.37 * u) + (1 - anchored) * market;
+      const anchored = realTeamCanChase ? w : 0;
+      history = nd * (realTeamCanChase ? RIVAL_BASE + RIVAL_WAR * war : 0.7);
+      const lo = 0.6 + WAR_FLOOR * war;
+      value = anchored * real.priceLakh * (lo + (0.97 - lo) * u) + (1 - anchored) * market;
     } else {
       // Went unsold in reality.
       history = (p.status === 'capped' ? 0.14 : 0.05) * nd * like * 0.4;
       value = market;
     }
-    let interest = k * history + (1 - k) * free;
+    let interest = w * history + (1 - w) * free;
+    // The real buyer and the underbidder of a real bidding war turn up for it.
+    if (k > 0 && real && (real.team === t.id || t.id === underbidder)) interest = Math.max(interest, w + (1 - w) * war);
     if (state.round === 2) interest *= 0.6;
     if (rand(state, 0, 1) >= interest) continue;
-    const cap = Math.min(maxBidLakh(data, t), Math.round(value));
-    if (cap >= p.basePriceLakh) limits[t.id] = cap;
+    const cap = Math.min(maxBidLakh(data, t) - reserveLakh, Math.round(value));
+    if (cap >= p.basePriceLakh) {
+      limits[t.id] = cap;
+      if (k > 0 && real && war > FIRM_WAR && (real.team === t.id || t.id === underbidder)) firm.push(t.id);
+    }
   }
-  return limits;
+  return { limits, firm };
 }
 
 /** AI teams that would bid right now at the next amount. */
@@ -231,7 +306,7 @@ export function aiStep(data: SeasonData, state: AuctionState): TeamId | null {
   let r = rand(state, 0, weights.reduce((a, b) => a + b, 0));
   let pick = cands[0]!;
   for (let i = 0; i < cands.length; i++) { r -= weights[i]!; if (r <= 0) { pick = cands[i]!; break; } }
-  if (amount > 0.85 * lot.aiLimits[pick]! && rand(state, 0, 1) < hesitation(personalityOf(pick))) { delete lot.aiLimits[pick]; return null; }
+  if (amount > 0.85 * lot.aiLimits[pick]! && !lot.aiFirm?.includes(pick) && rand(state, 0, 1) < hesitation(personalityOf(pick))) { delete lot.aiLimits[pick]; return null; }
   bid(data, state, pick);
   return pick;
 }
@@ -405,7 +480,8 @@ function openLot(data: SeasonData, state: AuctionState): void {
       state.cursor++;
       continue;
     }
-    state.lot = { playerId: p.id, bidLakh: null, leader: null, bids: [], aiLimits: aiLimitsFor(data, state, p), status: 'open' };
+    const ai = aiLimitsFor(data, state, p);
+    state.lot = { playerId: p.id, bidLakh: null, leader: null, bids: [], aiLimits: ai.limits, ...(ai.firm.length ? { aiFirm: ai.firm } : {}), status: 'open' };
     return;
   }
 }

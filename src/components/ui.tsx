@@ -1,6 +1,6 @@
 // Small shared pieces: the bidding paddle (the game's signature shape), buttons, team swatches.
 
-import type { ButtonHTMLAttributes, CSSProperties, ReactNode } from 'react';
+import type { ButtonHTMLAttributes, CSSProperties, ReactNode, Ref } from 'react';
 
 export function cx(...c: (string | false | null | undefined)[]) {
   return c.filter(Boolean).join(' ');
@@ -27,7 +27,7 @@ export function TeamDot({ color, className }: { color: string; className?: strin
 
 type Variant = 'brass' | 'ghost' | 'quiet' | 'team';
 
-export function Button({ variant = 'ghost', className, style, teamColor, teamOn, children, ...rest }: ButtonHTMLAttributes<HTMLButtonElement> & { variant?: Variant; teamColor?: string; teamOn?: string; children: ReactNode }) {
+export function Button({ variant = 'ghost', className, style, teamColor, teamOn, children, ...rest }: ButtonHTMLAttributes<HTMLButtonElement> & { variant?: Variant; teamColor?: string; teamOn?: string; children: ReactNode; ref?: Ref<HTMLButtonElement> }) {
   const base = 'inline-flex min-h-11 items-center justify-center gap-2 rounded-xl px-4 font-semibold transition-[transform,background-color,opacity] duration-150 active:scale-[0.97] disabled:opacity-40 disabled:active:scale-100';
   const v: Record<Variant, string> = {
     brass: 'bg-brass text-hall hover:bg-[#ffc65c]',

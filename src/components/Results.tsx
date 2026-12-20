@@ -13,6 +13,7 @@ import type { PublicAuction } from '../room/protocol';
 import { Backdrop } from './Backdrop';
 import { Button, TeamDot, cx } from './ui';
 import { usePlayerCard } from './PlayerSheet';
+import { battingOrder } from '../lib/battingOrder';
 import type { SimInput } from '../sim/model';
 import { getSeasonMeta, getSeasonModel } from '../data/load';
 import type { PlayerLine, SeasonSummary, TeamOdds } from '../sim/season';
@@ -47,7 +48,7 @@ export function Results({ client, data, auction, controls, isHost, onExit }: Pro
 
   const ranked: Ranked[] = useMemo(() => squads.map(st => {
     const bought = st.squad.filter(p => p.priceLakh !== null);
-    return { id: st.id, g: grade(st, data.rules), spent: bought.reduce((a, p) => a + p.priceLakh!, 0), left: st.purseLakh, bought, odds: summary?.teams.find(o => o.id === st.id) ?? null };
+    return { id: st.id, g: inBattingOrder(grade(st, data.rules), data.season), spent: bought.reduce((a, p) => a + p.priceLakh!, 0), left: st.purseLakh, bought, odds: summary?.teams.find(o => o.id === st.id) ?? null };
   // Hold the order steady while the odds tick up, then re-sort once when the season sim is done.
   }).sort((a, b) => !running && a.odds && b.odds ? b.odds.title - a.odds.title || b.odds.avgPoints - a.odds.avgPoints : b.g.score - a.g.score), [squads, data.rules, summary, running]);
   const favourite = summary ? ranked.reduce((x, y) => ((y.odds?.title ?? 0) > (x.odds?.title ?? 0) ? y : x)) : ranked[0]!;
@@ -160,6 +161,11 @@ function Name({ id, className, children }: { id: string; className?: string; chi
       {children}
     </button>
   );
+}
+
+/** The XI as a batting order (grade() picks it by rating). */
+function inBattingOrder(g: Grade, season: number): Grade {
+  return { ...g, xi: battingOrder(g.xi, getSeasonModel(season).stats) };
 }
 
 function SimProgress({ done, total }: { done: number; total: number }) {
@@ -331,11 +337,11 @@ function SquadCard({ data, r, rank, ownerName, summary, running }: { data: Seaso
       <div className="flex items-end justify-between gap-3 px-5 pb-4 pt-5" style={{ background: `linear-gradient(135deg, ${t.colors.primary}, color-mix(in oklab, ${t.colors.primary} 40%, #110d27))`, color: t.colors.onPrimary }}>
         <div className="min-w-0">
           <div className="text-sm font-semibold opacity-80">{ownerName} · #{rank}</div>
-          <div className="font-display truncate text-4xl font-black uppercase leading-none">{t.name}</div>
+          <div className="font-display text-[clamp(1.75rem,8vw,2.25rem)] font-black uppercase leading-[0.92] [overflow-wrap:anywhere] [text-wrap:balance]">{t.name}</div>
           {r.odds && <div className="tabular mt-1 text-sm font-semibold opacity-85">Final {pct(r.odds.final)} · top four {pct(r.odds.playoffs)} · {r.odds.avgPoints.toFixed(1)} pts</div>}
         </div>
         <div className="flex-none text-right">
-          <div className="font-display tabular text-7xl font-black leading-none">{r.odds ? pct(r.odds.title) : '…'}</div>
+          <div className="font-display tabular text-[clamp(3.25rem,15vw,4.5rem)] font-black leading-none">{r.odds ? pct(r.odds.title) : '…'}</div>
           <div className="text-xs font-semibold opacity-80">title chance</div>
         </div>
       </div>

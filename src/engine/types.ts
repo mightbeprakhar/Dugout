@@ -111,6 +111,8 @@ export interface Lot {
   bids: Bid[];
   /** Most each interested AI team will pay for this lot. Hidden from players in the UI. */
   aiLimits: Record<TeamId, number>;
+  /** AI teams that bid to their limit without hesitating: the real buyer and underbidder of a real bidding war. */
+  aiFirm?: TeamId[];
   /** 'rtm': the hammer fell but the old franchise may still match (see Lot.rtm). */
   status: 'open' | 'rtm' | 'sold' | 'unsold';
   rtm?: RtmState;

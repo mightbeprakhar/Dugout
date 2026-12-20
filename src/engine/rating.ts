@@ -61,11 +61,14 @@ export function freeMarketValue(rating: number, basePriceLakh: number, scale = 1
 /**
  * How much money this auction has, relative to the free-market curve: the curve is in lakh, but
  * purses grew about threefold from 2008 to 2025 and a mini-auction has far less to spend. The scale
- * makes the free-market values of the best players, one per open squad slot, add up to 75% of
- * the purses in the room (more, and purses bind before taste does). Pre-auction facts only: purses, squad sizes, ratings and base prices.
+ * makes the free-market values of the best players, one per open squad slot, add up to MARKET_SHARE of
+ * the purses in the room. Pre-auction facts only: purses, squad sizes, ratings and base prices.
  */
+/** The free market's share of the purses in the room (more, and purses bind before taste does). */
+const MARKET_SHARE = 0.6;
+
 export function marketScale(players: { rating: number; basePriceLakh: number }[], purseLakh: number, openSlots: number): number {
   const top = players.map(p => freeMarketValue(p.rating, p.basePriceLakh)).sort((a, b) => b - a).slice(0, Math.max(1, openSlots));
   const sum = top.reduce((s, v) => s + v, 0);
-  return sum > 0 ? Math.max(0.3, Math.min(4, (0.75 * purseLakh) / sum)) : 1;
+  return sum > 0 ? Math.max(0.3, Math.min(4, (MARKET_SHARE * purseLakh) / sum)) : 1;
 }

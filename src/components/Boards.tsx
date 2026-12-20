@@ -10,6 +10,7 @@ import { squadOf, summaries, teamMeta } from '../lib/squads';
 import type { Member, PublicAuction, PublicLot } from '../room/protocol';
 import { TeamDot, cx } from './ui';
 import { usePlayerCard } from './PlayerSheet';
+import type { Stars } from '../client/useStars';
 
 interface BoardProps {
   data: SeasonData;
@@ -52,7 +53,8 @@ export function TeamBoard({ data, auction, lot, members, mine, passed, onPick, p
                 <span className="block truncate text-[13px] font-semibold leading-tight">
                   {owner ? owner.name : <span title={personalityOf(t.id).blurb}>AI <span className="font-normal text-mute">· {personalityOf(t.id).label}</span></span>}
                   {me && owner?.name !== 'You' && <span className="text-brass"> · you</span>}
-                  {owner && !owner.online && <span className="text-mute"> · away</span>}
+                  {owner && !owner.online && <span className="text-mute"> · offline</span>}
+                  {owner?.autoPass && <span className="text-[#ff9aa9]" title={owner.autoPass === 'away' ? 'No bid or pass for a while, so passing on every lot until they act' : 'Passing on lots except starred players and roles the team still needs'}> · {owner.autoPass === 'away' ? 'away, auto-pass' : 'auto-pass'}</span>}
                   {passed.includes(r.id) && lot?.status === 'open' && <span className="text-mute"> · out</span>}
                 </span>
                 <span className="block text-[11px] text-mute">{r.slotsLeft} slots · {r.overseasLeft} overseas</span>
@@ -74,7 +76,7 @@ const ROLE_COLOR: Record<Role, string> = { WK: '#9fe3c4', BAT: '#f2b544', AR: '#
 
 type Tab = 'squad' | 'next' | 'log';
 
-export function InfoTabs({ data, auction, focus, setFocus, mine }: { data: SeasonData; auction: PublicAuction; focus: TeamId; setFocus: (t: TeamId) => void; mine: TeamId[] }) {
+export function InfoTabs({ data, auction, focus, setFocus, mine, stars }: { data: SeasonData; auction: PublicAuction; focus: TeamId; setFocus: (t: TeamId) => void; mine: TeamId[]; stars?: Stars }) {
   const [tab, setTab] = useState<Tab>('squad');
   const tabs: [Tab, string][] = [['squad', mine.includes(focus) || !mine.length ? 'Squad' : `${focus} squad`], ['next', 'Up next'], ['log', 'Hammer log']];
   return (
@@ -89,7 +91,7 @@ export function InfoTabs({ data, auction, focus, setFocus, mine }: { data: Seaso
       </div>
       <div className="scroll-thin max-h-[420px] overflow-y-auto p-3 lg:max-h-[calc(100dvh-420px)] lg:min-h-[280px]">
         {tab === 'squad' && <SquadView data={data} auction={auction} team={focus} mine={mine} setFocus={setFocus} />}
-        {tab === 'next' && <UpNext data={data} auction={auction} />}
+        {tab === 'next' && <UpNext data={data} auction={auction} stars={stars} />}
         {tab === 'log' && <HammerLog data={data} auction={auction} />}
       </div>
     </div>
@@ -149,7 +151,7 @@ function Row({ id, name, role, overseas, right, highlight }: { id: PlayerId; nam
   );
 }
 
-function UpNext({ data, auction }: { data: SeasonData; auction: PublicAuction }) {
+function UpNext({ data, auction, stars }: { data: SeasonData; auction: PublicAuction; stars?: Stars }) {
   const upcoming = auction.order.slice(auction.cursor + 1, auction.cursor + 25).map(id => player(data, id));
   if (!upcoming.length) return <p className="text-sm text-mute">This is the last lot{auction.round === 1 ? ' before the accelerated round' : ''}.</p>;
   let lastSet = '';
@@ -161,7 +163,16 @@ function UpNext({ data, auction }: { data: SeasonData; auction: PublicAuction })
         return (
           <div key={p.id}>
             {head && <div className="mb-1 mt-2 text-xs text-mute first:mt-0">{setLabel(p.set)}</div>}
-            <Row id={p.id} name={p.name} role={p.role} overseas={p.overseas} right={money(p.basePriceLakh)} />
+            {stars ? (
+              <div className="flex items-center gap-1">
+                <div className="min-w-0 flex-1"><Row id={p.id} name={p.name} role={p.role} overseas={p.overseas} right={money(p.basePriceLakh)} /></div>
+                <button type="button" onClick={() => stars.toggle(p.id)} aria-pressed={stars.has(p.id)} aria-label={`${stars.has(p.id) ? 'Unstar' : 'Star'} ${p.name}`}
+                  title="Starred players are never auto-passed"
+                  className={cx('grid size-10 flex-none place-items-center rounded-lg text-lg leading-none hover:bg-hall-3', stars.has(p.id) ? 'text-brass' : 'text-mute')}>
+                  {stars.has(p.id) ? '★' : '☆'}
+                </button>
+              </div>
+            ) : <Row id={p.id} name={p.name} role={p.role} overseas={p.overseas} right={money(p.basePriceLakh)} />}
           </div>
         );
       })}

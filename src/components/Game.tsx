@@ -12,6 +12,8 @@ import type { RoomView } from '../room/protocol';
 import { bidBlock, nextBidFor } from '../lib/bidding';
 import { money } from '../lib/format';
 import { teamMeta } from '../lib/squads';
+import { skipWarning, type SkipWarning } from '../lib/skip';
+import { useStars } from '../client/useStars';
 import { setSoundEnabled, sfxBid, sfxGoing, sfxNewLot, sfxSold, sfxUnsold, soundEnabled, unlockAudio } from '../lib/sound';
 import { Backdrop } from './Backdrop';
 import { InfoTabs, TeamBoard } from './Boards';
@@ -49,6 +51,12 @@ function GameScreen({ client, controls, roomCode, onExit, data }: Props & { data
   const [raiseTo, setRaiseTo] = useState(0);
   const lastSeq = useRef(0);
   const openCard = usePlayerCard();
+  // Online rooms: auto-pass and stars (a shared screen has nobody to wait for).
+  const online = !client.local;
+  const stars = useStars(client);
+  const meMember = view?.members.find(m => m.id === client.me);
+  const myAuto = online && controls.length === 1 ? meMember?.autoPass ?? null : null;
+  const setAuto = useCallback((on: boolean) => { if (controls[0]) send({ t: 'autopass', team: controls[0].team, on }); }, [controls, send]);
   const rtmActor = rtmActorOf(lot);
   const rtmControl = controls.find(c => c.team === rtmActor) ?? null;
 
@@ -95,7 +103,15 @@ function GameScreen({ client, controls, roomCode, onExit, data }: Props & { data
     unlockAudio();
     send(lot.rtm.stage === 'raise' ? { t: 'rtm', team: rtmControl.team, toLakh: yes ? raiseTo : null } : { t: 'rtm', team: rtmControl.team, use: yes }, rtmControl.memberId);
   }, [rtmControl, lot?.rtm, raiseTo, send]);
-  const simSet = useCallback(() => { if (isHost) send({ t: 'sim', until: 'set' }); }, [isHost, send]);
+  // Skipping makes every human franchise pass, so say what that costs before doing it.
+  const [skip, setSkip] = useState<(SkipWarning & { until: 'set' | 'end' }) | null>(null);
+  const requestSkip = useCallback((until: 'set' | 'end') => {
+    if (!isHost || !auction) return;
+    const w = skipWarning(data, auction, mine, until);
+    if (w.ask) setSkip({ ...w, until });
+    else send({ t: 'sim', until });
+  }, [isHost, auction, data, mine, send]);
+  const simSet = useCallback(() => requestSkip('set'), [requestSkip]);
   const togglePause = useCallback(() => {
     if (!isHost || !view) return;
     send({ t: view.stage === 'paused' ? 'resume' : 'pause' });
@@ -165,8 +181,11 @@ function GameScreen({ client, controls, roomCode, onExit, data }: Props & { data
               {menu && (
                 <motion.div initial={{ opacity: 0, y: -6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -6 }} className="absolute right-0 top-12 z-40 grid w-64 gap-1 rounded-2xl border border-line bg-hall-2 p-2 shadow-2xl" onClick={() => setMenu(false)}>
                   {isHost && <MenuItem onClick={simSet} hint="S">Skip the rest of this set</MenuItem>}
-                  {isHost && <MenuItem onClick={() => send({ t: 'sim', until: 'end' })}>Skip to the results</MenuItem>}
+                  {isHost && <MenuItem onClick={() => requestSkip('end')}>Skip to the results</MenuItem>}
                   {isHost && <SpeedPicker value={view.settings.speed} onChange={speed => send({ t: 'settings', settings: { speed } })} />}
+                  {online && controls.length === 1 && (
+                    <MenuItem onClick={() => setAuto(!myAuto)}>{myAuto ? 'Stop auto-pass' : 'Auto-pass (keeps ★ and roles you need)'}</MenuItem>
+                  )}
                   <MenuItem onClick={() => { const v = !showReality; setShowReality(v); localStorage.setItem('dugout:reality', v ? 'on' : 'off'); }}>
                     {showReality ? 'Hide' : 'Show'} what really happened
                   </MenuItem>
@@ -194,12 +213,26 @@ function GameScreen({ client, controls, roomCode, onExit, data }: Props & { data
           ) : (
             <Dock data={data} client={client} controls={controls} onBid={bid} onPass={pass} canSim={isHost} onSim={simSet} />
           ))}
+          {myAuto && (
+            <div role="status" className="flex items-center justify-between gap-3 rounded-2xl border border-[#ff9aa9]/40 bg-hall-2/70 px-4 py-2 text-sm">
+              <span>{myAuto === 'away' ? 'You’ve been away, so you’re passing on every lot.' : 'Auto-pass is on: passing unless a player is starred or you still need his role.'}</span>
+              <Button variant="ghost" className="flex-none" onClick={() => setAuto(false)}>{myAuto === 'away' ? 'I’m back' : 'Stop'}</Button>
+            </div>
+          )}
           {!controls.length && <p className="text-center text-sm text-mute">You’re watching. Franchises are claimed in the lobby before the auction starts.</p>}
         </div>
         <div className="order-3 min-w-0">
-          <InfoTabs data={data} auction={auction} focus={focus} setFocus={setFocus} mine={mine} />
+          <InfoTabs data={data} auction={auction} focus={focus} setFocus={setFocus} mine={mine} stars={online && controls.length ? stars : undefined} />
         </div>
       </main>
+
+      <AnimatePresence>
+        {skip && (
+          <ConfirmDialog key="skip" title={skip.title} lines={skip.lines} confirm={skip.confirm}
+            onCancel={() => setSkip(null)}
+            onConfirm={() => { send({ t: 'sim', until: skip.until }); setSkip(null); }} />
+        )}
+      </AnimatePresence>
 
       <AnimatePresence>
         {toast && (
@@ -312,6 +345,40 @@ function Dock({ data, client, controls, onBid, onPass, canSim, onSim }: { data: 
           </div>
         )}
       </div>
+    </div>
+  );
+}
+
+/** An in-app confirm: Esc or the backdrop cancels, focus starts on Cancel so Space can't skip by accident. */
+function ConfirmDialog({ title, lines, confirm, onConfirm, onCancel }: { title: string; lines: string[]; confirm: string; onConfirm: () => void; onCancel: () => void }) {
+  const cancel = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    cancel.current?.focus();
+    const onKey = (e: KeyboardEvent) => {
+      // Capture phase, so the game's own shortcuts (Space bids, Esc pauses) don't fire underneath.
+      if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); onCancel(); }
+      else if (e.key === ' ' || e.key.length === 1) e.stopPropagation();
+    };
+    window.addEventListener('keydown', onKey, true);
+    return () => window.removeEventListener('keydown', onKey, true);
+  }, [onCancel]);
+  return (
+    <div className="fixed inset-0 z-50 grid place-items-end p-3 sm:place-items-center" role="presentation">
+      <motion.div aria-hidden="true" className="absolute inset-0 bg-black/60" onClick={onCancel}
+        initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0, transition: { duration: 0.15 } }} />
+      <motion.div role="alertdialog" aria-modal="true" aria-labelledby="confirm-title" aria-describedby="confirm-body"
+        initial={{ opacity: 0, y: 24, scale: 0.98 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, y: 12, transition: { duration: 0.15 } }}
+        transition={{ type: 'spring', stiffness: 420, damping: 34 }}
+        className="relative w-full max-w-md rounded-[24px] border border-line bg-hall-2 p-5 shadow-2xl">
+        <h2 id="confirm-title" className="font-display text-3xl font-extrabold uppercase leading-none">{title}</h2>
+        <div id="confirm-body" className="mt-3 grid gap-1.5 text-[15px]">
+          {lines.map((l, i) => <p key={l} className={i > 0 ? 'font-semibold text-[#ff9aa9]' : undefined}>{l}</p>)}
+        </div>
+        <div className="mt-5 flex flex-wrap justify-end gap-2">
+          <Button ref={cancel} variant="quiet" className="min-h-12" onClick={onCancel}>Cancel</Button>
+          <Button variant="brass" className="min-h-12" onClick={onConfirm}>{confirm}</Button>
+        </div>
+      </motion.div>
     </div>
   );
 }

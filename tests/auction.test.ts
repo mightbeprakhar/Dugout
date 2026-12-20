@@ -143,3 +143,36 @@ describe('team personalities', () => {
     expect(of(['GT', 'SRH', 'RR'])).toBeGreaterThan(of(['DC', 'PBKS', 'LSG', 'RCB']) + 0.1);
   });
 });
+
+describe('realism 0.7 lands near the real auction', () => {
+  // A guard on the tuning in aiLimitsFor and marketScale (full table: `npm run sim -- 0.7 20 <year>`).
+  it.each([2027, 2025, 2011])('%i sells about as many players for about the same money', year => {
+    const d = getSeason(year);
+    const runs = 4;
+    let sold = 0, spent = 0;
+    for (let i = 0; i < runs; i++) {
+      const s = createAuction(d, { realism: 0.7, humans: [] }, `guard-${i}`);
+      simulateUntil(d, s, () => false);
+      const v = Object.values(s.sold);
+      sold += v.length;
+      spent += v.reduce((a, x) => a + x.priceLakh, 0);
+    }
+    const realSpend = d.results.reduce((a, r) => a + r.priceLakh, 0);
+    expect(sold / runs / d.results.length).toBeGreaterThan(0.88);
+    expect(sold / runs / d.results.length).toBeLessThan(1.12);
+    expect(spent / runs / realSpend).toBeGreaterThan(0.82);
+    expect(spent / runs / realSpend).toBeLessThan(1.15);
+  });
+
+  it('keeps the real buyer and his underbidder in a real bidding war at realism 0.7, and nobody at realism 0', () => {
+    const d = getSeason(2027);
+    const war = d.results.reduce((a, b) => (b.priceLakh / player(d, b.playerId).basePriceLakh > a.priceLakh / player(d, a.playerId).basePriceLakh ? b : a));
+    const at = (realism: number) => {
+      const s = createAuction(d, { realism, humans: [] }, 'war');
+      simulateUntil(d, s, p => p.id === war.playerId);
+      return s.lot!;
+    };
+    expect(at(0.7).aiFirm).toContain(war.team);
+    expect(at(0).aiFirm).toBeUndefined();
+  });
+});

@@ -12,7 +12,8 @@ import { Portrait } from './Portrait';
 import { Paddle, cx } from './ui';
 import { StatLine, useCard, usePlayerCard } from './PlayerSheet';
 
-export type Call = 'none' | 'once' | 'twice';
+import { hammerCall, type Call } from '../lib/hammerCall';
+export type { Call };
 
 interface Props {
   data: SeasonData;
@@ -131,9 +132,9 @@ export function Stage({ data, auction, lot, view, receivedAt, onCall, showRealit
 
       <div className="relative mt-3">
         <span className={cx('font-display pointer-events-none absolute -top-7 right-0 text-xl font-bold uppercase tracking-wide', call === 'twice' ? 'text-ball' : 'text-[#ff9aa9]')} aria-live="polite">
-          {view.stage === 'paused' ? 'Paused' : lot.status === 'open' ? (call === 'once' ? 'Going once' : call === 'twice' ? 'Going twice' : '') : ''}
+          {view.stage === 'paused' ? 'Paused' : lot.status === 'open' && lot.bids.length > 0 ? (call === 'once' ? 'Going once' : call === 'twice' ? 'Going twice' : '') : ''}
         </span>
-        <Fuse view={view} receivedAt={receivedAt} onCall={c => { setCall(c); onCall(c); }} />
+        <Fuse view={view} receivedAt={receivedAt} bids={lot.bids.length} onCall={c => { setCall(c); onCall(c); }} />
       </div>
 
       <BidTicker data={data} lot={lot} />
@@ -220,7 +221,7 @@ const RatingMeter = memo(function RatingMeter({ value }: { value: number }) {
 });
 
 /** The hammer timer: a fuse that burns down, drawn every frame without re-rendering React. */
-function Fuse({ view, receivedAt, onCall }: { view: RoomView; receivedAt: number; onCall: (c: Call) => void }) {
+function Fuse({ view, receivedAt, bids, onCall }: { view: RoomView; receivedAt: number; bids: number; onCall: (c: Call) => void }) {
   const bar = useRef<HTMLSpanElement>(null);
   const cb = useRef(onCall);
   cb.current = onCall;
@@ -241,13 +242,13 @@ function Fuse({ view, receivedAt, onCall }: { view: RoomView; receivedAt: number
     const tick = () => {
       const f = Math.max(0, Math.min(1, (endsAt - performance.now()) / clock.totalMs));
       set(f);
-      const c: Call = f < 0.22 ? 'twice' : f < 0.5 ? 'once' : 'none';
+      const c = hammerCall(f, bids);
       if (c !== lastCall) { lastCall = c; cb.current(c); }
       if (f > 0) raf = requestAnimationFrame(tick);
     };
     raf = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(raf);
-  }, [clock, stage, receivedAt]);
+  }, [clock, stage, receivedAt, bids]);
 
   return (
     <span className="relative block h-2 overflow-hidden rounded-full bg-hall-3" role="presentation">

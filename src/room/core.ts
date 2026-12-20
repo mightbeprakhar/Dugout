@@ -4,11 +4,11 @@
 // shared-screen play, so there is exactly one implementation of the game flow. It has no I/O: the
 // host environment gives it a scheduler and calls broadcast hooks.
 
-import { aiCandidates, aiRtmAction, aiStep, aiWantsToBid, bid as engineBid, canBid, closeLot, createAuction, nextBidLakh, nextLot, player, rtmActor, rtmDecide, rtmMaxRaise, settleRtm, simulateLot, simulateUntil, type RtmAction } from '../engine/auction';
-import type { AuctionState, SeasonData, TeamId } from '../engine/types';
+import { aiCandidates, aiRtmAction, aiStep, aiWantsToBid, bid as engineBid, canBid, closeLot, createAuction, needsRole, nextBidLakh, nextLot, player, rtmActor, rtmDecide, rtmMaxRaise, settleRtm, simulateLot, simulateUntil, type RtmAction } from '../engine/auction';
+import type { AuctionState, PlayerId, SeasonData, TeamId } from '../engine/types';
 import { personalityOf, reaction } from '../engine/personality';
 import { availableSeasons, getSeason, getSeasonMeta, latestSeason } from '../data/load';
-import { HAMMER_MS, REVEAL_MS, RTM_MS } from './protocol';
+import { AWAY_LOTS, HAMMER_MS, REVEAL_MS, RTM_MS } from './protocol';
 import type { ClientMsg, GameEvent, Member, PublicAuction, PublicLot, RoomSettings, RoomView, Speed, Stage } from './protocol';
 
 export interface Scheduler {
@@ -47,6 +47,8 @@ export interface Snapshot {
   remainingMs: number;
   auctionRev: number;
   seq: number;
+  /** Each member's starred players (private: never in a view). */
+  stars?: Record<string, PlayerId[]>;
 }
 
 const SPEEDS: Speed[] = ['normal', 'fast', 'turbo'];
@@ -75,6 +77,10 @@ export class RoomCore {
   private pausedRemaining = 0;
   private pauseRequested = false;
   private timers: { ai?: unknown; hammer?: unknown; next?: unknown } = {};
+  /** Auto-pass: each member's starred players, lots in a row they sat through, and who acted on this lot. */
+  private stars = new Map<string, Set<PlayerId>>();
+  private idle = new Map<string, number>();
+  private acted = new Set<string>();
   private eventSeq = 0;
 
   constructor(opts: CoreOptions) {
@@ -129,14 +135,60 @@ export class RoomCore {
       case 'claim': return this.claim(m, msg.team);
       case 'settings': return isHost ? this.updateSettings(msg.settings) : 'Only the host can change settings';
       case 'start': return isHost ? this.start() : 'Only the host can start';
-      case 'bid': return m.team === msg.team ? this.humanBid(msg.team, msg.amountLakh) : 'That is not your franchise';
-      case 'pass': return m.team === msg.team ? this.pass(msg.team) : 'That is not your franchise';
-      case 'rtm': return m.team === msg.team ? this.humanRtm(msg.team, msg) : 'That is not your franchise';
+      case 'bid': return m.team === msg.team ? this.acting(m, this.humanBid(msg.team, msg.amountLakh)) : 'That is not your franchise';
+      case 'pass': return m.team === msg.team ? this.acting(m, this.pass(msg.team)) : 'That is not your franchise';
+      case 'rtm': return m.team === msg.team ? this.acting(m, this.humanRtm(msg.team, msg)) : 'That is not your franchise';
+      case 'autopass': return m.team === msg.team ? this.setAutoPass(m, msg.on) : 'That is not your franchise';
+      case 'stars': this.stars.set(m.id, new Set(msg.ids.slice(0, 300))); return null;
       case 'sim': return isHost ? this.sim(msg.until) : 'Only the host can skip ahead';
       case 'pause': return isHost ? this.pause() : 'Only the host can pause';
       case 'resume': return isHost ? this.resume() : 'Only the host can resume';
       case 'vote': return this.vote(m, msg.team);
       case 'rematch': return isHost ? this.rematch() : 'Only the host can start a new auction';
+    }
+  }
+
+  // ---------- auto-pass ----------
+
+  /** A member did something on this lot: they're here. Away auto-pass ends; a chosen one stays. */
+  private acting(m: Member, err: string | null): string | null {
+    if (err) return err;
+    this.acted.add(m.id);
+    this.idle.set(m.id, 0);
+    if (m.autoPass === 'away') { delete m.autoPass; this.changed(false); }
+    return null;
+  }
+
+  private setAutoPass(m: Member, on: boolean): string | null {
+    if (on) m.autoPass = 'on'; else delete m.autoPass;
+    this.idle.set(m.id, 0);
+    if (on) this.applyAutoPass(m);
+    this.changed(false);
+    this.checkFastResolve();
+    return null;
+  }
+
+  /** Pass for a member on auto-pass, unless (chosen auto-pass only) the player is starred or the team needs his role. */
+  private applyAutoPass(m: Member): void {
+    const s = this.state;
+    if (!s?.lot || s.lot.status !== 'open' || !m.team || !m.autoPass || !s.teams[m.team]?.human) return;
+    if (s.lot.leader === m.team) return;
+    if (m.autoPass === 'on') {
+      const p = player(this.data, s.lot.playerId);
+      if (this.stars.get(m.id)?.has(p.id) || needsRole(this.data, s.teams[m.team]!, p.role)) return;
+    }
+    this.passed.add(m.team);
+  }
+
+  /** The hammer fell on the full timer: anyone who could have bid and did nothing moves closer to auto-pass. */
+  private countIdle(): void {
+    if (this.local) return; // a shared screen has nobody to be away
+    const waiting = new Set(this.activeHumans());
+    for (const m of this.members) {
+      if (!m.team || this.acted.has(m.id) || !waiting.has(m.team)) continue;
+      const n = (this.idle.get(m.id) ?? 0) + 1;
+      this.idle.set(m.id, n);
+      if (n >= AWAY_LOTS && !m.autoPass) m.autoPass = 'away';
     }
   }
 
@@ -195,6 +247,8 @@ export class RoomCore {
     this.auctionRev++;
     if (s.phase === 'finished' || !s.lot) return this.toResults();
     this.passed.clear();
+    this.acted.clear();
+    for (const m of this.members) this.applyAutoPass(m);
     this.totalMs = this.hammerMs();
     if (!keepEvent) this.emit({ kind: 'lot', playerId: s.lot.playerId });
     if (this.pauseRequested) {
@@ -288,6 +342,7 @@ export class RoomCore {
   private hammer(): void {
     const s = this.state;
     if (!s || this.stage !== 'bidding') return;
+    this.countIdle();
     closeLot(this.data, s);
     this.afterHammer(1);
   }
@@ -482,6 +537,7 @@ export class RoomCore {
       stage: this.stage, state: this.state ? structuredClone(this.state) : null, passed: [...this.passed], votes: { ...this.votes },
       remainingMs: this.stage === 'bidding' ? Math.max(0, this.deadline - this.sched.now()) : this.stage === 'paused' ? this.pausedRemaining : this.totalMs,
       auctionRev: this.auctionRev, seq: this.seq,
+      stars: Object.fromEntries([...this.stars].map(([id, set]) => [id, [...set]])),
     };
   }
 
@@ -494,6 +550,8 @@ export class RoomCore {
     this.state = snap.state;
     this.passed = new Set(snap.passed);
     this.votes = { ...snap.votes };
+    this.stars = new Map(Object.entries(snap.stars ?? {}).map(([id, ids]) => [id, new Set(ids)]));
+    this.idle.clear();
     this.auctionRev = snap.auctionRev + 1;
     this.seq = snap.seq;
     this.stage = snap.stage;
