@@ -4,11 +4,12 @@
 import { useMemo, useState } from 'react';
 import { player } from '../engine/auction';
 import { personalityOf } from '../engine/personality';
-import type { Role, SeasonData, TeamId } from '../engine/types';
+import type { PlayerId, Role, SeasonData, TeamId } from '../engine/types';
 import { money, ROLE_LABEL, setLabel } from '../lib/format';
 import { squadOf, summaries, teamMeta } from '../lib/squads';
 import type { Member, PublicAuction, PublicLot } from '../room/protocol';
 import { TeamDot, cx } from './ui';
+import { usePlayerCard } from './PlayerSheet';
 
 interface BoardProps {
   data: SeasonData;
@@ -124,24 +125,27 @@ function SquadView({ data, auction, team, mine, setFocus }: { data: SeasonData; 
       {bought.length > 0 && (
         <div>
           <div className="mb-1 text-xs text-mute">Bought tonight</div>
-          {bought.map(p => <Row key={p.playerId} name={p.name} role={p.role} overseas={p.overseas} right={money(p.priceLakh)} highlight />)}
+          {bought.map(p => <Row key={p.playerId} id={p.playerId} name={p.name} role={p.role} overseas={p.overseas} right={money(p.priceLakh)} highlight />)}
         </div>
       )}
       <div>
         <div className="mb-1 text-xs text-mute">Retained</div>
-        {squad.filter(p => p.priceLakh === null).map(p => <Row key={p.playerId} name={p.name} role={p.role} overseas={p.overseas} right="" />)}
+        {squad.filter(p => p.priceLakh === null).map(p => <Row key={p.playerId} id={p.playerId} name={p.name} role={p.role} overseas={p.overseas} right="" />)}
       </div>
     </div>
   );
 }
 
-function Row({ name, role, overseas, right, highlight }: { name: string; role: Role; overseas: boolean; right: string; highlight?: boolean }) {
+const ROW = 'grid w-full items-center gap-2 border-b border-line py-1.5 text-left text-sm last:border-0 min-h-10 rounded-sm hover:bg-hall-3/60 focus-visible:bg-hall-3/60';
+
+function Row({ id, name, role, overseas, right, highlight }: { id: PlayerId; name: string; role: Role; overseas: boolean; right: string; highlight?: boolean }) {
+  const open = usePlayerCard();
   return (
-    <div className="grid grid-cols-[38px_minmax(0,1fr)_auto] items-center gap-2 border-b border-line py-1.5 text-sm last:border-0">
+    <button type="button" onClick={() => open(id)} aria-label={`${name}: full card`} className={cx(ROW, 'grid-cols-[38px_minmax(0,1fr)_auto]')}>
       <span className="rounded-md px-1 py-0.5 text-center text-[10px] font-bold text-hall" style={{ background: ROLE_COLOR[role] }}>{role}</span>
       <span className={cx('truncate', highlight && 'font-semibold')}>{name}{overseas && <span className="text-[#ff9aa9]"> ✈</span>}</span>
       <span className="tabular text-mute">{right}</span>
-    </div>
+    </button>
   );
 }
 
@@ -157,7 +161,7 @@ function UpNext({ data, auction }: { data: SeasonData; auction: PublicAuction })
         return (
           <div key={p.id}>
             {head && <div className="mb-1 mt-2 text-xs text-mute first:mt-0">{setLabel(p.set)}</div>}
-            <Row name={p.name} role={p.role} overseas={p.overseas} right={money(p.basePriceLakh)} />
+            <Row id={p.id} name={p.name} role={p.role} overseas={p.overseas} right={money(p.basePriceLakh)} />
           </div>
         );
       })}
@@ -166,6 +170,7 @@ function UpNext({ data, auction }: { data: SeasonData; auction: PublicAuction })
 }
 
 function HammerLog({ data, auction }: { data: SeasonData; auction: PublicAuction }) {
+  const open = usePlayerCard();
   const entries = auction.log.slice(-60).reverse();
   if (!entries.length) return <p className="text-sm text-mute">Every hammer lands here, newest first.</p>;
   return (
@@ -174,11 +179,11 @@ function HammerLog({ data, auction }: { data: SeasonData; auction: PublicAuction
         const p = player(data, e.playerId);
         const t = e.kind === 'sold' ? teamMeta(data, e.team) : null;
         return (
-          <div key={`${e.playerId}-${e.round}-${i}`} className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-2 border-b border-line py-1.5 text-sm last:border-0">
+          <button type="button" onClick={() => open(e.playerId)} aria-label={`${p.name}: full card`} key={`${e.playerId}-${e.round}-${i}`} className={cx(ROW, 'grid-cols-[auto_minmax(0,1fr)_auto]')}>
             {t ? <TeamDot color={t.colors.primary} /> : <TeamDot color="#ffffff22" />}
             <span className="truncate">{p.name} <span className="text-mute">{t ? `to ${t.id}` : 'unsold'}</span></span>
             <span className="tabular text-mute">{e.kind === 'sold' ? money(e.priceLakh) : ''}</span>
-          </div>
+          </button>
         );
       })}
     </div>

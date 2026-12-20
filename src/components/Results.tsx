@@ -3,7 +3,7 @@
 // outlook, cap races, a sample season, a reality check on each buy, the room vote and a share card.
 
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
-import { useMemo, useState } from 'react';
+import { useMemo, useState, type ReactNode } from 'react';
 import { grade, type Grade } from '../engine/grade';
 import type { SeasonData, SquadEntry, TeamId } from '../engine/types';
 import type { Control, RoomClient } from '../client/types';
@@ -12,6 +12,7 @@ import { teamMeta, teamState } from '../lib/squads';
 import type { PublicAuction } from '../room/protocol';
 import { Backdrop } from './Backdrop';
 import { Button, TeamDot, cx } from './ui';
+import { usePlayerCard } from './PlayerSheet';
 import type { SimInput } from '../sim/model';
 import { getSeasonMeta, getSeasonModel } from '../data/load';
 import type { PlayerLine, SeasonSummary, TeamOdds } from '../sim/season';
@@ -151,6 +152,16 @@ export function Results({ client, data, auction, controls, isHost, onExit }: Pro
 
 const SIM_RUNS = 1000;
 
+/** A player's name that opens his full card. */
+function Name({ id, className, children }: { id: string; className?: string; children: ReactNode }) {
+  const open = usePlayerCard();
+  return (
+    <button type="button" onClick={() => open(id)} className={cx('-my-1 min-h-8 text-left underline-offset-4 hover:underline focus-visible:underline', className)}>
+      {children}
+    </button>
+  );
+}
+
 function SimProgress({ done, total }: { done: number; total: number }) {
   if (done >= total) return null;
   return (
@@ -260,7 +271,7 @@ function CapList({ title, rows, data, mine }: { title: string; rows: { p: Player
           return (
             <li key={p.id} className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-2 border-b border-line py-1.5 last:border-0">
               <TeamDot color={t.colors.primary} />
-              <span className="min-w-0"><span className={cx('block truncate', mine.includes(p.team) && 'text-brass')}>{p.name} <span className="text-mute">{p.team}</span></span><span className="block text-xs text-mute">{line}</span></span>
+              <span className="min-w-0"><Name id={p.id} className={cx('block max-w-full truncate', mine.includes(p.team) && 'text-brass')}>{p.name} <span className="text-mute">{p.team}</span></Name><span className="block text-xs text-mute">{line}</span></span>
               <span className="font-display tabular text-xl font-bold">{pct(chance)}</span>
             </li>
           );
@@ -336,7 +347,7 @@ function SquadCard({ data, r, rank, ownerName, summary, running }: { data: Seaso
             <ul className="grid gap-1.5 text-sm">
               {keyPlayers.map(p => (
                 <li key={p.id} className="border-b border-line pb-1.5 last:border-0">
-                  <div className="truncate font-semibold">{p.name}</div>
+                  <Name id={p.id} className="block max-w-full truncate font-semibold">{p.name}</Name>
                   <div className="text-xs text-mute">
                     {[p.runs >= 60 && `${Math.round(p.runs)} runs, SR ${Math.round(p.strikeRate)}`, p.wickets >= 3 && `${p.wickets.toFixed(1)} wkts, econ ${p.economy.toFixed(2)}`].filter(Boolean).join(' · ') || 'Fringe role'} per season
                   </div>
@@ -352,7 +363,7 @@ function SquadCard({ data, r, rank, ownerName, summary, running }: { data: Seaso
           <ol className="grid gap-0.5 text-sm">
             {r.g.xi.map((p, i) => (
               <li key={p.playerId} className="flex justify-between gap-2 border-b border-line py-1 last:border-0">
-                <span className="truncate"><span className="tabular mr-2 text-mute">{i + 1}</span>{p.name}{p.overseas && <span className="text-[#ff9aa9]"> ✈</span>}</span>
+                <Name id={p.playerId} className="truncate"><span className="tabular mr-2 text-mute">{i + 1}</span>{p.name}{p.overseas && <span className="text-[#ff9aa9]"> ✈</span>}</Name>
                 <span className="text-mute">{ROLE_LABEL[p.role]}</span>
               </li>
             ))}
@@ -367,7 +378,7 @@ function SquadCard({ data, r, rank, ownerName, summary, running }: { data: Seaso
               const v = verdict(data, p, r.id);
               return (
                 <li key={p.playerId} className="border-b border-line pb-1.5 last:border-0">
-                  <div className="flex justify-between gap-2"><span className="truncate font-semibold">{p.name}</span><span className="tabular">{money(p.priceLakh)}</span></div>
+                  <div className="flex justify-between gap-2"><Name id={p.playerId} className="truncate font-semibold">{p.name}</Name><span className="tabular">{money(p.priceLakh)}</span></div>
                   <div className={cx('text-xs', v.tone === 'good' ? 'text-[#9fe3c4]' : v.tone === 'bad' ? 'text-[#ff9aa9]' : 'text-mute')}>{v.text}</div>
                 </li>
               );

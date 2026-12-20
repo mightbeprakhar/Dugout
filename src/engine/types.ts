@@ -20,6 +20,8 @@ export interface PoolPlayer {
   prevTeam?: TeamId;
   /** Teams in this auction he played for in earlier IPL seasons, most recent last (from Cricsheet). */
   played?: TeamId[];
+  /** Sim skills from his IPL record before the auction (stats.json), when he has one. */
+  skill?: { bat: number; bowl: number; m: number };
 }
 
 export interface RetainedPlayer {
@@ -27,7 +29,7 @@ export interface RetainedPlayer {
   name: string;
   role: Role;
   overseas: boolean;
-  ratingEstimate: number; // placeholder tier until the stats pipeline exists
+  ratingEstimate: number; // from his record or retention price, both known before the auction
 }
 
 export interface TeamSeason {

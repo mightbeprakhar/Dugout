@@ -18,7 +18,8 @@ export interface SeasonMeta {
   teams: { id: string; name: string; colors: { primary: string; onPrimary: string } }[];
   pool: number;
   sold: number;
-  spendLakh: number;
+  /** Money in the room at the start: every franchise's purse. */
+  purseLakh: number;
   retained: number;
   rtm: boolean;
   impactPlayer: boolean;
@@ -86,7 +87,12 @@ export function registerSeason(f: SeasonFiles): void {
     type: f.season.type as 'mini' | 'mega',
     rules: f.season.rules,
     teams: f.teams,
-    pool: f.pool.map(p => (f.stats[p.id]?.teams ? { ...p, played: f.stats[p.id]!.teams } : p)),
+    // Pre-auction record only (stats.json holds matches before the auction): never results.json.
+    pool: f.pool.map(p => {
+      const st = f.stats[p.id];
+      if (!st) return p;
+      return { ...p, ...(st.teams ? { played: st.teams } : {}), skill: { bat: st.bat, bowl: st.bowl, m: st.m } };
+    }),
     results: f.results,
   };
   const grounds = venuesFile.venues as Omit<Venue, 'home'>[];

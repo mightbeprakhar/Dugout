@@ -35,8 +35,8 @@
     "squads": "Cricsheet IPL ball-by-ball data, 2008-2026 (cricsheet.org, via the github.com/ritesh-ojha/IPL-DATASET mirror): squads who played each season, and every player's record before the auction",
     "purses": "Remaining purses after the Nov 2018 retentions, as reported",
     "notes": [
-      "Only the players who went under the hammer and are in the ledger are in the pool, mostly the ones who were sold; the full register and the real lot order are not in our sources, so sets and order are arranged by us in the IPL style.",
-      "Base prices missing from the ledger are estimated from the sale price; capped status is a guess from the base price."
+      "Only the players who went under the hammer and are in the ledger are in the pool, mostly the ones who were sold; the full register and the real lot order are not in our sources, so sets and order are arranged by us in the IPL style, from base price and each player's record before the auction.",
+      "Base prices missing from the ledger are estimated from the player's IPL record before the auction (never from the sale price); capped status is a guess from the base price, or from that record when the base is missing."
     ]
   }
 }

@@ -19,6 +19,55 @@ export interface StatLine {
   keeper?: boolean;
   /** Teams of this season he played for in earlier IPL seasons, most recent last. */
   teams?: string[];
+  // ---- stat sheet (career before the auction; any field that would be 0 is left out) ----
+  /** Batting innings, high score, fifties, hundreds, fours, sixes, dot balls faced. */
+  i?: number; hs?: number; h50?: number; h100?: number; f4?: number; s6?: number; df?: number;
+  /** Batting runs and balls by phase: [powerplay runs, balls, middle runs, balls, death runs, balls]. */
+  bp?: number[];
+  /** Usual batting position (average, one decimal). */
+  pos?: number;
+  /** Dot balls bowled, best figures (wickets, runs). */
+  db?: number; bw?: number; br?: number;
+  /** Bowling runs and balls by phase, same layout as bp. */
+  wp?: number[];
+  /** Catches and stumpings. */
+  ct?: number; st?: number;
+  /** Form: the last IPL season before the auction (year, matches, runs, balls, outs, wickets, balls, runs conceded). */
+  ls?: { y: number; m: number; r?: number; bf?: number; o?: number; w?: number; bb?: number; rc?: number };
+}
+
+/** The stat-sheet part of a StatLine: career totals before `season`, and the last season's headline numbers. */
+function sheet(p: CsPerson, season: number): Partial<StatLine> {
+  const c = { i: 0, hs: 0, h50: 0, h100: 0, f4: 0, s6: 0, df: 0, bp: [0, 0, 0, 0, 0, 0], pos: 0, posN: 0, db: 0, bw: 0, br: 0, wp: [0, 0, 0, 0, 0, 0], ct: 0, st: 0 };
+  let lastY = 0;
+  for (const [y, s] of p.seasons) {
+    if (y >= season) continue;
+    const k = s.card;
+    c.i += s.bat.inn; c.hs = Math.max(c.hs, k.hs); c.h50 += k.i50; c.h100 += k.i100; c.f4 += s.bat.f4; c.s6 += s.bat.s6; c.df += k.dotF;
+    for (let j = 0; j < 3; j++) { c.bp[2 * j]! += k.bR[j]!; c.bp[2 * j + 1]! += k.bB[j]!; c.wp[2 * j]! += k.wR[j]!; }
+    c.wp[1]! += s.bowl.pp; c.wp[3]! += s.bowl.mid; c.wp[5]! += s.bowl.death;
+    c.pos += k.posSum; c.posN += k.posN;
+    c.db += k.dotB; c.ct += k.ct; c.st += k.st;
+    if (k.bestW > c.bw || (k.bestW === c.bw && k.bestW > 0 && k.bestR < c.br)) { c.bw = k.bestW; c.br = k.bestR; }
+    if (y > lastY) lastY = y;
+  }
+  const out: Partial<StatLine> = {};
+  const put = <K extends keyof StatLine>(key: K, v: StatLine[K] | undefined, keep: boolean) => { if (keep && v !== undefined) out[key] = v; };
+  put('i', c.i, c.i > 0); put('hs', c.hs, c.hs > 0); put('h50', c.h50, c.h50 > 0); put('h100', c.h100, c.h100 > 0);
+  put('f4', c.f4, c.f4 > 0); put('s6', c.s6, c.s6 > 0); put('df', c.df, c.df > 0);
+  put('bp', c.bp, c.bp.some(x => x > 0));
+  put('pos', Math.round((c.pos / Math.max(1, c.posN)) * 10) / 10, c.posN > 0);
+  put('db', c.db, c.db > 0); put('bw', c.bw, c.bw > 0); put('br', c.br, c.wp[1]! + c.wp[3]! + c.wp[5]! > 0);
+  put('wp', c.wp, c.wp.some(x => x > 0));
+  put('ct', c.ct, c.ct > 0); put('st', c.st, c.st > 0);
+  const l = p.seasons.get(lastY);
+  if (l) {
+    const ls: NonNullable<StatLine['ls']> = { y: lastY, m: l.m };
+    if (l.bat.r) ls.r = l.bat.r; if (l.bat.b) ls.bf = l.bat.b; if (l.bat.o) ls.o = l.bat.o;
+    if (l.bowl.w) ls.w = l.bowl.w; if (l.bowl.b) ls.bb = l.bowl.b; if (l.bowl.r) ls.rc = l.bowl.r;
+    out.ls = ls;
+  }
+  return out;
 }
 
 // Where an exactly league-average record lands. Tuned with `npm run season` so the engine stays at ~186/6.
@@ -106,6 +155,7 @@ export function skillsFor(cs: Cricsheet, p: CsPerson | null, season: number, rol
 
   return {
     m: tot.m, r: tot.r, bf: tot.bf, o: tot.o, w: tot.w, bb: tot.bb, rc: tot.rc, last: tot.last,
+    ...sheet(p, season),
     bat: round(clamp(batSkill, 0.03, 1.05)), bowl: round(clamp(bowlSkill, 0, 1.05)), bowlType,
     ...(tot.keep >= 3 ? { keeper: true } : {}),
   };
@@ -119,10 +169,6 @@ export function phaseBowlType(p: CsPerson | null, before: number): 'pace' | 'spi
   return b >= 60 ? (mid / b > 0.62 ? 'spin' : 'pace') : undefined;
 }
 
-/** Rating (45-95) implied by the skills, for players with no price-based estimate. */
-export function ratingFromSkills(role: Role, s: { bat: number; bowl: number }): number {
-  const q = role === 'BAT' ? (s.bat - 0.4) / 0.55 : role === 'WK' ? (s.bat - 0.36) / 0.55 : role === 'AR' ? Math.max((s.bat - 0.28) / 0.45, (s.bowl - 0.3) / 0.42) * 0.6 + Math.min((s.bat - 0.28) / 0.45, (s.bowl - 0.3) / 0.42) * 0.4 : (s.bowl - 0.42) / 0.55;
-  return Math.round(clamp(45 + 50 * q, 45, 95));
-}
+export { ratingFromSkills } from '../../src/engine/rating';
 
 const round = (x: number) => Math.round(x * 1000) / 1000;

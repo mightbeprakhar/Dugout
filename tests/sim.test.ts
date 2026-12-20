@@ -107,7 +107,8 @@ describe('season', () => {
   });
 
   it('favours a stronger squad', () => {
-    const boosted: SimInput = { ...input, teams: input.teams.map(t => t.id === 'DC' ? { ...t, squad: t.squad.map(p => ({ ...p, rating: Math.min(95, p.rating + 15) })) } : t) };
+    // Ratings only shape players with no IPL record, so swap DC's squad for unknowns rated 95.
+    const boosted: SimInput = { ...input, teams: input.teams.map(t => t.id === 'DC' ? { ...t, squad: t.squad.map(p => ({ ...p, playerId: `${p.playerId}~star`, rating: 95 })) } : t) };
     const base = out.teams.find(t => t.id === 'DC')!;
     const strong = simulateSeasons(boosted, model, 'test-seed', 150).teams.find(t => t.id === 'DC')!;
     expect(strong.avgPoints).toBeGreaterThan(base.avgPoints + 2);

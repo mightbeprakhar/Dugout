@@ -17,6 +17,7 @@ import { Backdrop } from './Backdrop';
 import { InfoTabs, TeamBoard } from './Boards';
 import { Results } from './Results';
 import { Stage, type Call } from './Stage';
+import { PlayerSheetProvider, usePlayerCard } from './PlayerSheet';
 import { Button, Kbd, Paddle, cx } from './ui';
 
 interface Props {
@@ -29,7 +30,7 @@ interface Props {
 export function Game(props: Props) {
   const data = useSeason(props.client.view?.settings.season);
   if (!data) return <div className="grid min-h-dvh place-items-center text-mute"><Backdrop />Setting up the hall…</div>;
-  return <GameScreen {...props} data={data} />;
+  return <PlayerSheetProvider data={data}><GameScreen {...props} data={data} /></PlayerSheetProvider>;
 }
 
 /** Whose call a pending Right to Match is: the old team (claim, match) or the winning bidder (raise). */
@@ -44,9 +45,10 @@ function GameScreen({ client, controls, roomCode, onExit, data }: Props & { data
   const [sound, setSound] = useState(true);
   const [menu, setMenu] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
-  const [showReality, setShowReality] = useState(true);
+  const [showReality, setShowReality] = useState(false);
   const [raiseTo, setRaiseTo] = useState(0);
   const lastSeq = useRef(0);
+  const openCard = usePlayerCard();
   const rtmActor = rtmActorOf(lot);
   const rtmControl = controls.find(c => c.team === rtmActor) ?? null;
 
@@ -56,7 +58,7 @@ function GameScreen({ client, controls, roomCode, onExit, data }: Props & { data
   }, [lot?.rtm?.stage, lot?.rtm?.priceLakh, data]);
 
   useEffect(() => { if (mine.length && !mine.includes(focus)) setFocus(mine[0]!); }, [mine, focus]);
-  useEffect(() => { setSound(soundEnabled()); setShowReality(localStorage.getItem('dugout:reality') !== 'off'); }, []);
+  useEffect(() => { setSound(soundEnabled()); setShowReality(localStorage.getItem('dugout:reality') === 'on'); }, []);
 
   // sounds and toasts follow room events
   useEffect(() => {
@@ -117,11 +119,12 @@ function GameScreen({ client, controls, roomCode, onExit, data }: Props & { data
       if (k === ' ' && controls[0]) { e.preventDefault(); bid(controls[0]); }
       else if (k === 'p') controls.forEach(pass);
       else if (k === 's') simSet();
+      else if (k === 'i' && lot) openCard(lot.playerId);
       else if (k === 'escape') togglePause();
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [controls, bid, pass, simSet, togglePause, view?.stage, rtm, rtmControl]);
+  }, [controls, bid, pass, simSet, togglePause, view?.stage, rtm, rtmControl, lot, openCard]);
 
   const onCall = useCallback((c: Call) => { if (c !== 'none') sfxGoing(); }, []);
 

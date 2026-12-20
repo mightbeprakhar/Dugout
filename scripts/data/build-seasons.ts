@@ -10,6 +10,7 @@ import { join } from 'node:path';
 import type { PoolPlayer, RealResult, Role, Rules, Status, TeamSeason } from '../../src/engine/types';
 import { franchiseOf, matchPerson, norm, readCricsheet, readCsv, slug, type Cricsheet, type CsPerson } from './sources';
 import { phaseBowlType, ratingFromSkills, skillsFor, type StatLine } from './skills';
+import { priorRating } from '../../src/engine/rating';
 
 const SRC = process.argv[2];
 if (!SRC) { console.error('usage: tsx scripts/data/build-seasons.ts <sources-dir>'); process.exit(1); }
@@ -86,8 +87,8 @@ const CONFIGS: Config[] = [
     slabs: [10, 20, 30, 50, 100, 150, 200],
     sources: { results: KALIL, squads: CRICSHEET, retentions: 'Retention lists and the 60 Cr purse with 12.5 / 9.5 / 7.5 / 5.5 / 4 Cr deductions, as widely reported in Jan 2014' },
     notes: [
-      'Only the 154 players who were sold are in the pool: the full register (with the unsold players) and the real lot order are not in our sources, so sets and order are arranged by us in the IPL style.',
-      'Base prices are estimated from the sale price and the 2014 slabs, and capped/uncapped status is a guess from the base price. Overseas status comes from the sold list.',
+      'Only the 154 players who were sold are in the pool: the full register (with the unsold players) and the real lot order are not in our sources, so sets and order are arranged by us in the IPL style, from base price and each player\'s record before the auction.',
+      'Base prices are not in our sources: they are estimated from each player\'s IPL record before the auction and the 2014 slabs (never from the sale price). Capped/uncapped status for Indian players is a guess from that record. Overseas status comes from the sold list.',
       'Purses follow the retention deductions (60 Cr less 12.5 / 9.5 / 7.5 / 5.5 / 4 Cr per retained player); RTM cards per team (up to 3, five retentions and RTMs combined) are approximate.',
       'Squad limits (16-27, 9 overseas) and bid steps are approximate.',
       'RTM eligibility uses the 2013 squads that played (Cricsheet).',
@@ -109,8 +110,8 @@ const CONFIGS: Config[] = [
     slabs: [20, 30, 40, 50, 75, 100, 150, 200],
     sources: { results: KALIL, squads: CRICSHEET, retentions: 'Retention lists and remaining purses announced 4 Jan 2018 (80 Cr purse; 15 / 11 / 7 Cr deductions for three, 12.5 / 8.5 for two, 12.5 for one)' },
     notes: [
-      'Only the 169 players who were sold are in the pool: the full 578-player register and the real lot order are not in our sources, so sets and order are arranged by us in the IPL style.',
-      'Base prices are estimated from the sale price and the 2018 slabs, and capped/uncapped status is a guess from the base price.',
+      'Only the 169 players who were sold are in the pool: the full 578-player register and the real lot order are not in our sources, so sets and order are arranged by us in the IPL style, from base price and each player\'s record before the auction.',
+      'Base prices are not in our sources: they are estimated from each player\'s IPL record before the auction and the 2018 slabs (never from the sale price). Capped/uncapped status for Indian players is a guess from that record.',
       'RTM cards follow the rule of five retentions and RTMs combined, at most three RTMs; CSK and RR (back from suspension) could match players from their 2015 squads.',
       'Steve Smith and David Warner were retained but later banned for the 2018 season; the simulator still lets them play.',
     ],
@@ -133,7 +134,7 @@ const CONFIGS: Config[] = [
       squads: CRICSHEET, purses: 'Remaining purses after retentions and the GT/LSG draft, as announced',
     },
     notes: [
-      'The dataset has the players who went under the hammer (sold or unsold), not the full 590 register; the real lot order and sets are not in it, so sets and order are arranged by us in the IPL style.',
+      'The dataset has the players who went under the hammer (sold or unsold), not the full 590 register; the real lot order and sets are not in it, so sets and order are arranged by us in the IPL style, from base price and each player\'s record before the auction.',
       'Capped/uncapped status is inferred from the base price; nationality comes from other seasons\' lists where the dataset lacks it.',
     ],
     sim: {
@@ -153,7 +154,7 @@ const CONFIGS: Config[] = [
     ledger: {},
     sources: { ledger: LEDGER, squads: CRICSHEET, purses: 'Remaining purses after the Nov 2022 retentions, as announced' },
     notes: [
-      'The pool is every player on the auction list (sold or unsold, from iplt20.com); the real lot order is not in our sources, so sets and order are arranged by us in the IPL style.',
+      'The pool is every player on the auction list (sold or unsold, from iplt20.com); the real lot order is not in our sources, so sets and order are arranged by us in the IPL style, from base price and each player\'s record before the auction.',
       'Capped/uncapped status is inferred from the base price.',
     ],
     sim: {
@@ -173,7 +174,7 @@ const CONFIGS: Config[] = [
     ledger: {},
     sources: { ledger: LEDGER, squads: CRICSHEET, purses: 'Remaining purses after the Nov 2023 retentions and trades, as announced' },
     notes: [
-      'The pool is every player on the auction list (sold or unsold, from iplt20.com); the real lot order is not in our sources, so sets and order are arranged by us in the IPL style.',
+      'The pool is every player on the auction list (sold or unsold, from iplt20.com); the real lot order is not in our sources, so sets and order are arranged by us in the IPL style, from base price and each player\'s record before the auction.',
       'Capped status is a guess from the base price.',
     ],
     sim: {
@@ -230,8 +231,8 @@ const USD_SLABS = [20000, 50000, 100000, 150000, 200000, 300000, 400000];
 const usdSlabs = (rate: number) => [...new Set(USD_SLABS.map(u => Math.max(5, Math.round((u * rate) / 1e5 / 5) * 5)))];
 const OLD_NOTES = (usd?: number) => [
   ...(usd ? [`The auction was held in US dollars; prices are shown in rupees at ₹${usd} to the dollar.`] : []),
-  'Only the players who went under the hammer and are in the ledger are in the pool, mostly the ones who were sold; the full register and the real lot order are not in our sources, so sets and order are arranged by us in the IPL style.',
-  'Base prices missing from the ledger are estimated from the sale price; capped status is a guess from the base price.',
+  'Only the players who went under the hammer and are in the ledger are in the pool, mostly the ones who were sold; the full register and the real lot order are not in our sources, so sets and order are arranged by us in the IPL style, from base price and each player\'s record before the auction.',
+  'Base prices missing from the ledger are estimated from the player\'s IPL record before the auction (never from the sale price); capped status is a guess from the base price, or from that record when the base is missing.',
 ];
 const DERIVED_NOTE = 'Retained squads combine the retentions, trades and direct signings in the ledger with players Cricsheet shows playing for the same franchise the season before and after, so retained players who never played are missing.';
 const EST_PURSE = 'Remaining purses are not in our sources: each team gets what it really spent plus a quarter, and at least half the typical purse.';
@@ -318,7 +319,7 @@ const LEDGER_CONFIGS: Config[] = [
     season: 2021, type: 'mini', auctionDate: '2021-02-18', venue: 'Chennai', teams: T21,
     rules: base(20), purses: { PBKS: 5320, RR: 3785, RCB: 3540, CSK: 1990, MI: 1535, DC: 1340, KKR: 1075, SRH: 1075 }, slabs: [20, 30, 40, 50, 75, 100, 150, 200],
     ledger: {}, sources: { ledger: LEDGER, squads: CRICSHEET, purses: 'Remaining purses after the Jan 2021 retentions and trades, as reported' },
-    notes: ['The pool is every player who went under the hammer (sold or unsold, from iplt20.com); the real lot order is not in our sources, so sets and order are arranged by us in the IPL style.', 'Capped status is a guess from the base price.'],
+    notes: ['The pool is every player who went under the hammer (sold or unsold, from iplt20.com); the real lot order is not in our sources, so sets and order are arranged by us in the IPL style, from base price and each player\'s record before the auction.', 'Capped status is a guess from the base price.'],
     sim: { impactPlayer: false, format: rr(8), neutral: ['chepauk', 'wankhede', 'motera', 'kotla', 'chinnaswamy', 'eden', 'dubai', 'abudhabi', 'sharjah'], playoffs: { q1: 'dubai', eliminator: 'sharjah', q2: 'sharjah', final: 'dubai' }, notes: ['In 2021 no team played at home: the first half was in six Indian cities, the rest in the UAE after a break. League games rotate over those grounds.'] },
   },
   {
@@ -533,11 +534,25 @@ const playedFor = (p: CsPerson | null, year: number, franchise: string) => !!p?.
 
 // ---------- helpers for seasons without an official register ----------
 
-function estimateBase(price: number, slabs: number[]): number {
-  if (slabs.includes(price)) return price;
-  let b = slabs[0]!;
-  for (const s of slabs) if (s <= price * 0.45) b = s;
-  return b;
+/**
+ * Base price, status and standing for a player our sources list without them, from what was known
+ * before the auction only: his IPL record (Cricsheet, earlier seasons), nationality and any later list
+ * that still calls him uncapped. Never from what he sold for: results feed only the AI's realism.
+ */
+function preAuction(name: string, S: number, role: Role, overseas: boolean, slabs: number[], cp: CsPerson | null, base?: number): { base: number; status: Status; fame: number } {
+  const sk = cp ? skillsFor(cs, cp, S, role, 55) : null;
+  const rec = sk ? ratingFromSkills(role, sk) : null;
+  let b = base;
+  if (!b) {
+    const top = slabs[slabs.length - 1]!, at = (i: number) => slabs[Math.min(i, slabs.length - 1)]!;
+    b = rec === null ? (overseas ? at(1) : slabs[0]!) : rec >= 78 ? top : rec >= 70 ? at(Math.ceil(slabs.length / 2)) : rec >= 62 ? at(1) : slabs[0]!;
+  }
+  let status: Status;
+  if (overseas) status = 'capped';
+  else if (base) status = base > slabs[0]! ? 'capped' : 'uncapped';
+  else if (info(name).status === 'uncapped') status = 'uncapped'; // still uncapped in a later list, so uncapped then
+  else status = sk && (sk.m >= 30 || (rec ?? 0) >= 70) ? 'capped' : 'uncapped';
+  return { base: b, status, fame: rec ?? priorRating({ basePriceLakh: b, status, role, set: '' }, slabs[0]!) };
 }
 
 function hash(s: string): number {
@@ -583,9 +598,6 @@ function shuffle<T>(a: T[], seed: string): T[] {
   return a;
 }
 
-// Price-based rating, as the engine estimates it (src/engine/auction.ts estimateRating).
-const ratingFromPrice = (priceLakh: number) => Math.round(Math.max(45, Math.min(95, 60 + 9.5 * Math.log(1 + priceLakh / 100))));
-const ratingFromBase = (base: number, minPrice: number, capped: boolean) => Math.round(Math.max(45, Math.min(95, 55 + 6 * Math.log(base / minPrice) + (capped ? 4 : 0))));
 
 /** Find a name in a list that may spell it differently ("Kunal Singh Rathore" / "Kunal Rathore"). */
 function fuzzyFind(raw: string, list: { id: string; name: string }[]): string | undefined {
@@ -634,7 +646,8 @@ function finishSeason(cfg: Config, drafts: { p: Draft; set: string }[], retained
       // Hand-listed retentions (2014, 2018) are in order of importance; dataset lists are in no order.
       const ordered = !!RETAINED[S];
       const tier = ordered ? [88, 84, 80, 76, 72, 70][Math.min(r.order, 5)]! : 62;
-      let rating = r.priceLakh ? ratingFromPrice(r.priceLakh) : tier;
+      // Retention prices are announced before the auction, so they may inform the rating.
+      let rating = r.priceLakh ? Math.round(Math.max(45, Math.min(95, 60 + 9.5 * Math.log(1 + r.priceLakh / 100)))) : tier;
       const sk = withTeams(skillsFor(cs, cp, S, role, rating, st), cp, S, cfg.teams);
       if (sk) { stats[pid] = sk; if (!r.priceLakh) rating = ordered ? Math.round((ratingFromSkills(role, sk) + tier) / 2) : ratingFromSkills(role, sk); }
       else if (!cp) unmatched.push(`${S} retained ${k.name} (${id})`);
@@ -655,7 +668,8 @@ function finishSeason(cfg: Config, drafts: { p: Draft; set: string }[], retained
     const st = info(p.name).styleType ?? phaseBowlType(cp, S);
     let role = p.role;
     if ((role === 'PACE' || role === 'SPIN') && st) role = st === 'spin' ? 'SPIN' : 'PACE';
-    const rating = real ? ratingFromPrice(real.priceLakh) : ratingFromBase(p.base, cfg.rules.minPlayerPriceLakh, p.status === 'capped');
+    // The stats prior: pre-auction facts only (results.json must never reach a rating).
+    const rating = priorRating({ basePriceLakh: p.base, status: p.status, role, set }, cfg.rules.minPlayerPriceLakh);
     const sk = withTeams(skillsFor(cs, cp, S, role, rating, st), cp, S, cfg.teams);
     if (sk) stats[id] = sk;
     else if (!cp && (real?.priceLakh ?? 0) >= 100) unmatched.push(`${S} ${p.name} (${real?.team} ${real?.priceLakh})`);
@@ -708,14 +722,15 @@ function fromSoldList(cfg: Config): Built {
   const results = rows.map(r => ({ name: display(r.Player!), team: TEAM_OF_NAME[r.Team!]!, priceLakh: Math.round(Number(r.Amount) / 100000) }));
   const drafts: Draft[] = results.map(r => {
     const k = info(r.name);
-    const b = estimateBase(r.priceLakh, cfg.slabs);
     const cp = person(r.name, S, r.team);
+    const role = k.role ?? 'BAT';
+    const pre = preAuction(k.name, S, role, !!k.overseas, cfg.slabs, cp);
     // RTM eligibility: the franchise he played for in its last season before this auction
     let prevTeam: string | undefined;
     for (const t of cfg.teams) if (playedFor(cp, prevYear(t), t)) prevTeam = t;
     return {
-      name: k.name, role: k.role ?? 'BAT', overseas: !!k.overseas, status: k.overseas || b > cfg.slabs[0]! ? 'capped' : 'uncapped',
-      base: b, fame: r.priceLakh, country: k.country ?? (k.overseas ? 'Overseas' : 'India'), prevTeam,
+      name: k.name, role, overseas: !!k.overseas, status: pre.status,
+      base: pre.base, fame: pre.fame, country: k.country ?? (k.overseas ? 'Overseas' : 'India'), prevTeam,
     };
   });
   const retained: Record<string, { name: string; order: number }[]> = {};
@@ -742,7 +757,7 @@ function build2022(cfg: Config): Built {
     const b = parseBase(r['Base Price']!);
     drafts.push({
       name: k.name, role: roleOf(r.TYPE!, k.styleType), overseas: !!k.overseas, status: k.overseas || b > 20 ? 'capped' : 'uncapped',
-      base: b, fame: team ? cost : b, country: k.country ?? (k.overseas ? 'Overseas' : 'India'), prevTeam: r['2021 Squad'] || undefined,
+      base: b, fame: b, country: k.country ?? (k.overseas ? 'Overseas' : 'India'), prevTeam: r['2021 Squad'] || undefined,
     });
     if (team) results.push({ name: k.name, team, priceLakh: cost });
   }
@@ -835,13 +850,13 @@ function buildLedger(cfg: Config): Built {
     const sold = r.status !== 'UNSOLD' && r.team && r.price > 0;
     const team = sold ? ledgerTeam(r.team, S) : undefined;
     const priceLakh = sold ? money(r, r.price) : 0;
-    const base = r.base ? money(r, r.base) : estimateBase(priceLakh || cfg.slabs[0]!, cfg.slabs);
     const cp = person(k.name, S, team);
     const role = k.role ?? roleFromCs(cp, S) ?? 'BAT';
     const overseas = k.overseas ?? csOverseas(cp) ?? false;
+    const pre = preAuction(k.name, S, role, overseas, cfg.slabs, cp, r.base ? money(r, r.base) : undefined);
     drafts.push({
-      name: k.name, role, overseas, status: overseas || base > cfg.slabs[0]! ? 'capped' : 'uncapped',
-      base, fame: priceLakh || base, country: k.country ?? (overseas ? 'Overseas' : 'India'),
+      name: k.name, role, overseas, status: pre.status,
+      base: pre.base, fame: pre.fame, country: k.country ?? (overseas ? 'Overseas' : 'India'),
     });
     if (team) results.push({ name: k.name, team, priceLakh });
   }
@@ -920,8 +935,10 @@ function build2026(cfg: Config): Built {
   // A few late additions are in the results but not in our copy of the list: add them to a final set.
   for (const r of results) if (!fuzzyFind(r.name, drafts.map(d => ({ id: d.p.name, name: d.p.name })))) {
     const k = info(r.name);
-    drafts.push({ p: { name: k.name, role: k.role ?? 'BAT', overseas: !!k.overseas, status: 'capped', base: estimateBase(r.priceLakh, cfg.slabs), fame: r.priceLakh, country: k.country ?? (k.overseas ? 'Overseas' : 'India') }, set: 'LA' });
-    cfg.notes.push(`${k.name} is in the results but not in our copy of the auction list; he is added at the end with an estimated base price.`);
+    const role = k.role ?? 'BAT';
+    const pre = preAuction(k.name, 2026, role, !!k.overseas, cfg.slabs, person(k.name, 2026, r.team));
+    drafts.push({ p: { name: k.name, role, overseas: !!k.overseas, status: pre.status, base: pre.base, fame: pre.fame, country: k.country ?? (k.overseas ? 'Overseas' : 'India') }, set: 'LA' });
+    cfg.notes.push(`${k.name} is in the results but not in our copy of the auction list; he is added at the end with a base price estimated from his IPL record before the auction.`);
   }
   return finishSeason(cfg, drafts, retained, results);
 }
@@ -996,7 +1013,7 @@ function stats2027() {
   for (const p of pool) {
     const real = results.find(r => r.playerId === p.id);
     const cp = person(display(p.name), 2027, real?.team);
-    const rating = real ? ratingFromPrice(real.priceLakh) : ratingFromBase(p.basePriceLakh, 30, p.status === 'capped');
+    const rating = priorRating(p, 30); // pre-auction facts only
     const sk = withTeams(skillsFor(cs, cp, 2027, p.role, rating, info(p.name).styleType ?? phaseBowlType(cp, 2027)), cp, 2027, teams.map(t => t.id));
     if (sk) stats[p.id] = sk; else if (!cp && (real?.priceLakh ?? 0) >= 100) unmatched.push(`2027 ${p.name}`);
   }
@@ -1051,7 +1068,7 @@ function writeCatalog() {
     const sim = JSON.parse(readFileSync(join(dir, 'sim.json'), 'utf8'));
     out.push({
       season: y, type: season.type, auctionDate: season.auctionDate, venue: season.venue, teams: teams.map(t => ({ id: t.id, name: t.name, colors: t.colors })),
-      pool: pool.length, sold: results.length, spendLakh: results.reduce((a, r) => a + r.priceLakh, 0),
+      pool: pool.length, sold: results.length, purseLakh: teams.reduce((a, t) => a + t.purseLakh, 0), // never the real spend: the picker shows this
       retained: teams.reduce((a, t) => a + t.retained.length, 0), rtm: !!season.rules.rtm, impactPlayer: !!sim.impactPlayer,
       soldOnly: pool.length === results.length, blurb: BLURB[y] ?? '',
     });

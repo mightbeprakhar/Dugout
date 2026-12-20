@@ -53,6 +53,20 @@ export interface PlayerStats {
   keeper?: boolean;
   /** Teams of this season he played for in earlier IPL seasons, most recent last. */
   teams?: string[];
+  // Stat sheet, career before the auction (fields that would be 0 are left out; see scripts/data/skills.ts).
+  /** Batting innings, high score, fifties, hundreds, fours, sixes, dot balls faced. */
+  i?: number; hs?: number; h50?: number; h100?: number; f4?: number; s6?: number; df?: number;
+  /** Batting [runs, balls] × [powerplay, middle, death], flattened. */
+  bp?: number[];
+  /** Usual batting position. */
+  pos?: number;
+  /** Dot balls bowled; best figures (wickets/runs). */
+  db?: number; bw?: number; br?: number;
+  /** Bowling [runs, balls] × [powerplay, middle, death], flattened. */
+  wp?: number[];
+  ct?: number; st?: number;
+  /** The last IPL season before the auction. */
+  ls?: { y: number; m: number; r?: number; bf?: number; o?: number; w?: number; bb?: number; rc?: number };
 }
 
 /** data/seasons/<year>/sim.json */

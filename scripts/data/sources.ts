@@ -59,7 +59,19 @@ export const franchiseOf = (id: string) => (id === 'DD' ? 'DC' : id === 'KXIP' ?
 
 export interface BatLine { r: number; b: number; o: number; inn: number; f4: number; s6: number }
 export interface BowlLine { b: number; r: number; w: number; mid: number; pp: number; death: number }
-export interface PlayerSeason { m: number; bat: BatLine; bowl: BowlLine; teams: Set<string>; keep: number }
+/** The stat-sheet extras per season: batting by phase and position, bowling by phase, best figures, fielding. */
+export interface Card {
+  i50: number; i100: number; hs: number; dotF: number;
+  /** Batting runs and balls by phase: powerplay, middle, death. */
+  bR: [number, number, number]; bB: [number, number, number];
+  posSum: number; posN: number;
+  dotB: number;
+  /** Runs conceded by phase (balls are BowlLine pp/mid/death). */
+  wR: [number, number, number];
+  bestW: number; bestR: number;
+  ct: number; st: number;
+}
+export interface PlayerSeason { m: number; bat: BatLine; bowl: BowlLine; teams: Set<string>; keep: number; card: Card }
 export interface CsPerson { id: string; names: Set<string>; seasons: Map<number, PlayerSeason> }
 export interface VenueSeason { runs: number; balls: number; matches: number }
 
@@ -76,6 +88,8 @@ export interface Cricsheet {
 
 const emptyBat = (): BatLine => ({ r: 0, b: 0, o: 0, inn: 0, f4: 0, s6: 0 });
 const emptyBowl = (): BowlLine => ({ b: 0, r: 0, w: 0, mid: 0, pp: 0, death: 0 });
+const emptyCard = (): Card => ({ i50: 0, i100: 0, hs: 0, dotF: 0, bR: [0, 0, 0], bB: [0, 0, 0], posSum: 0, posN: 0, dotB: 0, wR: [0, 0, 0], bestW: 0, bestR: 0, ct: 0, st: 0 });
+const PHASE = { pp: 0, mid: 1, death: 2 } as const;
 const NOT_BOWLER = new Set(['run out', 'retired hurt', 'retired out', 'obstructing the field', 'retired not out']);
 
 /** IPL season of a Cricsheet match ("2007/08" means the 2008 season). */
@@ -86,7 +100,7 @@ export function seasonYear(s: string | number): number {
 }
 
 interface Delivery {
-  batter: string; bowler: string; runs: { batter: number; extras: number; total: number };
+  batter: string; bowler: string; non_striker?: string; runs: { batter: number; extras: number; total: number };
   extras?: { wides?: number; noballs?: number; byes?: number; legbyes?: number };
   wickets?: { kind: string; player_out: string }[];
 }
@@ -118,7 +132,7 @@ export function readCricsheet(dir: string): Cricsheet {
         byName.get(k)!.add(id);
       }
       let s = p.seasons.get(year);
-      if (!s) { s = { m: 0, bat: emptyBat(), bowl: emptyBowl(), teams: new Set(), keep: 0 }; p.seasons.set(year, s); }
+      if (!s) { s = { m: 0, bat: emptyBat(), bowl: emptyBowl(), teams: new Set(), keep: 0, card: emptyCard() }; p.seasons.set(year, s); }
       return s;
     };
     for (const [team, list] of Object.entries(m.info.players)) {
@@ -145,33 +159,65 @@ export function readCricsheet(dir: string): Cricsheet {
     if (!vs.has(year)) vs.set(year, { runs: 0, balls: 0, matches: 0 });
     const vy = vs.get(year)!;
     vy.matches++;
+    const figures = new Map<string, { w: number; r: number }>(); // bowling figures in this match
     for (const inn of m.innings) {
       if (inn.super_over) continue;
       const battedThisInnings = new Set<string>();
+      const inningsRuns = new Map<string, number>();
+      const arrive = (name: string) => {
+        if (battedThisInnings.has(name)) return;
+        battedThisInnings.add(name);
+        const s = ps(name);
+        s.bat.inn++; lg.bat.inn++;
+        s.card.posSum += battedThisInnings.size; s.card.posN++;
+        inningsRuns.set(name, 0);
+      };
       for (const over of inn.overs) {
         const phase = over.over < 6 ? 'pp' : over.over >= 15 ? 'death' : 'mid';
+        const ph = PHASE[phase];
         for (const d of over.deliveries) {
           const wide = !!d.extras?.wides, nb = !!d.extras?.noballs;
-          const bat = ps(d.batter).bat, bowl = ps(d.bowler).bowl;
-          if (!battedThisInnings.has(d.batter)) { battedThisInnings.add(d.batter); bat.inn++; lg.bat.inn++; }
-          if (!wide) { bat.b++; lg.bat.b++; }
+          // the non-striker is in too, from the first ball he's at the crease
+          arrive(d.batter);
+          if (d.non_striker) arrive(d.non_striker);
+          const bs = ps(d.batter), bw = ps(d.bowler);
+          const bat = bs.bat, bowl = bw.bowl;
+          if (!wide) { bat.b++; lg.bat.b++; bs.card.bB[ph]++; if (d.runs.batter === 0) bs.card.dotF++; }
           bat.r += d.runs.batter; lg.bat.r += d.runs.batter;
+          bs.card.bR[ph] += d.runs.batter;
+          inningsRuns.set(d.batter, (inningsRuns.get(d.batter) ?? 0) + d.runs.batter);
           if (d.runs.batter === 4) { bat.f4++; lg.bat.f4++; }
           if (d.runs.batter === 6) { bat.s6++; lg.bat.s6++; }
           const conceded = d.runs.total - (d.extras?.byes ?? 0) - (d.extras?.legbyes ?? 0);
           bowl.r += conceded; lg.bowl.r += conceded;
-          if (!wide && !nb) { bowl.b++; lg.bowl.b++; bowl[phase]++; vy.balls++; }
+          bw.card.wR[ph] += conceded;
+          if (!wide && !nb) { bowl.b++; lg.bowl.b++; bowl[phase]++; vy.balls++; if (conceded === 0) bw.card.dotB++; }
           vy.runs += d.runs.total;
+          const fig = figures.get(d.bowler) ?? { w: 0, r: 0 };
+          fig.r += conceded;
           for (const w of d.wickets ?? []) {
             if (w.kind !== 'retired hurt' && w.kind !== 'retired not out') {
+              arrive(w.player_out);
               const out = ps(w.player_out).bat; out.o++; lg.bat.o++;
-              if (w.player_out !== d.batter && !battedThisInnings.has(w.player_out)) { battedThisInnings.add(w.player_out); out.inn++; }
             }
-            if (!NOT_BOWLER.has(w.kind)) { bowl.w++; lg.bowl.w++; }
-            if (w.kind === 'stumped') ps(fieldersOf(w)[0] ?? '').keep++;
+            if (!NOT_BOWLER.has(w.kind)) { bowl.w++; lg.bowl.w++; fig.w++; }
+            const fielder = fieldersOf(w)[0];
+            if (w.kind === 'stumped' && fielder) { const k = ps(fielder); k.keep++; k.card.st++; }
+            else if (w.kind === 'caught' && fielder) ps(fielder).card.ct++;
+            else if (w.kind === 'caught and bowled') bw.card.ct++;
           }
+          figures.set(d.bowler, fig);
         }
       }
+      for (const [name, r] of inningsRuns) {
+        const c = ps(name).card;
+        if (r >= 100) c.i100++; else if (r >= 50) c.i50++;
+        if (r > c.hs) c.hs = r;
+      }
+    }
+    for (const [name, f] of figures) {
+      const c = ps(name).card;
+      if (f.w > c.bestW || (f.w === c.bestW && (f.r < c.bestR || (c.bestW === 0 && c.bestR === 0)))) { c.bestW = f.w; c.bestR = f.r; }
     }
   }
   people.delete(`name:`);

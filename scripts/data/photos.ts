@@ -66,10 +66,10 @@ function players(): Player[] {
       else if (p.name) all.set(p.id, { id: p.id, name: p.name, country: p.overseas ? OVERSEAS : 'India', notable: true });
     }
   }
-  // Sold for a crore or more.
-  for (const y of years) for (const r of read<{ playerId: string; priceLakh: number }[]>(y, 'results.json')) {
-    const q = all.get(r.playerId);
-    if (q && r.priceLakh >= 100) q.notable = true;
+  // Base price of a crore or more (pre-auction: never the sale price, which would give big buys a photo).
+  for (const y of years) for (const p of read<{ id: string; basePriceLakh: number }[]>(y, 'pool.json')) {
+    const q = all.get(p.id);
+    if (q && p.basePriceLakh >= 100) q.notable = true;
   }
   return [...all.values()].sort((a, b) => a.id.localeCompare(b.id));
 }

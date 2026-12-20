@@ -22,11 +22,11 @@
     "basePriceLakh": 200
   },
   {
-    "id": "phil-salt",
+    "id": "travis-head",
     "lot": 3,
     "set": "BA1",
-    "name": "Phil Salt",
-    "country": "England",
+    "name": "Travis Head",
+    "country": "Australia",
     "overseas": true,
     "role": "BAT",
     "status": "capped",
@@ -44,10 +44,10 @@
     "basePriceLakh": 200
   },
   {
-    "id": "rassie-van-der-dussen",
+    "id": "rilee-rossouw",
     "lot": 5,
     "set": "BA1",
-    "name": "Rassie van der Dussen",
+    "name": "Rilee Rossouw",
     "country": "Overseas",
     "overseas": true,
     "role": "BAT",
@@ -55,11 +55,11 @@
     "basePriceLakh": 200
   },
   {
-    "id": "travis-head",
+    "id": "rassie-van-der-dussen",
     "lot": 6,
     "set": "BA1",
-    "name": "Travis Head",
-    "country": "Australia",
+    "name": "Rassie van der Dussen",
+    "country": "Overseas",
     "overseas": true,
     "role": "BAT",
     "status": "capped",
@@ -77,30 +77,19 @@
     "basePriceLakh": 150
   },
   {
-    "id": "rilee-rossouw",
+    "id": "phil-salt",
     "lot": 8,
     "set": "BA1",
-    "name": "Rilee Rossouw",
-    "country": "Overseas",
+    "name": "Phil Salt",
+    "country": "England",
     "overseas": true,
     "role": "BAT",
     "status": "capped",
     "basePriceLakh": 200
   },
   {
-    "id": "cameron-green",
-    "lot": 9,
-    "set": "AL1",
-    "name": "Cameron Green",
-    "country": "Australia",
-    "overseas": true,
-    "role": "AR",
-    "status": "capped",
-    "basePriceLakh": 200
-  },
-  {
     "id": "craig-overton",
-    "lot": 10,
+    "lot": 9,
     "set": "AL1",
     "name": "Craig Overton",
     "country": "Overseas",
@@ -110,41 +99,8 @@
     "basePriceLakh": 200
   },
   {
-    "id": "jimmy-neesham",
-    "lot": 11,
-    "set": "AL1",
-    "name": "Jimmy Neesham",
-    "country": "Overseas",
-    "overseas": true,
-    "role": "AR",
-    "status": "capped",
-    "basePriceLakh": 200
-  },
-  {
-    "id": "sam-curran",
-    "lot": 12,
-    "set": "AL1",
-    "name": "Sam Curran",
-    "country": "England",
-    "overseas": true,
-    "role": "AR",
-    "status": "capped",
-    "basePriceLakh": 200
-  },
-  {
-    "id": "kane-williamson",
-    "lot": 13,
-    "set": "AL1",
-    "name": "Kane Williamson",
-    "country": "Overseas",
-    "overseas": true,
-    "role": "AR",
-    "status": "capped",
-    "basePriceLakh": 200
-  },
-  {
     "id": "ben-stokes",
-    "lot": 14,
+    "lot": 10,
     "set": "AL1",
     "name": "Ben Stokes",
     "country": "England",
@@ -154,10 +110,54 @@
     "basePriceLakh": 200
   },
   {
+    "id": "kane-williamson",
+    "lot": 11,
+    "set": "AL1",
+    "name": "Kane Williamson",
+    "country": "Overseas",
+    "overseas": true,
+    "role": "AR",
+    "status": "capped",
+    "basePriceLakh": 200
+  },
+  {
+    "id": "cameron-green",
+    "lot": 12,
+    "set": "AL1",
+    "name": "Cameron Green",
+    "country": "Australia",
+    "overseas": true,
+    "role": "AR",
+    "status": "capped",
+    "basePriceLakh": 200
+  },
+  {
+    "id": "jimmy-neesham",
+    "lot": 13,
+    "set": "AL1",
+    "name": "Jimmy Neesham",
+    "country": "Overseas",
+    "overseas": true,
+    "role": "AR",
+    "status": "capped",
+    "basePriceLakh": 200
+  },
+  {
     "id": "jamie-overton",
-    "lot": 15,
+    "lot": 14,
     "set": "AL1",
     "name": "Jamie Overton",
+    "country": "England",
+    "overseas": true,
+    "role": "AR",
+    "status": "capped",
+    "basePriceLakh": 200
+  },
+  {
+    "id": "sam-curran",
+    "lot": 15,
+    "set": "AL1",
+    "name": "Sam Curran",
     "country": "England",
     "overseas": true,
     "role": "AR",
@@ -209,19 +209,8 @@
     "basePriceLakh": 75
   },
   {
-    "id": "tom-latham",
-    "lot": 20,
-    "set": "WK1",
-    "name": "Tom Latham",
-    "country": "Overseas",
-    "overseas": true,
-    "role": "WK",
-    "status": "capped",
-    "basePriceLakh": 100
-  },
-  {
     "id": "heinrich-klaasen",
-    "lot": 21,
+    "lot": 20,
     "set": "WK1",
     "name": "Heinrich Klaasen",
     "country": "South Africa",
@@ -232,10 +221,21 @@
   },
   {
     "id": "shai-hope",
-    "lot": 22,
+    "lot": 21,
     "set": "WK1",
     "name": "Shai Hope",
     "country": "West Indies",
+    "overseas": true,
+    "role": "WK",
+    "status": "capped",
+    "basePriceLakh": 100
+  },
+  {
+    "id": "tom-latham",
+    "lot": 22,
+    "set": "WK1",
+    "name": "Tom Latham",
+    "country": "Overseas",
     "overseas": true,
     "role": "WK",
     "status": "capped",
@@ -264,13 +264,13 @@
     "basePriceLakh": 50
   },
   {
-    "id": "adam-zampa",
+    "id": "nathan-coulter-nile",
     "lot": 25,
     "set": "FA1",
-    "name": "Adam Zampa",
+    "name": "Nathan Coulter-Nile",
     "country": "Overseas",
     "overseas": true,
-    "role": "SPIN",
+    "role": "PACE",
     "status": "capped",
     "basePriceLakh": 150
   },
@@ -286,13 +286,13 @@
     "basePriceLakh": 200
   },
   {
-    "id": "jhye-richardson",
+    "id": "adam-zampa",
     "lot": 27,
     "set": "FA1",
-    "name": "Jhye Richardson",
-    "country": "Australia",
+    "name": "Adam Zampa",
+    "country": "Overseas",
     "overseas": true,
-    "role": "PACE",
+    "role": "SPIN",
     "status": "capped",
     "basePriceLakh": 150
   },
@@ -319,21 +319,21 @@
     "basePriceLakh": 200
   },
   {
-    "id": "nathan-coulter-nile",
+    "id": "riley-meredith",
     "lot": 30,
     "set": "FA1",
-    "name": "Nathan Coulter-Nile",
-    "country": "Overseas",
+    "name": "Riley Meredith",
+    "country": "Australia",
     "overseas": true,
     "role": "PACE",
     "status": "capped",
     "basePriceLakh": 150
   },
   {
-    "id": "riley-meredith",
+    "id": "jhye-richardson",
     "lot": 31,
     "set": "FA1",
-    "name": "Riley Meredith",
+    "name": "Jhye Richardson",
     "country": "Australia",
     "overseas": true,
     "role": "PACE",
@@ -352,21 +352,21 @@
     "basePriceLakh": 200
   },
   {
-    "id": "joe-root",
+    "id": "daryl-mitchell",
     "lot": 33,
     "set": "BA2",
-    "name": "Joe Root",
-    "country": "Overseas",
+    "name": "Daryl Mitchell",
+    "country": "New Zealand",
     "overseas": true,
     "role": "BAT",
     "status": "capped",
     "basePriceLakh": 100
   },
   {
-    "id": "brandon-king",
+    "id": "christiaan-jonker",
     "lot": 34,
     "set": "BA2",
-    "name": "Brandon King",
+    "name": "Christiaan Jonker",
     "country": "Overseas",
     "overseas": true,
     "role": "BAT",
@@ -385,30 +385,19 @@
     "basePriceLakh": 150
   },
   {
-    "id": "ajinkya-rahane",
+    "id": "brandon-king",
     "lot": 36,
     "set": "BA2",
-    "name": "Ajinkya Rahane",
-    "country": "India",
-    "overseas": false,
+    "name": "Brandon King",
+    "country": "Overseas",
+    "overseas": true,
     "role": "BAT",
     "status": "capped",
     "basePriceLakh": 50
   },
   {
-    "id": "daryl-mitchell",
-    "lot": 37,
-    "set": "BA2",
-    "name": "Daryl Mitchell",
-    "country": "New Zealand",
-    "overseas": true,
-    "role": "BAT",
-    "status": "capped",
-    "basePriceLakh": 100
-  },
-  {
     "id": "manish-pandey",
-    "lot": 38,
+    "lot": 37,
     "set": "BA2",
     "name": "Manish Pandey",
     "country": "India",
@@ -419,11 +408,22 @@
   },
   {
     "id": "mayank-agarwal",
-    "lot": 39,
+    "lot": 38,
     "set": "BA2",
     "name": "Mayank Agarwal",
     "country": "India",
     "overseas": false,
+    "role": "BAT",
+    "status": "capped",
+    "basePriceLakh": 100
+  },
+  {
+    "id": "joe-root",
+    "lot": 39,
+    "set": "BA2",
+    "name": "Joe Root",
+    "country": "Overseas",
+    "overseas": true,
     "role": "BAT",
     "status": "capped",
     "basePriceLakh": 100
@@ -440,10 +440,10 @@
     "basePriceLakh": 150
   },
   {
-    "id": "dawid-malan",
+    "id": "shakib-al-hasan",
     "lot": 41,
     "set": "AL2",
-    "name": "Dawid Malan",
+    "name": "Shakib Al Hasan",
     "country": "Overseas",
     "overseas": true,
     "role": "AR",
@@ -462,52 +462,19 @@
     "basePriceLakh": 100
   },
   {
-    "id": "moises-henriques",
+    "id": "roston-chase",
     "lot": 43,
     "set": "AL2",
-    "name": "Moises Henriques",
-    "country": "Overseas",
+    "name": "Roston Chase",
+    "country": "West Indies",
     "overseas": true,
     "role": "AR",
     "status": "capped",
     "basePriceLakh": 100
-  },
-  {
-    "id": "david-wiese",
-    "lot": 44,
-    "set": "AL2",
-    "name": "David Wiese",
-    "country": "South Africa",
-    "overseas": true,
-    "role": "AR",
-    "status": "capped",
-    "basePriceLakh": 100
-  },
-  {
-    "id": "andrew-tye",
-    "lot": 45,
-    "set": "AL2",
-    "name": "Andrew Tye",
-    "country": "Overseas",
-    "overseas": true,
-    "role": "AR",
-    "status": "capped",
-    "basePriceLakh": 100
-  },
-  {
-    "id": "shakib-al-hasan",
-    "lot": 46,
-    "set": "AL2",
-    "name": "Shakib Al Hasan",
-    "country": "Overseas",
-    "overseas": true,
-    "role": "AR",
-    "status": "capped",
-    "basePriceLakh": 150
   },
   {
     "id": "mohammad-nabi",
-    "lot": 47,
+    "lot": 44,
     "set": "AL2",
     "name": "Mohammad Nabi",
     "country": "Afghanistan",
@@ -517,11 +484,44 @@
     "basePriceLakh": 100
   },
   {
+    "id": "moises-henriques",
+    "lot": 45,
+    "set": "AL2",
+    "name": "Moises Henriques",
+    "country": "Overseas",
+    "overseas": true,
+    "role": "AR",
+    "status": "capped",
+    "basePriceLakh": 100
+  },
+  {
     "id": "sean-abbott",
-    "lot": 48,
+    "lot": 46,
     "set": "AL2",
     "name": "Sean Abbott",
     "country": "Australia",
+    "overseas": true,
+    "role": "AR",
+    "status": "capped",
+    "basePriceLakh": 150
+  },
+  {
+    "id": "rahkeem-cornwall",
+    "lot": 47,
+    "set": "AL2",
+    "name": "Rahkeem Cornwall",
+    "country": "Overseas",
+    "overseas": true,
+    "role": "AR",
+    "status": "capped",
+    "basePriceLakh": 100
+  },
+  {
+    "id": "dawid-malan",
+    "lot": 48,
+    "set": "AL2",
+    "name": "Dawid Malan",
+    "country": "Overseas",
     "overseas": true,
     "role": "AR",
     "status": "capped",
@@ -572,10 +572,10 @@
     "basePriceLakh": 50
   },
   {
-    "id": "matt-henry",
+    "id": "kyle-jamieson",
     "lot": 53,
     "set": "FA2",
-    "name": "Matt Henry",
+    "name": "Kyle Jamieson",
     "country": "New Zealand",
     "overseas": true,
     "role": "PACE",
@@ -583,11 +583,11 @@
     "basePriceLakh": 100
   },
   {
-    "id": "kyle-jamieson",
+    "id": "luke-wood",
     "lot": 54,
     "set": "FA2",
-    "name": "Kyle Jamieson",
-    "country": "New Zealand",
+    "name": "Luke Wood",
+    "country": "England",
     "overseas": true,
     "role": "PACE",
     "status": "capped",
@@ -605,21 +605,21 @@
     "basePriceLakh": 100
   },
   {
-    "id": "mujeeb-ur-rahman",
+    "id": "matt-henry",
     "lot": 56,
     "set": "FA2",
-    "name": "Mujeeb Ur Rahman",
-    "country": "Afghanistan",
+    "name": "Matt Henry",
+    "country": "New Zealand",
     "overseas": true,
-    "role": "SPIN",
+    "role": "PACE",
     "status": "capped",
     "basePriceLakh": 100
   },
   {
-    "id": "reece-topley",
+    "id": "david-payne",
     "lot": 57,
     "set": "FA2",
-    "name": "Reece Topley",
+    "name": "David Payne",
     "country": "England",
     "overseas": true,
     "role": "PACE",
@@ -627,10 +627,10 @@
     "basePriceLakh": 75
   },
   {
-    "id": "david-payne",
+    "id": "reece-topley",
     "lot": 58,
     "set": "FA2",
-    "name": "David Payne",
+    "name": "Reece Topley",
     "country": "England",
     "overseas": true,
     "role": "PACE",
@@ -649,43 +649,32 @@
     "basePriceLakh": 100
   },
   {
-    "id": "luke-wood",
+    "id": "mujeeb-ur-rahman",
     "lot": 60,
     "set": "FA2",
-    "name": "Luke Wood",
-    "country": "England",
+    "name": "Mujeeb Ur Rahman",
+    "country": "Afghanistan",
     "overseas": true,
-    "role": "PACE",
+    "role": "SPIN",
     "status": "capped",
     "basePriceLakh": 100
   },
   {
-    "id": "christiaan-jonker",
+    "id": "dasun-shanaka",
     "lot": 61,
     "set": "BA3",
-    "name": "Christiaan Jonker",
-    "country": "Overseas",
+    "name": "Dasun Shanaka",
+    "country": "Sri Lanka",
     "overseas": true,
     "role": "BAT",
     "status": "capped",
     "basePriceLakh": 50
   },
   {
-    "id": "najibullah-zadran",
+    "id": "ajinkya-rahane",
     "lot": 62,
     "set": "BA3",
-    "name": "Najibullah Zadran",
-    "country": "Overseas",
-    "overseas": true,
-    "role": "BAT",
-    "status": "capped",
-    "basePriceLakh": 50
-  },
-  {
-    "id": "karun-nair",
-    "lot": 63,
-    "set": "BA3",
-    "name": "Karun Nair",
+    "name": "Ajinkya Rahane",
     "country": "India",
     "overseas": false,
     "role": "BAT",
@@ -693,19 +682,8 @@
     "basePriceLakh": 50
   },
   {
-    "id": "pathum-nissaanka",
-    "lot": 64,
-    "set": "BA3",
-    "name": "Pathum Nissaanka",
-    "country": "Overseas",
-    "overseas": true,
-    "role": "BAT",
-    "status": "capped",
-    "basePriceLakh": 50
-  },
-  {
     "id": "reeza-hendricks",
-    "lot": 65,
+    "lot": 63,
     "set": "BA3",
     "name": "Reeza Hendricks",
     "country": "South Africa",
@@ -716,7 +694,7 @@
   },
   {
     "id": "gurkeerat-singh",
-    "lot": 66,
+    "lot": 64,
     "set": "BA3",
     "name": "Gurkeerat Singh",
     "country": "India",
@@ -726,11 +704,22 @@
     "basePriceLakh": 50
   },
   {
-    "id": "dasun-shanaka",
-    "lot": 67,
+    "id": "karun-nair",
+    "lot": 65,
     "set": "BA3",
-    "name": "Dasun Shanaka",
-    "country": "Sri Lanka",
+    "name": "Karun Nair",
+    "country": "India",
+    "overseas": false,
+    "role": "BAT",
+    "status": "capped",
+    "basePriceLakh": 50
+  },
+  {
+    "id": "najibullah-zadran",
+    "lot": 66,
+    "set": "BA3",
+    "name": "Najibullah Zadran",
+    "country": "Overseas",
     "overseas": true,
     "role": "BAT",
     "status": "capped",
@@ -738,7 +727,7 @@
   },
   {
     "id": "harry-tector",
-    "lot": 68,
+    "lot": 67,
     "set": "BA3",
     "name": "Harry Tector",
     "country": "Overseas",
@@ -748,10 +737,21 @@
     "basePriceLakh": 50
   },
   {
-    "id": "chamika-karunaratne",
+    "id": "pathum-nissaanka",
+    "lot": 68,
+    "set": "BA3",
+    "name": "Pathum Nissaanka",
+    "country": "Overseas",
+    "overseas": true,
+    "role": "BAT",
+    "status": "capped",
+    "basePriceLakh": 50
+  },
+  {
+    "id": "afif-hossain",
     "lot": 69,
     "set": "AL3",
-    "name": "Chamika Karunaratne",
+    "name": "Afif Hossain",
     "country": "Overseas",
     "overseas": true,
     "role": "AR",
@@ -759,10 +759,10 @@
     "basePriceLakh": 50
   },
   {
-    "id": "carlos-brathwaite",
+    "id": "d-arcy-short",
     "lot": 70,
     "set": "AL3",
-    "name": "Carlos Brathwaite",
+    "name": "D'Arcy Short",
     "country": "Overseas",
     "overseas": true,
     "role": "AR",
@@ -770,11 +770,11 @@
     "basePriceLakh": 75
   },
   {
-    "id": "d-arcy-short",
+    "id": "daniel-sams",
     "lot": 71,
     "set": "AL3",
-    "name": "D'Arcy Short",
-    "country": "Overseas",
+    "name": "Daniel Sams",
+    "country": "Australia",
     "overseas": true,
     "role": "AR",
     "status": "capped",
@@ -792,21 +792,21 @@
     "basePriceLakh": 75
   },
   {
-    "id": "roston-chase",
+    "id": "david-wiese",
     "lot": 73,
     "set": "AL3",
-    "name": "Roston Chase",
-    "country": "West Indies",
+    "name": "David Wiese",
+    "country": "South Africa",
     "overseas": true,
     "role": "AR",
     "status": "capped",
     "basePriceLakh": 100
   },
   {
-    "id": "rahkeem-cornwall",
+    "id": "andrew-tye",
     "lot": 74,
     "set": "AL3",
-    "name": "Rahkeem Cornwall",
+    "name": "Andrew Tye",
     "country": "Overseas",
     "overseas": true,
     "role": "AR",
@@ -814,22 +814,22 @@
     "basePriceLakh": 100
   },
   {
-    "id": "afif-hossain",
+    "id": "pawan-negi",
     "lot": 75,
     "set": "AL3",
-    "name": "Afif Hossain",
-    "country": "Overseas",
-    "overseas": true,
+    "name": "Pawan Negi",
+    "country": "India",
+    "overseas": false,
     "role": "AR",
     "status": "capped",
     "basePriceLakh": 50
   },
   {
-    "id": "daniel-sams",
+    "id": "carlos-brathwaite",
     "lot": 76,
     "set": "AL3",
-    "name": "Daniel Sams",
-    "country": "Australia",
+    "name": "Carlos Brathwaite",
+    "country": "Overseas",
     "overseas": true,
     "role": "AR",
     "status": "capped",
@@ -847,52 +847,19 @@
     "basePriceLakh": 50
   },
   {
-    "id": "ben-dwarshuis",
+    "id": "shahbaz-nadeem",
     "lot": 78,
     "set": "FA3",
-    "name": "Ben Dwarshuis",
-    "country": "Australia",
-    "overseas": true,
-    "role": "PACE",
-    "status": "capped",
-    "basePriceLakh": 50
-  },
-  {
-    "id": "wayne-parnell",
-    "lot": 79,
-    "set": "FA3",
-    "name": "Wayne Parnell",
-    "country": "Overseas",
-    "overseas": true,
-    "role": "PACE",
-    "status": "capped",
-    "basePriceLakh": 75
-  },
-  {
-    "id": "joshua-little",
-    "lot": 80,
-    "set": "FA3",
-    "name": "Joshua Little",
-    "country": "Ireland",
-    "overseas": true,
-    "role": "PACE",
-    "status": "capped",
-    "basePriceLakh": 50
-  },
-  {
-    "id": "barinder-sran",
-    "lot": 81,
-    "set": "FA3",
-    "name": "Barinder Sran",
+    "name": "Shahbaz Nadeem",
     "country": "India",
     "overseas": false,
-    "role": "PACE",
+    "role": "SPIN",
     "status": "capped",
     "basePriceLakh": 50
   },
   {
     "id": "ish-sodhi",
-    "lot": 82,
+    "lot": 79,
     "set": "FA3",
     "name": "Ish Sodhi",
     "country": "Overseas",
@@ -903,7 +870,7 @@
   },
   {
     "id": "amit-mishra",
-    "lot": 83,
+    "lot": 80,
     "set": "FA3",
     "name": "Amit Mishra",
     "country": "India",
@@ -913,10 +880,43 @@
     "basePriceLakh": 50
   },
   {
-    "id": "billy-stanlake",
+    "id": "piyush-chawla",
+    "lot": 81,
+    "set": "FA3",
+    "name": "Piyush Chawla",
+    "country": "India",
+    "overseas": false,
+    "role": "SPIN",
+    "status": "capped",
+    "basePriceLakh": 50
+  },
+  {
+    "id": "wayne-parnell",
+    "lot": 82,
+    "set": "FA3",
+    "name": "Wayne Parnell",
+    "country": "Overseas",
+    "overseas": true,
+    "role": "PACE",
+    "status": "capped",
+    "basePriceLakh": 75
+  },
+  {
+    "id": "sandeep-sharma",
+    "lot": 83,
+    "set": "FA3",
+    "name": "Sandeep Sharma",
+    "country": "India",
+    "overseas": false,
+    "role": "PACE",
+    "status": "capped",
+    "basePriceLakh": 50
+  },
+  {
+    "id": "ben-dwarshuis",
     "lot": 84,
     "set": "FA3",
-    "name": "Billy Stanlake",
+    "name": "Ben Dwarshuis",
     "country": "Australia",
     "overseas": true,
     "role": "PACE",
@@ -990,33 +990,11 @@
     "basePriceLakh": 40
   },
   {
-    "id": "karim-janat",
+    "id": "paul-stirling",
     "lot": 91,
     "set": "AL4",
-    "name": "Karim Janat",
+    "name": "Paul Stirling",
     "country": "Overseas",
-    "overseas": true,
-    "role": "AR",
-    "status": "capped",
-    "basePriceLakh": 50
-  },
-  {
-    "id": "dhananjaya-silva",
-    "lot": 92,
-    "set": "AL4",
-    "name": "Dhananjaya Silva",
-    "country": "Overseas",
-    "overseas": true,
-    "role": "AR",
-    "status": "capped",
-    "basePriceLakh": 50
-  },
-  {
-    "id": "keemo-paul",
-    "lot": 93,
-    "set": "AL4",
-    "name": "Keemo Paul",
-    "country": "West Indies",
     "overseas": true,
     "role": "AR",
     "status": "capped",
@@ -1024,7 +1002,7 @@
   },
   {
     "id": "charith-asalanka",
-    "lot": 94,
+    "lot": 92,
     "set": "AL4",
     "name": "Charith Asalanka",
     "country": "Sri Lanka",
@@ -1034,32 +1012,21 @@
     "basePriceLakh": 50
   },
   {
-    "id": "dunith-wellalage",
-    "lot": 95,
+    "id": "sikandar-raza",
+    "lot": 93,
     "set": "AL4",
-    "name": "Dunith Wellalage",
-    "country": "Sri Lanka",
+    "name": "Sikandar Raza",
+    "country": "Overseas",
     "overseas": true,
     "role": "AR",
     "status": "capped",
     "basePriceLakh": 50
   },
   {
-    "id": "george-garton",
-    "lot": 96,
+    "id": "chamika-karunaratne",
+    "lot": 94,
     "set": "AL4",
-    "name": "George Garton",
-    "country": "England",
-    "overseas": true,
-    "role": "AR",
-    "status": "capped",
-    "basePriceLakh": 50
-  },
-  {
-    "id": "fabian-allen",
-    "lot": 97,
-    "set": "AL4",
-    "name": "Fabian Allen",
+    "name": "Chamika Karunaratne",
     "country": "Overseas",
     "overseas": true,
     "role": "AR",
@@ -1068,7 +1035,7 @@
   },
   {
     "id": "dominic-drakes",
-    "lot": 98,
+    "lot": 95,
     "set": "AL4",
     "name": "Dominic Drakes",
     "country": "Overseas",
@@ -1078,32 +1045,76 @@
     "basePriceLakh": 50
   },
   {
-    "id": "keshav-maharaj",
-    "lot": 99,
-    "set": "FA4",
-    "name": "Keshav Maharaj",
-    "country": "South Africa",
+    "id": "karim-janat",
+    "lot": 96,
+    "set": "AL4",
+    "name": "Karim Janat",
+    "country": "Overseas",
     "overseas": true,
-    "role": "SPIN",
+    "role": "AR",
     "status": "capped",
     "basePriceLakh": 50
   },
   {
-    "id": "glenton-stuurman",
-    "lot": 100,
-    "set": "FA4",
-    "name": "Glenton Stuurman",
+    "id": "dunith-wellalage",
+    "lot": 97,
+    "set": "AL4",
+    "name": "Dunith Wellalage",
+    "country": "Sri Lanka",
+    "overseas": true,
+    "role": "AR",
+    "status": "capped",
+    "basePriceLakh": 50
+  },
+  {
+    "id": "dhananjaya-silva",
+    "lot": 98,
+    "set": "AL4",
+    "name": "Dhananjaya Silva",
     "country": "Overseas",
+    "overseas": true,
+    "role": "AR",
+    "status": "capped",
+    "basePriceLakh": 50
+  },
+  {
+    "id": "naveen-ul-haq",
+    "lot": 99,
+    "set": "FA4",
+    "name": "Naveen Ul Haq",
+    "country": "Afghanistan",
     "overseas": true,
     "role": "PACE",
     "status": "capped",
     "basePriceLakh": 50
   },
   {
-    "id": "dushmantha-chameera",
+    "id": "joshua-little",
+    "lot": 100,
+    "set": "FA4",
+    "name": "Joshua Little",
+    "country": "Ireland",
+    "overseas": true,
+    "role": "PACE",
+    "status": "capped",
+    "basePriceLakh": 50
+  },
+  {
+    "id": "ishant-sharma",
     "lot": 101,
     "set": "FA4",
-    "name": "Dushmantha Chameera",
+    "name": "Ishant Sharma",
+    "country": "India",
+    "overseas": false,
+    "role": "PACE",
+    "status": "capped",
+    "basePriceLakh": 50
+  },
+  {
+    "id": "dilshan-madushanka",
+    "lot": 102,
+    "set": "FA4",
+    "name": "Dilshan Madushanka",
     "country": "Sri Lanka",
     "overseas": true,
     "role": "PACE",
@@ -1111,23 +1122,12 @@
     "basePriceLakh": 50
   },
   {
-    "id": "dhawal-kulkarni",
-    "lot": 102,
-    "set": "FA4",
-    "name": "Dhawal Kulkarni",
-    "country": "India",
-    "overseas": false,
-    "role": "PACE",
-    "status": "capped",
-    "basePriceLakh": 50
-  },
-  {
-    "id": "jaydev-unadkat",
+    "id": "lahiru-kumara",
     "lot": 103,
     "set": "FA4",
-    "name": "Jaydev Unadkat",
-    "country": "India",
-    "overseas": false,
+    "name": "Lahiru Kumara",
+    "country": "Overseas",
+    "overseas": true,
     "role": "PACE",
     "status": "capped",
     "basePriceLakh": 50
@@ -1144,74 +1144,30 @@
     "basePriceLakh": 50
   },
   {
-    "id": "dilshan-madushanka",
+    "id": "glenton-stuurman",
     "lot": 105,
     "set": "FA4",
-    "name": "Dilshan Madushanka",
-    "country": "Sri Lanka",
-    "overseas": true,
-    "role": "PACE",
-    "status": "capped",
-    "basePriceLakh": 50
-  },
-  {
-    "id": "ishant-sharma",
-    "lot": 106,
-    "set": "FA4",
-    "name": "Ishant Sharma",
-    "country": "India",
-    "overseas": false,
-    "role": "PACE",
-    "status": "capped",
-    "basePriceLakh": 50
-  },
-  {
-    "id": "sisanda-magala",
-    "lot": 107,
-    "set": "AL5",
-    "name": "Sisanda Magala",
-    "country": "South Africa",
-    "overseas": true,
-    "role": "AR",
-    "status": "capped",
-    "basePriceLakh": 50
-  },
-  {
-    "id": "pawan-negi",
-    "lot": 108,
-    "set": "AL5",
-    "name": "Pawan Negi",
-    "country": "India",
-    "overseas": false,
-    "role": "AR",
-    "status": "capped",
-    "basePriceLakh": 50
-  },
-  {
-    "id": "paul-stirling",
-    "lot": 109,
-    "set": "AL5",
-    "name": "Paul Stirling",
+    "name": "Glenton Stuurman",
     "country": "Overseas",
     "overseas": true,
-    "role": "AR",
+    "role": "PACE",
     "status": "capped",
     "basePriceLakh": 50
   },
   {
-    "id": "romario-shepherd",
-    "lot": 110,
-    "set": "AL5",
-    "name": "Romario Shepherd",
-    "country": "West Indies",
+    "id": "keshav-maharaj",
+    "lot": 106,
+    "set": "FA4",
+    "name": "Keshav Maharaj",
+    "country": "South Africa",
     "overseas": true,
-    "role": "AR",
+    "role": "SPIN",
     "status": "capped",
     "basePriceLakh": 50
   },
   {
     "id": "scott-kuggeleijn",
-    "lot": 111,
+    "lot": 107,
     "set": "AL5",
     "name": "Scott Kuggeleijn",
     "country": "Overseas",
@@ -1221,22 +1177,11 @@
     "basePriceLakh": 50
   },
   {
-    "id": "sikandar-raza",
-    "lot": 112,
+    "id": "romario-shepherd",
+    "lot": 108,
     "set": "AL5",
-    "name": "Sikandar Raza",
-    "country": "Overseas",
-    "overseas": true,
-    "role": "AR",
-    "status": "capped",
-    "basePriceLakh": 50
-  },
-  {
-    "id": "odean-smith",
-    "lot": 113,
-    "set": "AL5",
-    "name": "Odean Smith",
-    "country": "Overseas",
+    "name": "Romario Shepherd",
+    "country": "West Indies",
     "overseas": true,
     "role": "AR",
     "status": "capped",
@@ -1244,7 +1189,7 @@
   },
   {
     "id": "mandeep-singh",
-    "lot": 114,
+    "lot": 109,
     "set": "AL5",
     "name": "Mandeep Singh",
     "country": "India",
@@ -1254,55 +1199,66 @@
     "basePriceLakh": 50
   },
   {
-    "id": "piyush-chawla",
-    "lot": 115,
-    "set": "FA5",
-    "name": "Piyush Chawla",
-    "country": "India",
-    "overseas": false,
-    "role": "SPIN",
-    "status": "capped",
-    "basePriceLakh": 50
-  },
-  {
-    "id": "qais-ahmad",
-    "lot": 116,
-    "set": "FA5",
-    "name": "Qais Ahmad",
-    "country": "Afghanistan",
+    "id": "george-garton",
+    "lot": 110,
+    "set": "AL5",
+    "name": "George Garton",
+    "country": "England",
     "overseas": true,
-    "role": "SPIN",
+    "role": "AR",
     "status": "capped",
     "basePriceLakh": 50
   },
   {
-    "id": "mayank-markande",
-    "lot": 117,
-    "set": "FA5",
-    "name": "Mayank Markande",
-    "country": "India",
-    "overseas": false,
-    "role": "SPIN",
-    "status": "capped",
-    "basePriceLakh": 50
-  },
-  {
-    "id": "lahiru-kumara",
-    "lot": 118,
-    "set": "FA5",
-    "name": "Lahiru Kumara",
+    "id": "fabian-allen",
+    "lot": 111,
+    "set": "AL5",
+    "name": "Fabian Allen",
     "country": "Overseas",
     "overseas": true,
-    "role": "PACE",
+    "role": "AR",
     "status": "capped",
     "basePriceLakh": 50
   },
   {
-    "id": "richard-gleeson",
-    "lot": 119,
+    "id": "odean-smith",
+    "lot": 112,
+    "set": "AL5",
+    "name": "Odean Smith",
+    "country": "Overseas",
+    "overseas": true,
+    "role": "AR",
+    "status": "capped",
+    "basePriceLakh": 50
+  },
+  {
+    "id": "keemo-paul",
+    "lot": 113,
+    "set": "AL5",
+    "name": "Keemo Paul",
+    "country": "West Indies",
+    "overseas": true,
+    "role": "AR",
+    "status": "capped",
+    "basePriceLakh": 50
+  },
+  {
+    "id": "sisanda-magala",
+    "lot": 114,
+    "set": "AL5",
+    "name": "Sisanda Magala",
+    "country": "South Africa",
+    "overseas": true,
+    "role": "AR",
+    "status": "capped",
+    "basePriceLakh": 50
+  },
+  {
+    "id": "taskin-ahmed",
+    "lot": 115,
     "set": "FA5",
-    "name": "Richard Gleeson",
-    "country": "England",
+    "name": "Taskin Ahmed",
+    "country": "Bangladesh",
     "overseas": true,
     "role": "PACE",
     "status": "capped",
@@ -1310,7 +1266,7 @@
   },
   {
     "id": "mohit-sharma",
-    "lot": 120,
+    "lot": 116,
     "set": "FA5",
     "name": "Mohit Sharma",
     "country": "India",
@@ -1320,24 +1276,68 @@
     "basePriceLakh": 50
   },
   {
-    "id": "naveen-ul-haq",
-    "lot": 121,
+    "id": "richard-gleeson",
+    "lot": 117,
     "set": "FA5",
-    "name": "Naveen Ul Haq",
-    "country": "Afghanistan",
+    "name": "Richard Gleeson",
+    "country": "England",
     "overseas": true,
     "role": "PACE",
     "status": "capped",
     "basePriceLakh": 50
   },
   {
-    "id": "sandeep-sharma",
-    "lot": 122,
+    "id": "qais-ahmad",
+    "lot": 118,
     "set": "FA5",
-    "name": "Sandeep Sharma",
+    "name": "Qais Ahmad",
+    "country": "Afghanistan",
+    "overseas": true,
+    "role": "SPIN",
+    "status": "capped",
+    "basePriceLakh": 50
+  },
+  {
+    "id": "dhawal-kulkarni",
+    "lot": 119,
+    "set": "FA5",
+    "name": "Dhawal Kulkarni",
     "country": "India",
     "overseas": false,
     "role": "PACE",
+    "status": "capped",
+    "basePriceLakh": 50
+  },
+  {
+    "id": "sandeep-warrier",
+    "lot": 120,
+    "set": "FA5",
+    "name": "Sandeep Warrier",
+    "country": "India",
+    "overseas": false,
+    "role": "PACE",
+    "status": "capped",
+    "basePriceLakh": 50
+  },
+  {
+    "id": "sheldon-cottrel",
+    "lot": 121,
+    "set": "FA5",
+    "name": "Sheldon Cottrel",
+    "country": "Overseas",
+    "overseas": true,
+    "role": "PACE",
+    "status": "capped",
+    "basePriceLakh": 50
+  },
+  {
+    "id": "mayank-markande",
+    "lot": 122,
+    "set": "FA5",
+    "name": "Mayank Markande",
+    "country": "India",
+    "overseas": false,
+    "role": "SPIN",
     "status": "capped",
     "basePriceLakh": 50
   },
@@ -1430,43 +1430,43 @@
     "basePriceLakh": 40
   },
   {
-    "id": "sheldon-cottrel",
+    "id": "dushmantha-chameera",
     "lot": 131,
     "set": "FA6",
-    "name": "Sheldon Cottrel",
-    "country": "Overseas",
+    "name": "Dushmantha Chameera",
+    "country": "Sri Lanka",
     "overseas": true,
     "role": "PACE",
     "status": "capped",
     "basePriceLakh": 50
   },
   {
-    "id": "shahbaz-nadeem",
+    "id": "jaydev-unadkat",
     "lot": 132,
     "set": "FA6",
-    "name": "Shahbaz Nadeem",
+    "name": "Jaydev Unadkat",
     "country": "India",
     "overseas": false,
-    "role": "SPIN",
+    "role": "PACE",
     "status": "capped",
     "basePriceLakh": 50
   },
   {
-    "id": "aniket-choudhary",
+    "id": "lance-morris",
     "lot": 133,
     "set": "FA6",
-    "name": "Aniket Choudhary",
-    "country": "India",
-    "overseas": false,
+    "name": "Lance Morris",
+    "country": "Overseas",
+    "overseas": true,
     "role": "PACE",
     "status": "capped",
     "basePriceLakh": 30
   },
   {
-    "id": "varun-aaron",
+    "id": "barinder-sran",
     "lot": 134,
     "set": "FA6",
-    "name": "Varun Aaron",
+    "name": "Barinder Sran",
     "country": "India",
     "overseas": false,
     "role": "PACE",
@@ -1485,12 +1485,12 @@
     "basePriceLakh": 40
   },
   {
-    "id": "taskin-ahmed",
+    "id": "varun-aaron",
     "lot": 136,
     "set": "FA6",
-    "name": "Taskin Ahmed",
-    "country": "Bangladesh",
-    "overseas": true,
+    "name": "Varun Aaron",
+    "country": "India",
+    "overseas": false,
     "role": "PACE",
     "status": "capped",
     "basePriceLakh": 50
@@ -1507,12 +1507,12 @@
     "basePriceLakh": 40
   },
   {
-    "id": "sandeep-warrier",
+    "id": "billy-stanlake",
     "lot": 138,
     "set": "FA6",
-    "name": "Sandeep Warrier",
-    "country": "India",
-    "overseas": false,
+    "name": "Billy Stanlake",
+    "country": "Australia",
+    "overseas": true,
     "role": "PACE",
     "status": "capped",
     "basePriceLakh": 50
@@ -1562,52 +1562,8 @@
     "basePriceLakh": 20
   },
   {
-    "id": "izharulhuq-naveed",
-    "lot": 143,
-    "set": "FA7",
-    "name": "Izharulhuq Naveed",
-    "country": "Overseas",
-    "overseas": true,
-    "role": "PACE",
-    "status": "capped",
-    "basePriceLakh": 20
-  },
-  {
-    "id": "mckenny-clarke",
-    "lot": 144,
-    "set": "FA7",
-    "name": "McKenny Clarke",
-    "country": "Overseas",
-    "overseas": true,
-    "role": "SPIN",
-    "status": "capped",
-    "basePriceLakh": 20
-  },
-  {
-    "id": "karthik-meiyappan",
-    "lot": 145,
-    "set": "FA7",
-    "name": "Karthik Meiyappan",
-    "country": "Overseas",
-    "overseas": true,
-    "role": "PACE",
-    "status": "capped",
-    "basePriceLakh": 20
-  },
-  {
-    "id": "lance-morris",
-    "lot": 146,
-    "set": "FA7",
-    "name": "Lance Morris",
-    "country": "Overseas",
-    "overseas": true,
-    "role": "PACE",
-    "status": "capped",
-    "basePriceLakh": 30
-  },
-  {
     "id": "gerald-coetzee",
-    "lot": 147,
+    "lot": 143,
     "set": "FA7",
     "name": "Gerald Coetzee",
     "country": "South Africa",
@@ -1617,8 +1573,41 @@
     "basePriceLakh": 20
   },
   {
+    "id": "karthik-meiyappan",
+    "lot": 144,
+    "set": "FA7",
+    "name": "Karthik Meiyappan",
+    "country": "Overseas",
+    "overseas": true,
+    "role": "PACE",
+    "status": "capped",
+    "basePriceLakh": 20
+  },
+  {
+    "id": "izharulhuq-naveed",
+    "lot": 145,
+    "set": "FA7",
+    "name": "Izharulhuq Naveed",
+    "country": "Overseas",
+    "overseas": true,
+    "role": "PACE",
+    "status": "capped",
+    "basePriceLakh": 20
+  },
+  {
+    "id": "km-asif",
+    "lot": 146,
+    "set": "FA7",
+    "name": "KM Asif",
+    "country": "India",
+    "overseas": false,
+    "role": "PACE",
+    "status": "capped",
+    "basePriceLakh": 30
+  },
+  {
     "id": "allah-mohammad",
-    "lot": 148,
+    "lot": 147,
     "set": "FA7",
     "name": "Allah Mohammad",
     "country": "Overseas",
@@ -1628,10 +1617,21 @@
     "basePriceLakh": 20
   },
   {
-    "id": "km-asif",
+    "id": "mckenny-clarke",
+    "lot": 148,
+    "set": "FA7",
+    "name": "McKenny Clarke",
+    "country": "Overseas",
+    "overseas": true,
+    "role": "SPIN",
+    "status": "capped",
+    "basePriceLakh": 20
+  },
+  {
+    "id": "aniket-choudhary",
     "lot": 149,
     "set": "FA7",
-    "name": "KM Asif",
+    "name": "Aniket Choudhary",
     "country": "India",
     "overseas": false,
     "role": "PACE",
@@ -1694,10 +1694,21 @@
     "basePriceLakh": 20
   },
   {
-    "id": "nishant-sindhu",
+    "id": "shashank-singh",
     "lot": 155,
     "set": "UBA1",
-    "name": "Nishant Sindhu",
+    "name": "Shashank Singh",
+    "country": "India",
+    "overseas": false,
+    "role": "BAT",
+    "status": "uncapped",
+    "basePriceLakh": 20
+  },
+  {
+    "id": "prashant-chopra",
+    "lot": 156,
+    "set": "UBA1",
+    "name": "Prashant Chopra",
     "country": "India",
     "overseas": false,
     "role": "BAT",
@@ -1706,7 +1717,7 @@
   },
   {
     "id": "abhijeet-tomar",
-    "lot": 156,
+    "lot": 157,
     "set": "UBA1",
     "name": "Abhijeet Tomar",
     "country": "India",
@@ -1716,21 +1727,10 @@
     "basePriceLakh": 20
   },
   {
-    "id": "amandeep-khare",
-    "lot": 157,
-    "set": "UBA1",
-    "name": "Amandeep Khare",
-    "country": "India",
-    "overseas": false,
-    "role": "BAT",
-    "status": "uncapped",
-    "basePriceLakh": 20
-  },
-  {
-    "id": "harpreet-bhatia",
+    "id": "azim-kazi",
     "lot": 158,
     "set": "UBA1",
-    "name": "Harpreet Bhatia",
+    "name": "Azim Kazi",
     "country": "India",
     "overseas": false,
     "role": "BAT",
@@ -1738,10 +1738,10 @@
     "basePriceLakh": 20
   },
   {
-    "id": "amit-pachhara",
+    "id": "anmolpreet-singh",
     "lot": 159,
     "set": "UBA1",
-    "name": "Amit Pachhara",
+    "name": "Anmolpreet Singh",
     "country": "India",
     "overseas": false,
     "role": "BAT",
@@ -1749,10 +1749,10 @@
     "basePriceLakh": 20
   },
   {
-    "id": "akshat-raghuwanshi",
+    "id": "vishnu-vinod",
     "lot": 160,
     "set": "UBA1",
-    "name": "Akshat Raghuwanshi",
+    "name": "Vishnu Vinod",
     "country": "India",
     "overseas": false,
     "role": "BAT",
@@ -1760,10 +1760,10 @@
     "basePriceLakh": 20
   },
   {
-    "id": "abhimanyu-easwaran",
+    "id": "swapnil-singh",
     "lot": 161,
     "set": "UBA1",
-    "name": "Abhimanyu Easwaran",
+    "name": "Swapnil Singh",
     "country": "India",
     "overseas": false,
     "role": "BAT",
@@ -1771,85 +1771,19 @@
     "basePriceLakh": 20
   },
   {
-    "id": "anirudh-balachander",
+    "id": "sachin-baby",
     "lot": 162,
     "set": "UBA1",
-    "name": "Anirudh Balachander",
+    "name": "Sachin Baby",
     "country": "India",
     "overseas": false,
     "role": "BAT",
-    "status": "uncapped",
-    "basePriceLakh": 20
-  },
-  {
-    "id": "ajay-mandal",
-    "lot": 163,
-    "set": "UAL1",
-    "name": "Ajay Mandal",
-    "country": "India",
-    "overseas": false,
-    "role": "AR",
-    "status": "uncapped",
-    "basePriceLakh": 20
-  },
-  {
-    "id": "akash-vashisht",
-    "lot": 164,
-    "set": "UAL1",
-    "name": "Akash Vashisht",
-    "country": "India",
-    "overseas": false,
-    "role": "AR",
-    "status": "uncapped",
-    "basePriceLakh": 20
-  },
-  {
-    "id": "aditya-sarvate",
-    "lot": 165,
-    "set": "UAL1",
-    "name": "Aditya Sarvate",
-    "country": "India",
-    "overseas": false,
-    "role": "AR",
-    "status": "uncapped",
-    "basePriceLakh": 20
-  },
-  {
-    "id": "abid-mushtaq",
-    "lot": 166,
-    "set": "UAL1",
-    "name": "Abid Mushtaq",
-    "country": "India",
-    "overseas": false,
-    "role": "AR",
-    "status": "uncapped",
-    "basePriceLakh": 20
-  },
-  {
-    "id": "vivrant-sharma",
-    "lot": 167,
-    "set": "UAL1",
-    "name": "Vivrant Sharma",
-    "country": "India",
-    "overseas": false,
-    "role": "AR",
-    "status": "uncapped",
-    "basePriceLakh": 20
-  },
-  {
-    "id": "akshay-karnewar",
-    "lot": 168,
-    "set": "UAL1",
-    "name": "Akshay Karnewar",
-    "country": "India",
-    "overseas": false,
-    "role": "AR",
     "status": "uncapped",
     "basePriceLakh": 20
   },
   {
     "id": "abdul-pa",
-    "lot": 169,
+    "lot": 163,
     "set": "UAL1",
     "name": "Abdul PA",
     "country": "India",
@@ -1859,10 +1793,76 @@
     "basePriceLakh": 20
   },
   {
-    "id": "mayank-dagar",
+    "id": "abid-mushtaq",
+    "lot": 164,
+    "set": "UAL1",
+    "name": "Abid Mushtaq",
+    "country": "India",
+    "overseas": false,
+    "role": "AR",
+    "status": "uncapped",
+    "basePriceLakh": 20
+  },
+  {
+    "id": "s-midhun",
+    "lot": 165,
+    "set": "UAL1",
+    "name": "S. Midhun",
+    "country": "India",
+    "overseas": false,
+    "role": "AR",
+    "status": "uncapped",
+    "basePriceLakh": 20
+  },
+  {
+    "id": "prerak-mankad",
+    "lot": 166,
+    "set": "UAL1",
+    "name": "Prerak Mankad",
+    "country": "India",
+    "overseas": false,
+    "role": "AR",
+    "status": "uncapped",
+    "basePriceLakh": 20
+  },
+  {
+    "id": "shreyas-gopal",
+    "lot": 167,
+    "set": "UAL1",
+    "name": "Shreyas Gopal",
+    "country": "India",
+    "overseas": false,
+    "role": "AR",
+    "status": "uncapped",
+    "basePriceLakh": 20
+  },
+  {
+    "id": "aditya-sarvate",
+    "lot": 168,
+    "set": "UAL1",
+    "name": "Aditya Sarvate",
+    "country": "India",
+    "overseas": false,
+    "role": "AR",
+    "status": "uncapped",
+    "basePriceLakh": 20
+  },
+  {
+    "id": "akshdeep-nath",
+    "lot": 169,
+    "set": "UAL1",
+    "name": "Akshdeep Nath",
+    "country": "India",
+    "overseas": false,
+    "role": "AR",
+    "status": "uncapped",
+    "basePriceLakh": 20
+  },
+  {
+    "id": "jagadeesha-suchith",
     "lot": 170,
     "set": "UAL1",
-    "name": "Mayank Dagar",
+    "name": "Jagadeesha Suchith",
     "country": "India",
     "overseas": false,
     "role": "AR",
@@ -1881,10 +1881,10 @@
     "basePriceLakh": 20
   },
   {
-    "id": "abishek-porel",
+    "id": "baba-indrajith",
     "lot": 172,
     "set": "UWK1",
-    "name": "Abishek Porel",
+    "name": "Baba Indrajith",
     "country": "India",
     "overseas": false,
     "role": "WK",
@@ -1892,10 +1892,10 @@
     "basePriceLakh": 20
   },
   {
-    "id": "ajitesh-guruswamy",
+    "id": "agniv-pan",
     "lot": 173,
     "set": "UWK1",
-    "name": "Ajitesh Guruswamy",
+    "name": "Agniv Pan",
     "country": "India",
     "overseas": false,
     "role": "WK",
@@ -1903,10 +1903,10 @@
     "basePriceLakh": 20
   },
   {
-    "id": "upendra-singh-yadav",
+    "id": "ricky-bhui",
     "lot": 174,
     "set": "UWK1",
-    "name": "Upendra Singh Yadav",
+    "name": "Ricky Bhui",
     "country": "India",
     "overseas": false,
     "role": "WK",
@@ -1925,30 +1925,8 @@
     "basePriceLakh": 20
   },
   {
-    "id": "anmol-malhotra",
-    "lot": 176,
-    "set": "UWK1",
-    "name": "Anmol Malhotra",
-    "country": "India",
-    "overseas": false,
-    "role": "WK",
-    "status": "uncapped",
-    "basePriceLakh": 20
-  },
-  {
-    "id": "agniv-pan",
-    "lot": 177,
-    "set": "UWK1",
-    "name": "Agniv Pan",
-    "country": "India",
-    "overseas": false,
-    "role": "WK",
-    "status": "uncapped",
-    "basePriceLakh": 20
-  },
-  {
     "id": "ankush-bains",
-    "lot": 178,
+    "lot": 176,
     "set": "UWK1",
     "name": "Ankush Bains",
     "country": "India",
@@ -1958,74 +1936,41 @@
     "basePriceLakh": 20
   },
   {
-    "id": "yash-thakur",
+    "id": "abishek-porel",
+    "lot": 177,
+    "set": "UWK1",
+    "name": "Abishek Porel",
+    "country": "India",
+    "overseas": false,
+    "role": "WK",
+    "status": "uncapped",
+    "basePriceLakh": 20
+  },
+  {
+    "id": "ajitesh-guruswamy",
+    "lot": 178,
+    "set": "UWK1",
+    "name": "Ajitesh Guruswamy",
+    "country": "India",
+    "overseas": false,
+    "role": "WK",
+    "status": "uncapped",
+    "basePriceLakh": 20
+  },
+  {
+    "id": "shivam-sharma",
     "lot": 179,
     "set": "UFA1",
-    "name": "Yash Thakur",
+    "name": "Shivam Sharma",
     "country": "India",
     "overseas": false,
-    "role": "PACE",
-    "status": "uncapped",
-    "basePriceLakh": 20
-  },
-  {
-    "id": "aashish-bhatt",
-    "lot": 180,
-    "set": "UFA1",
-    "name": "Aashish Bhatt",
-    "country": "India",
-    "overseas": false,
-    "role": "PACE",
-    "status": "uncapped",
-    "basePriceLakh": 20
-  },
-  {
-    "id": "ajay-sarkar",
-    "lot": 181,
-    "set": "UFA1",
-    "name": "Ajay Sarkar",
-    "country": "India",
-    "overseas": false,
-    "role": "PACE",
-    "status": "uncapped",
-    "basePriceLakh": 20
-  },
-  {
-    "id": "vaibhav-arora",
-    "lot": 182,
-    "set": "UFA1",
-    "name": "Vaibhav Arora",
-    "country": "India",
-    "overseas": false,
-    "role": "PACE",
-    "status": "uncapped",
-    "basePriceLakh": 20
-  },
-  {
-    "id": "rajan-kumar",
-    "lot": 183,
-    "set": "UFA1",
-    "name": "Rajan Kumar",
-    "country": "India",
-    "overseas": false,
-    "role": "PACE",
-    "status": "uncapped",
-    "basePriceLakh": 20
-  },
-  {
-    "id": "mukesh-kumar",
-    "lot": 184,
-    "set": "UFA1",
-    "name": "Mukesh Kumar",
-    "country": "India",
-    "overseas": false,
-    "role": "PACE",
+    "role": "SPIN",
     "status": "uncapped",
     "basePriceLakh": 20
   },
   {
     "id": "akash-singh",
-    "lot": 185,
+    "lot": 180,
     "set": "UFA1",
     "name": "Akash Singh",
     "country": "India",
@@ -2035,10 +1980,10 @@
     "basePriceLakh": 20
   },
   {
-    "id": "avinash-singh",
-    "lot": 186,
+    "id": "rasikh-salam",
+    "lot": 181,
     "set": "UFA1",
-    "name": "Avinash Singh",
+    "name": "Rasikh Salam",
     "country": "India",
     "overseas": false,
     "role": "PACE",
@@ -2046,30 +1991,63 @@
     "basePriceLakh": 20
   },
   {
-    "id": "chethan-lr",
-    "lot": 187,
-    "set": "UBA2",
-    "name": "Chethan LR",
+    "id": "lukman-hussain-meriwala",
+    "lot": 182,
+    "set": "UFA1",
+    "name": "Lukman Hussain Meriwala",
     "country": "India",
     "overseas": false,
-    "role": "BAT",
+    "role": "PACE",
     "status": "uncapped",
     "basePriceLakh": 20
   },
   {
-    "id": "bhanu-pania",
-    "lot": 188,
-    "set": "UBA2",
-    "name": "Bhanu Pania",
+    "id": "ishan-porel",
+    "lot": 183,
+    "set": "UFA1",
+    "name": "Ishan Porel",
     "country": "India",
     "overseas": false,
-    "role": "BAT",
+    "role": "PACE",
+    "status": "uncapped",
+    "basePriceLakh": 20
+  },
+  {
+    "id": "murugan-ashwin",
+    "lot": 184,
+    "set": "UFA1",
+    "name": "Murugan Ashwin",
+    "country": "India",
+    "overseas": false,
+    "role": "SPIN",
+    "status": "uncapped",
+    "basePriceLakh": 20
+  },
+  {
+    "id": "tejas-baroka",
+    "lot": 185,
+    "set": "UFA1",
+    "name": "Tejas Baroka",
+    "country": "India",
+    "overseas": false,
+    "role": "SPIN",
+    "status": "uncapped",
+    "basePriceLakh": 20
+  },
+  {
+    "id": "kulwant-khejroliya",
+    "lot": 186,
+    "set": "UFA1",
+    "name": "Kulwant Khejroliya",
+    "country": "India",
+    "overseas": false,
+    "role": "PACE",
     "status": "uncapped",
     "basePriceLakh": 20
   },
   {
     "id": "arman-jaffer",
-    "lot": 189,
+    "lot": 187,
     "set": "UBA2",
     "name": "Arman Jaffer",
     "country": "India",
@@ -2079,10 +2057,32 @@
     "basePriceLakh": 20
   },
   {
-    "id": "azim-kazi",
+    "id": "anirudh-balachander",
+    "lot": 188,
+    "set": "UBA2",
+    "name": "Anirudh Balachander",
+    "country": "India",
+    "overseas": false,
+    "role": "BAT",
+    "status": "uncapped",
+    "basePriceLakh": 20
+  },
+  {
+    "id": "sheldon-jackson",
+    "lot": 189,
+    "set": "UBA2",
+    "name": "Sheldon Jackson",
+    "country": "India",
+    "overseas": false,
+    "role": "BAT",
+    "status": "uncapped",
+    "basePriceLakh": 20
+  },
+  {
+    "id": "amit-pachhara",
     "lot": 190,
     "set": "UBA2",
-    "name": "Azim Kazi",
+    "name": "Amit Pachhara",
     "country": "India",
     "overseas": false,
     "role": "BAT",
@@ -2090,10 +2090,10 @@
     "basePriceLakh": 20
   },
   {
-    "id": "ayush-pandey",
+    "id": "amandeep-khare",
     "lot": 191,
     "set": "UBA2",
-    "name": "Ayush Pandey",
+    "name": "Amandeep Khare",
     "country": "India",
     "overseas": false,
     "role": "BAT",
@@ -2101,10 +2101,10 @@
     "basePriceLakh": 20
   },
   {
-    "id": "ashwin-hebbar",
+    "id": "abhimanyu-easwaran",
     "lot": 192,
     "set": "UBA2",
-    "name": "Ashwin Hebbar",
+    "name": "Abhimanyu Easwaran",
     "country": "India",
     "overseas": false,
     "role": "BAT",
@@ -2112,10 +2112,10 @@
     "basePriceLakh": 20
   },
   {
-    "id": "ayaz-khan",
+    "id": "akshat-raghuwanshi",
     "lot": 193,
     "set": "UBA2",
-    "name": "Ayaz Khan",
+    "name": "Akshat Raghuwanshi",
     "country": "India",
     "overseas": false,
     "role": "BAT",
@@ -2123,10 +2123,10 @@
     "basePriceLakh": 20
   },
   {
-    "id": "anmolpreet-singh",
+    "id": "virat-singh",
     "lot": 194,
     "set": "UBA2",
-    "name": "Anmolpreet Singh",
+    "name": "Virat Singh",
     "country": "India",
     "overseas": false,
     "role": "BAT",
@@ -2134,10 +2134,21 @@
     "basePriceLakh": 20
   },
   {
-    "id": "akul-pandove",
+    "id": "akash-vashisht",
     "lot": 195,
     "set": "UAL2",
-    "name": "Akul Pandove",
+    "name": "Akash Vashisht",
+    "country": "India",
+    "overseas": false,
+    "role": "AR",
+    "status": "uncapped",
+    "basePriceLakh": 20
+  },
+  {
+    "id": "akshay-karnewar",
+    "lot": 196,
+    "set": "UAL2",
+    "name": "Akshay Karnewar",
     "country": "India",
     "overseas": false,
     "role": "AR",
@@ -2146,7 +2157,7 @@
   },
   {
     "id": "amit-ali",
-    "lot": 196,
+    "lot": 197,
     "set": "UAL2",
     "name": "Amit Ali",
     "country": "India",
@@ -2156,41 +2167,8 @@
     "basePriceLakh": 20
   },
   {
-    "id": "anunay-singh",
-    "lot": 197,
-    "set": "UAL2",
-    "name": "Anunay Singh",
-    "country": "India",
-    "overseas": false,
-    "role": "AR",
-    "status": "uncapped",
-    "basePriceLakh": 20
-  },
-  {
-    "id": "atit-sheth",
-    "lot": 198,
-    "set": "UAL2",
-    "name": "Atit Sheth",
-    "country": "India",
-    "overseas": false,
-    "role": "AR",
-    "status": "uncapped",
-    "basePriceLakh": 20
-  },
-  {
-    "id": "ashwin-das",
-    "lot": 199,
-    "set": "UAL2",
-    "name": "Ashwin Das",
-    "country": "India",
-    "overseas": false,
-    "role": "AR",
-    "status": "uncapped",
-    "basePriceLakh": 20
-  },
-  {
     "id": "arjun-rapria",
-    "lot": 200,
+    "lot": 198,
     "set": "UAL2",
     "name": "Arjun Rapria",
     "country": "India",
@@ -2200,8 +2178,19 @@
     "basePriceLakh": 20
   },
   {
+    "id": "anunay-singh",
+    "lot": 199,
+    "set": "UAL2",
+    "name": "Anunay Singh",
+    "country": "India",
+    "overseas": false,
+    "role": "AR",
+    "status": "uncapped",
+    "basePriceLakh": 20
+  },
+  {
     "id": "amit-yadav",
-    "lot": 201,
+    "lot": 200,
     "set": "UAL2",
     "name": "Amit Yadav",
     "country": "India",
@@ -2211,10 +2200,21 @@
     "basePriceLakh": 20
   },
   {
-    "id": "akshdeep-nath",
+    "id": "akul-pandove",
+    "lot": 201,
+    "set": "UAL2",
+    "name": "Akul Pandove",
+    "country": "India",
+    "overseas": false,
+    "role": "AR",
+    "status": "uncapped",
+    "basePriceLakh": 20
+  },
+  {
+    "id": "ajay-mandal",
     "lot": 202,
     "set": "UAL2",
-    "name": "Akshdeep Nath",
+    "name": "Ajay Mandal",
     "country": "India",
     "overseas": false,
     "role": "AR",
@@ -2244,30 +2244,8 @@
     "basePriceLakh": 20
   },
   {
-    "id": "avneesh-sudha",
-    "lot": 205,
-    "set": "UWK2",
-    "name": "Avneesh Sudha",
-    "country": "India",
-    "overseas": false,
-    "role": "WK",
-    "status": "uncapped",
-    "basePriceLakh": 20
-  },
-  {
-    "id": "baba-indrajith",
-    "lot": 206,
-    "set": "UWK2",
-    "name": "Baba Indrajith",
-    "country": "India",
-    "overseas": false,
-    "role": "WK",
-    "status": "uncapped",
-    "basePriceLakh": 20
-  },
-  {
     "id": "ateev-saini",
-    "lot": 207,
+    "lot": 205,
     "set": "UWK2",
     "name": "Ateev Saini",
     "country": "India",
@@ -2277,10 +2255,32 @@
     "basePriceLakh": 20
   },
   {
+    "id": "avneesh-sudha",
+    "lot": 206,
+    "set": "UWK2",
+    "name": "Avneesh Sudha",
+    "country": "India",
+    "overseas": false,
+    "role": "WK",
+    "status": "uncapped",
+    "basePriceLakh": 20
+  },
+  {
     "id": "aryan-juyal",
-    "lot": 208,
+    "lot": 207,
     "set": "UWK2",
     "name": "Aryan Juyal",
+    "country": "India",
+    "overseas": false,
+    "role": "WK",
+    "status": "uncapped",
+    "basePriceLakh": 20
+  },
+  {
+    "id": "anmol-malhotra",
+    "lot": 208,
+    "set": "UWK2",
+    "name": "Anmol Malhotra",
     "country": "India",
     "overseas": false,
     "role": "WK",
@@ -2310,8 +2310,41 @@
     "basePriceLakh": 20
   },
   {
-    "id": "anuj-raj",
+    "id": "aashish-bhatt",
     "lot": 211,
+    "set": "UFA2",
+    "name": "Aashish Bhatt",
+    "country": "India",
+    "overseas": false,
+    "role": "PACE",
+    "status": "uncapped",
+    "basePriceLakh": 20
+  },
+  {
+    "id": "basil-thampi",
+    "lot": 212,
+    "set": "UFA2",
+    "name": "Basil Thampi",
+    "country": "India",
+    "overseas": false,
+    "role": "PACE",
+    "status": "uncapped",
+    "basePriceLakh": 20
+  },
+  {
+    "id": "ajay-sarkar",
+    "lot": 213,
+    "set": "UFA2",
+    "name": "Ajay Sarkar",
+    "country": "India",
+    "overseas": false,
+    "role": "PACE",
+    "status": "uncapped",
+    "basePriceLakh": 20
+  },
+  {
+    "id": "anuj-raj",
+    "lot": 214,
     "set": "UFA2",
     "name": "Anuj Raj",
     "country": "India",
@@ -2321,32 +2354,10 @@
     "basePriceLakh": 20
   },
   {
-    "id": "ankit-singh-rajpoot",
-    "lot": 212,
+    "id": "vaibhav-arora",
+    "lot": 215,
     "set": "UFA2",
-    "name": "Ankit Singh Rajpoot",
-    "country": "India",
-    "overseas": false,
-    "role": "PACE",
-    "status": "uncapped",
-    "basePriceLakh": 20
-  },
-  {
-    "id": "arzan-nagwaswalla",
-    "lot": 213,
-    "set": "UFA2",
-    "name": "Arzan Nagwaswalla",
-    "country": "India",
-    "overseas": false,
-    "role": "PACE",
-    "status": "uncapped",
-    "basePriceLakh": 20
-  },
-  {
-    "id": "ashwani-kumar",
-    "lot": 214,
-    "set": "UFA2",
-    "name": "Ashwani Kumar",
+    "name": "Vaibhav Arora",
     "country": "India",
     "overseas": false,
     "role": "PACE",
@@ -2355,7 +2366,7 @@
   },
   {
     "id": "anshul-kamboj",
-    "lot": 215,
+    "lot": 216,
     "set": "UFA2",
     "name": "Anshul Kamboj",
     "country": "India",
@@ -2365,10 +2376,10 @@
     "basePriceLakh": 20
   },
   {
-    "id": "ashok-sharma",
-    "lot": 216,
+    "id": "ankit-singh-rajpoot",
+    "lot": 217,
     "set": "UFA2",
-    "name": "Ashok Sharma",
+    "name": "Ankit Singh Rajpoot",
     "country": "India",
     "overseas": false,
     "role": "PACE",
@@ -2377,7 +2388,7 @@
   },
   {
     "id": "aman-sharma",
-    "lot": 217,
+    "lot": 218,
     "set": "UFA2",
     "name": "Aman Sharma",
     "country": "India",
@@ -2387,21 +2398,10 @@
     "basePriceLakh": 20
   },
   {
-    "id": "asad-jamil-ahmed",
-    "lot": 218,
-    "set": "UFA2",
-    "name": "Asad Jamil Ahmed",
-    "country": "India",
-    "overseas": false,
-    "role": "PACE",
-    "status": "uncapped",
-    "basePriceLakh": 20
-  },
-  {
-    "id": "himmat-singh",
+    "id": "chethan-lr",
     "lot": 219,
     "set": "UBA3",
-    "name": "Himmat Singh",
+    "name": "Chethan LR",
     "country": "India",
     "overseas": false,
     "role": "BAT",
@@ -2409,10 +2409,10 @@
     "basePriceLakh": 20
   },
   {
-    "id": "himanshu-rana",
+    "id": "bhanu-pania",
     "lot": 220,
     "set": "UBA3",
-    "name": "Himanshu Rana",
+    "name": "Bhanu Pania",
     "country": "India",
     "overseas": false,
     "role": "BAT",
@@ -2420,10 +2420,10 @@
     "basePriceLakh": 20
   },
   {
-    "id": "hari-nishanth",
+    "id": "ayush-pandey",
     "lot": 221,
     "set": "UBA3",
-    "name": "Hari Nishanth",
+    "name": "Ayush Pandey",
     "country": "India",
     "overseas": false,
     "role": "BAT",
@@ -2431,21 +2431,10 @@
     "basePriceLakh": 20
   },
   {
-    "id": "chirag-gandhi",
+    "id": "ashwin-hebbar",
     "lot": 222,
     "set": "UBA3",
-    "name": "Chirag Gandhi",
-    "country": "India",
-    "overseas": false,
-    "role": "BAT",
-    "status": "uncapped",
-    "basePriceLakh": 20
-  },
-  {
-    "id": "naman-dhir",
-    "lot": 223,
-    "set": "UBA3",
-    "name": "Naman Dhir",
+    "name": "Ashwin Hebbar",
     "country": "India",
     "overseas": false,
     "role": "BAT",
@@ -2454,7 +2443,7 @@
   },
   {
     "id": "ekant-sen",
-    "lot": 224,
+    "lot": 223,
     "set": "UBA3",
     "name": "Ekant Sen",
     "country": "India",
@@ -2464,10 +2453,10 @@
     "basePriceLakh": 20
   },
   {
-    "id": "madhav-kaushik",
-    "lot": 225,
+    "id": "ayaz-khan",
+    "lot": 224,
     "set": "UBA3",
-    "name": "Madhav Kaushik",
+    "name": "Ayaz Khan",
     "country": "India",
     "overseas": false,
     "role": "BAT",
@@ -2475,19 +2464,63 @@
     "basePriceLakh": 20
   },
   {
-    "id": "nehal-wadhera",
-    "lot": 226,
+    "id": "chirag-gandhi",
+    "lot": 225,
     "set": "UBA3",
-    "name": "Nehal Wadhera",
+    "name": "Chirag Gandhi",
     "country": "India",
     "overseas": false,
     "role": "BAT",
+    "status": "uncapped",
+    "basePriceLakh": 20
+  },
+  {
+    "id": "hari-nishanth",
+    "lot": 226,
+    "set": "UBA3",
+    "name": "Hari Nishanth",
+    "country": "India",
+    "overseas": false,
+    "role": "BAT",
+    "status": "uncapped",
+    "basePriceLakh": 20
+  },
+  {
+    "id": "baba-aparajith",
+    "lot": 227,
+    "set": "UAL3",
+    "name": "Baba Aparajith",
+    "country": "India",
+    "overseas": false,
+    "role": "AR",
+    "status": "uncapped",
+    "basePriceLakh": 20
+  },
+  {
+    "id": "chirag-jani",
+    "lot": 228,
+    "set": "UAL3",
+    "name": "Chirag Jani",
+    "country": "India",
+    "overseas": false,
+    "role": "AR",
+    "status": "uncapped",
+    "basePriceLakh": 20
+  },
+  {
+    "id": "atit-sheth",
+    "lot": 229,
+    "set": "UAL3",
+    "name": "Atit Sheth",
+    "country": "India",
+    "overseas": false,
+    "role": "AR",
     "status": "uncapped",
     "basePriceLakh": 20
   },
   {
     "id": "bharat-sharma",
-    "lot": 227,
+    "lot": 230,
     "set": "UAL3",
     "name": "Bharat Sharma",
     "country": "India",
@@ -2497,8 +2530,30 @@
     "basePriceLakh": 20
   },
   {
+    "id": "deepak-punia",
+    "lot": 231,
+    "set": "UAL3",
+    "name": "Deepak Punia",
+    "country": "India",
+    "overseas": false,
+    "role": "AR",
+    "status": "uncapped",
+    "basePriceLakh": 20
+  },
+  {
+    "id": "ashwin-das",
+    "lot": 232,
+    "set": "UAL3",
+    "name": "Ashwin Das",
+    "country": "India",
+    "overseas": false,
+    "role": "AR",
+    "status": "uncapped",
+    "basePriceLakh": 20
+  },
+  {
     "id": "deepesh-nailwal",
-    "lot": 228,
+    "lot": 233,
     "set": "UAL3",
     "name": "Deepesh Nailwal",
     "country": "India",
@@ -2509,64 +2564,9 @@
   },
   {
     "id": "bhagath-varma",
-    "lot": 229,
-    "set": "UAL3",
-    "name": "Bhagath Varma",
-    "country": "India",
-    "overseas": false,
-    "role": "AR",
-    "status": "uncapped",
-    "basePriceLakh": 20
-  },
-  {
-    "id": "deepak-punia",
-    "lot": 230,
-    "set": "UAL3",
-    "name": "Deepak Punia",
-    "country": "India",
-    "overseas": false,
-    "role": "AR",
-    "status": "uncapped",
-    "basePriceLakh": 20
-  },
-  {
-    "id": "deepraj-gaonkar",
-    "lot": 231,
-    "set": "UAL3",
-    "name": "Deepraj Gaonkar",
-    "country": "India",
-    "overseas": false,
-    "role": "AR",
-    "status": "uncapped",
-    "basePriceLakh": 20
-  },
-  {
-    "id": "baba-aparajith",
-    "lot": 232,
-    "set": "UAL3",
-    "name": "Baba Aparajith",
-    "country": "India",
-    "overseas": false,
-    "role": "AR",
-    "status": "uncapped",
-    "basePriceLakh": 20
-  },
-  {
-    "id": "dev-lakra",
-    "lot": 233,
-    "set": "UAL3",
-    "name": "Dev Lakra",
-    "country": "India",
-    "overseas": false,
-    "role": "AR",
-    "status": "uncapped",
-    "basePriceLakh": 20
-  },
-  {
-    "id": "chirag-jani",
     "lot": 234,
     "set": "UAL3",
-    "name": "Chirag Jani",
+    "name": "Bhagath Varma",
     "country": "India",
     "overseas": false,
     "role": "AR",
@@ -2662,63 +2662,19 @@
     "basePriceLakh": 20
   },
   {
-    "id": "atal-bihari-rai",
+    "id": "arzan-nagwaswalla",
     "lot": 243,
     "set": "UFA3",
-    "name": "Atal Bihari Rai",
+    "name": "Arzan Nagwaswalla",
     "country": "India",
     "overseas": false,
     "role": "PACE",
-    "status": "uncapped",
-    "basePriceLakh": 20
-  },
-  {
-    "id": "basit-bashir",
-    "lot": 244,
-    "set": "UFA3",
-    "name": "Basit Bashir",
-    "country": "India",
-    "overseas": false,
-    "role": "PACE",
-    "status": "uncapped",
-    "basePriceLakh": 20
-  },
-  {
-    "id": "basil-thampi",
-    "lot": 245,
-    "set": "UFA3",
-    "name": "Basil Thampi",
-    "country": "India",
-    "overseas": false,
-    "role": "PACE",
-    "status": "uncapped",
-    "basePriceLakh": 20
-  },
-  {
-    "id": "bandaru-ayyappa",
-    "lot": 246,
-    "set": "UFA3",
-    "name": "Bandaru Ayyappa",
-    "country": "India",
-    "overseas": false,
-    "role": "PACE",
-    "status": "uncapped",
-    "basePriceLakh": 20
-  },
-  {
-    "id": "atharva-ankolekar",
-    "lot": 247,
-    "set": "UFA3",
-    "name": "Atharva Ankolekar",
-    "country": "India",
-    "overseas": false,
-    "role": "SPIN",
     "status": "uncapped",
     "basePriceLakh": 20
   },
   {
     "id": "auqib-nabi",
-    "lot": 248,
+    "lot": 244,
     "set": "UFA3",
     "name": "Auqib Nabi",
     "country": "India",
@@ -2728,10 +2684,54 @@
     "basePriceLakh": 20
   },
   {
-    "id": "b-surya",
+    "id": "atharva-ankolekar",
+    "lot": 245,
+    "set": "UFA3",
+    "name": "Atharva Ankolekar",
+    "country": "India",
+    "overseas": false,
+    "role": "SPIN",
+    "status": "uncapped",
+    "basePriceLakh": 20
+  },
+  {
+    "id": "atal-bihari-rai",
+    "lot": 246,
+    "set": "UFA3",
+    "name": "Atal Bihari Rai",
+    "country": "India",
+    "overseas": false,
+    "role": "PACE",
+    "status": "uncapped",
+    "basePriceLakh": 20
+  },
+  {
+    "id": "asad-jamil-ahmed",
+    "lot": 247,
+    "set": "UFA3",
+    "name": "Asad Jamil Ahmed",
+    "country": "India",
+    "overseas": false,
+    "role": "PACE",
+    "status": "uncapped",
+    "basePriceLakh": 20
+  },
+  {
+    "id": "ashok-sharma",
+    "lot": 248,
+    "set": "UFA3",
+    "name": "Ashok Sharma",
+    "country": "India",
+    "overseas": false,
+    "role": "PACE",
+    "status": "uncapped",
+    "basePriceLakh": 20
+  },
+  {
+    "id": "ashwani-kumar",
     "lot": 249,
     "set": "UFA3",
-    "name": "B Surya",
+    "name": "Ashwani Kumar",
     "country": "India",
     "overseas": false,
     "role": "PACE",
@@ -2739,10 +2739,10 @@
     "basePriceLakh": 20
   },
   {
-    "id": "bhuwan-rohilla",
+    "id": "avinash-singh",
     "lot": 250,
     "set": "UFA3",
-    "name": "Bhuwan Rohilla",
+    "name": "Avinash Singh",
     "country": "India",
     "overseas": false,
     "role": "PACE",
@@ -2750,10 +2750,54 @@
     "basePriceLakh": 20
   },
   {
-    "id": "priyank-panchal",
+    "id": "himmat-singh",
     "lot": 251,
     "set": "UBA4",
-    "name": "Priyank Panchal",
+    "name": "Himmat Singh",
+    "country": "India",
+    "overseas": false,
+    "role": "BAT",
+    "status": "uncapped",
+    "basePriceLakh": 20
+  },
+  {
+    "id": "himanshu-rana",
+    "lot": 252,
+    "set": "UBA4",
+    "name": "Himanshu Rana",
+    "country": "India",
+    "overseas": false,
+    "role": "BAT",
+    "status": "uncapped",
+    "basePriceLakh": 20
+  },
+  {
+    "id": "naman-dhir",
+    "lot": 253,
+    "set": "UBA4",
+    "name": "Naman Dhir",
+    "country": "India",
+    "overseas": false,
+    "role": "BAT",
+    "status": "uncapped",
+    "basePriceLakh": 20
+  },
+  {
+    "id": "nehal-wadhera",
+    "lot": 254,
+    "set": "UBA4",
+    "name": "Nehal Wadhera",
+    "country": "India",
+    "overseas": false,
+    "role": "BAT",
+    "status": "uncapped",
+    "basePriceLakh": 20
+  },
+  {
+    "id": "madhav-kaushik",
+    "lot": 255,
+    "set": "UBA4",
+    "name": "Madhav Kaushik",
     "country": "India",
     "overseas": false,
     "role": "BAT",
@@ -2762,7 +2806,7 @@
   },
   {
     "id": "priyam-garg",
-    "lot": 252,
+    "lot": 256,
     "set": "UBA4",
     "name": "Priyam Garg",
     "country": "India",
@@ -2772,54 +2816,10 @@
     "basePriceLakh": 20
   },
   {
-    "id": "pukhraj-mann",
-    "lot": 253,
-    "set": "UBA4",
-    "name": "Pukhraj Mann",
-    "country": "India",
-    "overseas": false,
-    "role": "BAT",
-    "status": "uncapped",
-    "basePriceLakh": 20
-  },
-  {
-    "id": "rahul-gahlaut",
-    "lot": 254,
-    "set": "UBA4",
-    "name": "Rahul Gahlaut",
-    "country": "India",
-    "overseas": false,
-    "role": "BAT",
-    "status": "uncapped",
-    "basePriceLakh": 20
-  },
-  {
-    "id": "priyansh-arya",
-    "lot": 255,
-    "set": "UBA4",
-    "name": "Priyansh Arya",
-    "country": "India",
-    "overseas": false,
-    "role": "BAT",
-    "status": "uncapped",
-    "basePriceLakh": 20
-  },
-  {
-    "id": "robin-minz",
-    "lot": 256,
-    "set": "UBA4",
-    "name": "Robin Minz",
-    "country": "India",
-    "overseas": false,
-    "role": "BAT",
-    "status": "uncapped",
-    "basePriceLakh": 20
-  },
-  {
-    "id": "prashant-chopra",
+    "id": "harpreet-bhatia",
     "lot": 257,
     "set": "UBA4",
-    "name": "Prashant Chopra",
+    "name": "Harpreet Bhatia",
     "country": "India",
     "overseas": false,
     "role": "BAT",
@@ -2827,52 +2827,19 @@
     "basePriceLakh": 20
   },
   {
-    "id": "ramakrishna-ghosh",
+    "id": "nishant-sindhu",
     "lot": 258,
     "set": "UBA4",
-    "name": "Ramakrishna Ghosh",
+    "name": "Nishant Sindhu",
     "country": "India",
     "overseas": false,
     "role": "BAT",
-    "status": "uncapped",
-    "basePriceLakh": 20
-  },
-  {
-    "id": "divyansh-joshi",
-    "lot": 259,
-    "set": "UAL4",
-    "name": "Divyansh Joshi",
-    "country": "India",
-    "overseas": false,
-    "role": "AR",
-    "status": "uncapped",
-    "basePriceLakh": 20
-  },
-  {
-    "id": "himanshu-bisht",
-    "lot": 260,
-    "set": "UAL4",
-    "name": "Himanshu Bisht",
-    "country": "India",
-    "overseas": false,
-    "role": "AR",
-    "status": "uncapped",
-    "basePriceLakh": 20
-  },
-  {
-    "id": "g-aniketh-reddy",
-    "lot": 261,
-    "set": "UAL4",
-    "name": "G Aniketh Reddy",
-    "country": "India",
-    "overseas": false,
-    "role": "AR",
     "status": "uncapped",
     "basePriceLakh": 20
   },
   {
     "id": "dhruv-patel",
-    "lot": 262,
+    "lot": 259,
     "set": "UAL4",
     "name": "Dhruv Patel",
     "country": "India",
@@ -2882,21 +2849,10 @@
     "basePriceLakh": 20
   },
   {
-    "id": "jagadeesha-suchith",
-    "lot": 263,
+    "id": "g-aniketh-reddy",
+    "lot": 260,
     "set": "UAL4",
-    "name": "Jagadeesha Suchith",
-    "country": "India",
-    "overseas": false,
-    "role": "AR",
-    "status": "uncapped",
-    "basePriceLakh": 20
-  },
-  {
-    "id": "garv-sangwan",
-    "lot": 264,
-    "set": "UAL4",
-    "name": "Garv Sangwan",
+    "name": "G Aniketh Reddy",
     "country": "India",
     "overseas": false,
     "role": "AR",
@@ -2905,7 +2861,7 @@
   },
   {
     "id": "divyaansh-saxena",
-    "lot": 265,
+    "lot": 261,
     "set": "UAL4",
     "name": "Divyaansh Saxena",
     "country": "India",
@@ -2915,10 +2871,54 @@
     "basePriceLakh": 20
   },
   {
-    "id": "jitender-pal",
+    "id": "deepraj-gaonkar",
+    "lot": 262,
+    "set": "UAL4",
+    "name": "Deepraj Gaonkar",
+    "country": "India",
+    "overseas": false,
+    "role": "AR",
+    "status": "uncapped",
+    "basePriceLakh": 20
+  },
+  {
+    "id": "garv-sangwan",
+    "lot": 263,
+    "set": "UAL4",
+    "name": "Garv Sangwan",
+    "country": "India",
+    "overseas": false,
+    "role": "AR",
+    "status": "uncapped",
+    "basePriceLakh": 20
+  },
+  {
+    "id": "divyansh-joshi",
+    "lot": 264,
+    "set": "UAL4",
+    "name": "Divyansh Joshi",
+    "country": "India",
+    "overseas": false,
+    "role": "AR",
+    "status": "uncapped",
+    "basePriceLakh": 20
+  },
+  {
+    "id": "dev-lakra",
+    "lot": 265,
+    "set": "UAL4",
+    "name": "Dev Lakra",
+    "country": "India",
+    "overseas": false,
+    "role": "AR",
+    "status": "uncapped",
+    "basePriceLakh": 20
+  },
+  {
+    "id": "himanshu-bisht",
     "lot": 266,
     "set": "UAL4",
-    "name": "Jitender Pal",
+    "name": "Himanshu Bisht",
     "country": "India",
     "overseas": false,
     "role": "AR",
@@ -2937,10 +2937,10 @@
     "basePriceLakh": 20
   },
   {
-    "id": "ricky-bhui",
+    "id": "saurav-chuahan",
     "lot": 268,
     "set": "UWK4",
-    "name": "Ricky Bhui",
+    "name": "Saurav Chuahan",
     "country": "India",
     "overseas": false,
     "role": "WK",
@@ -2970,10 +2970,10 @@
     "basePriceLakh": 20
   },
   {
-    "id": "saurav-chuahan",
+    "id": "suresh-kumar",
     "lot": 271,
     "set": "UWK4",
-    "name": "Saurav Chuahan",
+    "name": "Suresh Kumar",
     "country": "India",
     "overseas": false,
     "role": "WK",
@@ -2981,10 +2981,10 @@
     "basePriceLakh": 20
   },
   {
-    "id": "suresh-kumar",
+    "id": "upendra-singh-yadav",
     "lot": 272,
     "set": "UWK4",
-    "name": "Suresh Kumar",
+    "name": "Upendra Singh Yadav",
     "country": "India",
     "overseas": false,
     "role": "WK",
@@ -3014,8 +3014,30 @@
     "basePriceLakh": 20
   },
   {
-    "id": "digvesh-singh",
+    "id": "bandaru-ayyappa",
     "lot": 275,
+    "set": "UFA4",
+    "name": "Bandaru Ayyappa",
+    "country": "India",
+    "overseas": false,
+    "role": "PACE",
+    "status": "uncapped",
+    "basePriceLakh": 20
+  },
+  {
+    "id": "basit-bashir",
+    "lot": 276,
+    "set": "UFA4",
+    "name": "Basit Bashir",
+    "country": "India",
+    "overseas": false,
+    "role": "PACE",
+    "status": "uncapped",
+    "basePriceLakh": 20
+  },
+  {
+    "id": "digvesh-singh",
+    "lot": 277,
     "set": "UFA4",
     "name": "Digvesh Singh",
     "country": "India",
@@ -3026,7 +3048,7 @@
   },
   {
     "id": "e-sanketh",
-    "lot": 276,
+    "lot": 278,
     "set": "UFA4",
     "name": "E Sanketh",
     "country": "India",
@@ -3036,10 +3058,10 @@
     "basePriceLakh": 20
   },
   {
-    "id": "gurnoor-singh-brar",
-    "lot": 277,
+    "id": "bhuwan-rohilla",
+    "lot": 279,
     "set": "UFA4",
-    "name": "Gurnoor Singh Brar",
+    "name": "Bhuwan Rohilla",
     "country": "India",
     "overseas": false,
     "role": "PACE",
@@ -3047,19 +3069,8 @@
     "basePriceLakh": 20
   },
   {
-    "id": "harsh-dubey",
-    "lot": 278,
-    "set": "UFA4",
-    "name": "Harsh Dubey",
-    "country": "India",
-    "overseas": false,
-    "role": "SPIN",
-    "status": "uncapped",
-    "basePriceLakh": 20
-  },
-  {
     "id": "geet-puri",
-    "lot": 279,
+    "lot": 280,
     "set": "UFA4",
     "name": "Geet Puri",
     "country": "India",
@@ -3069,10 +3080,10 @@
     "basePriceLakh": 20
   },
   {
-    "id": "hemant-kumar",
-    "lot": 280,
+    "id": "b-surya",
+    "lot": 281,
     "set": "UFA4",
-    "name": "Hemant Kumar",
+    "name": "B Surya",
     "country": "India",
     "overseas": false,
     "role": "PACE",
@@ -3081,7 +3092,7 @@
   },
   {
     "id": "chintal-gandhi",
-    "lot": 281,
+    "lot": 282,
     "set": "UFA4",
     "name": "Chintal Gandhi",
     "country": "India",
@@ -3091,21 +3102,10 @@
     "basePriceLakh": 20
   },
   {
-    "id": "gourav-koul",
-    "lot": 282,
-    "set": "UFA4",
-    "name": "Gourav Koul",
-    "country": "India",
-    "overseas": false,
-    "role": "PACE",
-    "status": "uncapped",
-    "basePriceLakh": 20
-  },
-  {
-    "id": "salman-khan",
+    "id": "rahul-gahlaut",
     "lot": 283,
     "set": "UBA5",
-    "name": "Salman Khan",
+    "name": "Rahul Gahlaut",
     "country": "India",
     "overseas": false,
     "role": "BAT",
@@ -3113,10 +3113,10 @@
     "basePriceLakh": 20
   },
   {
-    "id": "sameer-rizvi",
+    "id": "robin-minz",
     "lot": 284,
     "set": "UBA5",
-    "name": "Sameer Rizvi",
+    "name": "Robin Minz",
     "country": "India",
     "overseas": false,
     "role": "BAT",
@@ -3124,54 +3124,10 @@
     "basePriceLakh": 20
   },
   {
-    "id": "samarth-vyas",
+    "id": "ramakrishna-ghosh",
     "lot": 285,
     "set": "UBA5",
-    "name": "Samarth Vyas",
-    "country": "India",
-    "overseas": false,
-    "role": "BAT",
-    "status": "uncapped",
-    "basePriceLakh": 20
-  },
-  {
-    "id": "shaik-rasheed",
-    "lot": 286,
-    "set": "UBA5",
-    "name": "Shaik Rasheed",
-    "country": "India",
-    "overseas": false,
-    "role": "BAT",
-    "status": "uncapped",
-    "basePriceLakh": 20
-  },
-  {
-    "id": "sachin-baby",
-    "lot": 287,
-    "set": "UBA5",
-    "name": "Sachin Baby",
-    "country": "India",
-    "overseas": false,
-    "role": "BAT",
-    "status": "uncapped",
-    "basePriceLakh": 20
-  },
-  {
-    "id": "sanjay-ramaswamy",
-    "lot": 288,
-    "set": "UBA5",
-    "name": "Sanjay Ramaswamy",
-    "country": "India",
-    "overseas": false,
-    "role": "BAT",
-    "status": "uncapped",
-    "basePriceLakh": 20
-  },
-  {
-    "id": "rohan-kunnummal",
-    "lot": 289,
-    "set": "UBA5",
-    "name": "Rohan Kunnummal",
+    "name": "Ramakrishna Ghosh",
     "country": "India",
     "overseas": false,
     "role": "BAT",
@@ -3180,7 +3136,7 @@
   },
   {
     "id": "rohan-patil",
-    "lot": 290,
+    "lot": 286,
     "set": "UBA5",
     "name": "Rohan Patil",
     "country": "India",
@@ -3190,41 +3146,52 @@
     "basePriceLakh": 20
   },
   {
-    "id": "kumar-deobrat",
-    "lot": 291,
-    "set": "UAL5",
-    "name": "Kumar Deobrat",
+    "id": "pukhraj-mann",
+    "lot": 287,
+    "set": "UBA5",
+    "name": "Pukhraj Mann",
     "country": "India",
     "overseas": false,
-    "role": "AR",
+    "role": "BAT",
     "status": "uncapped",
     "basePriceLakh": 20
   },
   {
-    "id": "mohd-arslan-khan",
-    "lot": 292,
-    "set": "UAL5",
-    "name": "Mohd Arslan Khan",
+    "id": "rohan-kunnummal",
+    "lot": 288,
+    "set": "UBA5",
+    "name": "Rohan Kunnummal",
     "country": "India",
     "overseas": false,
-    "role": "AR",
+    "role": "BAT",
     "status": "uncapped",
     "basePriceLakh": 20
   },
   {
-    "id": "nitish-kumar-reddy",
-    "lot": 293,
-    "set": "UAL5",
-    "name": "Nitish Kumar Reddy",
+    "id": "priyank-panchal",
+    "lot": 289,
+    "set": "UBA5",
+    "name": "Priyank Panchal",
     "country": "India",
     "overseas": false,
-    "role": "AR",
+    "role": "BAT",
+    "status": "uncapped",
+    "basePriceLakh": 20
+  },
+  {
+    "id": "priyansh-arya",
+    "lot": 290,
+    "set": "UBA5",
+    "name": "Priyansh Arya",
+    "country": "India",
+    "overseas": false,
+    "role": "BAT",
     "status": "uncapped",
     "basePriceLakh": 20
   },
   {
     "id": "khizar-dafedar",
-    "lot": 294,
+    "lot": 291,
     "set": "UAL5",
     "name": "Khizar Dafedar",
     "country": "India",
@@ -3234,10 +3201,32 @@
     "basePriceLakh": 20
   },
   {
-    "id": "mickil-jaiswal",
-    "lot": 295,
+    "id": "mayank-dagar",
+    "lot": 292,
     "set": "UAL5",
-    "name": "Mickil Jaiswal",
+    "name": "Mayank Dagar",
+    "country": "India",
+    "overseas": false,
+    "role": "AR",
+    "status": "uncapped",
+    "basePriceLakh": 20
+  },
+  {
+    "id": "mohd-arslan-khan",
+    "lot": 293,
+    "set": "UAL5",
+    "name": "Mohd Arslan Khan",
+    "country": "India",
+    "overseas": false,
+    "role": "AR",
+    "status": "uncapped",
+    "basePriceLakh": 20
+  },
+  {
+    "id": "jitender-pal",
+    "lot": 294,
+    "set": "UAL5",
+    "name": "Jitender Pal",
     "country": "India",
     "overseas": false,
     "role": "AR",
@@ -3246,7 +3235,7 @@
   },
   {
     "id": "manoj-bhandage",
-    "lot": 296,
+    "lot": 295,
     "set": "UAL5",
     "name": "Manoj Bhandage",
     "country": "India",
@@ -3256,10 +3245,10 @@
     "basePriceLakh": 20
   },
   {
-    "id": "ninad-rathva",
-    "lot": 297,
+    "id": "lone-muzaffar",
+    "lot": 296,
     "set": "UAL5",
-    "name": "Ninad Rathva",
+    "name": "Lone Muzaffar",
     "country": "India",
     "overseas": false,
     "role": "AR",
@@ -3267,10 +3256,21 @@
     "basePriceLakh": 20
   },
   {
-    "id": "lone-muzaffar",
+    "id": "mickil-jaiswal",
+    "lot": 297,
+    "set": "UAL5",
+    "name": "Mickil Jaiswal",
+    "country": "India",
+    "overseas": false,
+    "role": "AR",
+    "status": "uncapped",
+    "basePriceLakh": 20
+  },
+  {
+    "id": "kumar-deobrat",
     "lot": 298,
     "set": "UAL5",
-    "name": "Lone Muzaffar",
+    "name": "Kumar Deobrat",
     "country": "India",
     "overseas": false,
     "role": "AR",
@@ -3311,41 +3311,8 @@
     "basePriceLakh": 20
   },
   {
-    "id": "lalit-mohan",
-    "lot": 302,
-    "set": "UFA5",
-    "name": "Lalit Mohan",
-    "country": "India",
-    "overseas": false,
-    "role": "PACE",
-    "status": "uncapped",
-    "basePriceLakh": 20
-  },
-  {
-    "id": "manav-suthar",
-    "lot": 303,
-    "set": "UFA5",
-    "name": "Manav Suthar",
-    "country": "India",
-    "overseas": false,
-    "role": "SPIN",
-    "status": "uncapped",
-    "basePriceLakh": 20
-  },
-  {
-    "id": "himanshu-sharma",
-    "lot": 304,
-    "set": "UFA5",
-    "name": "Himanshu Sharma",
-    "country": "India",
-    "overseas": false,
-    "role": "SPIN",
-    "status": "uncapped",
-    "basePriceLakh": 20
-  },
-  {
     "id": "kanwar-singh",
-    "lot": 305,
+    "lot": 302,
     "set": "UFA5",
     "name": "Kanwar Singh",
     "country": "India",
@@ -3355,10 +3322,10 @@
     "basePriceLakh": 20
   },
   {
-    "id": "lukman-hussain-meriwala",
-    "lot": 306,
+    "id": "lalit-mohan",
+    "lot": 303,
     "set": "UFA5",
-    "name": "Lukman Hussain Meriwala",
+    "name": "Lalit Mohan",
     "country": "India",
     "overseas": false,
     "role": "PACE",
@@ -3366,8 +3333,30 @@
     "basePriceLakh": 20
   },
   {
+    "id": "gourav-koul",
+    "lot": 304,
+    "set": "UFA5",
+    "name": "Gourav Koul",
+    "country": "India",
+    "overseas": false,
+    "role": "PACE",
+    "status": "uncapped",
+    "basePriceLakh": 20
+  },
+  {
+    "id": "harsh-dubey",
+    "lot": 305,
+    "set": "UFA5",
+    "name": "Harsh Dubey",
+    "country": "India",
+    "overseas": false,
+    "role": "SPIN",
+    "status": "uncapped",
+    "basePriceLakh": 20
+  },
+  {
     "id": "koushik-vasuki",
-    "lot": 307,
+    "lot": 306,
     "set": "UFA5",
     "name": "Koushik Vasuki",
     "country": "India",
@@ -3377,10 +3366,10 @@
     "basePriceLakh": 20
   },
   {
-    "id": "kulwant-khejroliya",
-    "lot": 308,
+    "id": "hemant-kumar",
+    "lot": 307,
     "set": "UFA5",
-    "name": "Kulwant Khejroliya",
+    "name": "Hemant Kumar",
     "country": "India",
     "overseas": false,
     "role": "PACE",
@@ -3388,19 +3377,52 @@
     "basePriceLakh": 20
   },
   {
-    "id": "ishan-porel",
+    "id": "himanshu-sharma",
+    "lot": 308,
+    "set": "UFA5",
+    "name": "Himanshu Sharma",
+    "country": "India",
+    "overseas": false,
+    "role": "SPIN",
+    "status": "uncapped",
+    "basePriceLakh": 20
+  },
+  {
+    "id": "gurnoor-singh-brar",
     "lot": 309,
     "set": "UFA5",
-    "name": "Ishan Porel",
+    "name": "Gurnoor Singh Brar",
     "country": "India",
     "overseas": false,
     "role": "PACE",
+    "status": "uncapped",
+    "basePriceLakh": 20
+  },
+  {
+    "id": "shaik-rasheed",
+    "lot": 310,
+    "set": "UBA6",
+    "name": "Shaik Rasheed",
+    "country": "India",
+    "overseas": false,
+    "role": "BAT",
+    "status": "uncapped",
+    "basePriceLakh": 20
+  },
+  {
+    "id": "samarth-vyas",
+    "lot": 311,
+    "set": "UBA6",
+    "name": "Samarth Vyas",
+    "country": "India",
+    "overseas": false,
+    "role": "BAT",
     "status": "uncapped",
     "basePriceLakh": 20
   },
   {
     "id": "shivam-chauhan",
-    "lot": 310,
+    "lot": 312,
     "set": "UBA6",
     "name": "Shivam Chauhan",
     "country": "India",
@@ -3410,8 +3432,19 @@
     "basePriceLakh": 20
   },
   {
+    "id": "sameer-rizvi",
+    "lot": 313,
+    "set": "UBA6",
+    "name": "Sameer Rizvi",
+    "country": "India",
+    "overseas": false,
+    "role": "BAT",
+    "status": "uncapped",
+    "basePriceLakh": 20
+  },
+  {
     "id": "shashwat-rawat",
-    "lot": 311,
+    "lot": 314,
     "set": "UBA6",
     "name": "Shashwat Rawat",
     "country": "India",
@@ -3421,52 +3454,8 @@
     "basePriceLakh": 20
   },
   {
-    "id": "sudip-gharami",
-    "lot": 312,
-    "set": "UBA6",
-    "name": "Sudip Gharami",
-    "country": "India",
-    "overseas": false,
-    "role": "BAT",
-    "status": "uncapped",
-    "basePriceLakh": 20
-  },
-  {
-    "id": "sheldon-jackson",
-    "lot": 313,
-    "set": "UBA6",
-    "name": "Sheldon Jackson",
-    "country": "India",
-    "overseas": false,
-    "role": "BAT",
-    "status": "uncapped",
-    "basePriceLakh": 20
-  },
-  {
-    "id": "shoun-roger",
-    "lot": 314,
-    "set": "UBA6",
-    "name": "Shoun Roger",
-    "country": "India",
-    "overseas": false,
-    "role": "BAT",
-    "status": "uncapped",
-    "basePriceLakh": 20
-  },
-  {
-    "id": "shubham-khajuria",
-    "lot": 315,
-    "set": "UBA6",
-    "name": "Shubham Khajuria",
-    "country": "India",
-    "overseas": false,
-    "role": "BAT",
-    "status": "uncapped",
-    "basePriceLakh": 20
-  },
-  {
     "id": "shivam-chaudhary",
-    "lot": 316,
+    "lot": 315,
     "set": "UBA6",
     "name": "Shivam Chaudhary",
     "country": "India",
@@ -3476,10 +3465,10 @@
     "basePriceLakh": 20
   },
   {
-    "id": "shashank-singh",
-    "lot": 317,
+    "id": "sanjay-ramaswamy",
+    "lot": 316,
     "set": "UBA6",
-    "name": "Shashank Singh",
+    "name": "Sanjay Ramaswamy",
     "country": "India",
     "overseas": false,
     "role": "BAT",
@@ -3487,30 +3476,19 @@
     "basePriceLakh": 20
   },
   {
-    "id": "rajandeep-singh",
-    "lot": 318,
-    "set": "UAL6",
-    "name": "Rajandeep Singh",
+    "id": "salman-khan",
+    "lot": 317,
+    "set": "UBA6",
+    "name": "Salman Khan",
     "country": "India",
     "overseas": false,
-    "role": "AR",
-    "status": "uncapped",
-    "basePriceLakh": 20
-  },
-  {
-    "id": "prerak-mankad",
-    "lot": 319,
-    "set": "UAL6",
-    "name": "Prerak Mankad",
-    "country": "India",
-    "overseas": false,
-    "role": "AR",
+    "role": "BAT",
     "status": "uncapped",
     "basePriceLakh": 20
   },
   {
     "id": "raghav-goyal",
-    "lot": 320,
+    "lot": 318,
     "set": "UAL6",
     "name": "Raghav Goyal",
     "country": "India",
@@ -3520,8 +3498,19 @@
     "basePriceLakh": 20
   },
   {
+    "id": "pranshu-vijayran",
+    "lot": 319,
+    "set": "UAL6",
+    "name": "Pranshu Vijayran",
+    "country": "India",
+    "overseas": false,
+    "role": "AR",
+    "status": "uncapped",
+    "basePriceLakh": 20
+  },
+  {
     "id": "purnank-tyagi",
-    "lot": 321,
+    "lot": 320,
     "set": "UAL6",
     "name": "Purnank Tyagi",
     "country": "India",
@@ -3532,7 +3521,7 @@
   },
   {
     "id": "prerit-dutta",
-    "lot": 322,
+    "lot": 321,
     "set": "UAL6",
     "name": "Prerit Dutta",
     "country": "India",
@@ -3543,7 +3532,7 @@
   },
   {
     "id": "prayas-barman",
-    "lot": 323,
+    "lot": 322,
     "set": "UAL6",
     "name": "Prayas Barman",
     "country": "India",
@@ -3553,10 +3542,21 @@
     "basePriceLakh": 20
   },
   {
-    "id": "pranshu-vijayran",
+    "id": "nitish-kumar-reddy",
+    "lot": 323,
+    "set": "UAL6",
+    "name": "Nitish Kumar Reddy",
+    "country": "India",
+    "overseas": false,
+    "role": "AR",
+    "status": "uncapped",
+    "basePriceLakh": 20
+  },
+  {
+    "id": "ninad-rathva",
     "lot": 324,
     "set": "UAL6",
-    "name": "Pranshu Vijayran",
+    "name": "Ninad Rathva",
     "country": "India",
     "overseas": false,
     "role": "AR",
@@ -3564,52 +3564,19 @@
     "basePriceLakh": 20
   },
   {
-    "id": "rishabh-chauhan",
+    "id": "rajandeep-singh",
     "lot": 325,
     "set": "UAL6",
-    "name": "Rishabh Chauhan",
+    "name": "Rajandeep Singh",
     "country": "India",
     "overseas": false,
     "role": "AR",
-    "status": "uncapped",
-    "basePriceLakh": 20
-  },
-  {
-    "id": "mushtaq-beg",
-    "lot": 326,
-    "set": "UFA6",
-    "name": "Mushtaq Beg",
-    "country": "India",
-    "overseas": false,
-    "role": "PACE",
-    "status": "uncapped",
-    "basePriceLakh": 20
-  },
-  {
-    "id": "mohit-avasthi",
-    "lot": 327,
-    "set": "UFA6",
-    "name": "Mohit Avasthi",
-    "country": "India",
-    "overseas": false,
-    "role": "PACE",
-    "status": "uncapped",
-    "basePriceLakh": 20
-  },
-  {
-    "id": "mujtaba-yousuf",
-    "lot": 328,
-    "set": "UFA6",
-    "name": "Mujtaba Yousuf",
-    "country": "India",
-    "overseas": false,
-    "role": "PACE",
     "status": "uncapped",
     "basePriceLakh": 20
   },
   {
     "id": "mukhtar-hussain",
-    "lot": 329,
+    "lot": 326,
     "set": "UFA6",
     "name": "Mukhtar Hussain",
     "country": "India",
@@ -3619,41 +3586,8 @@
     "basePriceLakh": 20
   },
   {
-    "id": "manimaran-siddharth",
-    "lot": 330,
-    "set": "UFA6",
-    "name": "Manimaran Siddharth",
-    "country": "India",
-    "overseas": false,
-    "role": "SPIN",
-    "status": "uncapped",
-    "basePriceLakh": 20
-  },
-  {
-    "id": "mohit-rathee",
-    "lot": 331,
-    "set": "UFA6",
-    "name": "Mohit Rathee",
-    "country": "India",
-    "overseas": false,
-    "role": "SPIN",
-    "status": "uncapped",
-    "basePriceLakh": 20
-  },
-  {
-    "id": "murugan-ashwin",
-    "lot": 332,
-    "set": "UFA6",
-    "name": "Murugan Ashwin",
-    "country": "India",
-    "overseas": false,
-    "role": "SPIN",
-    "status": "uncapped",
-    "basePriceLakh": 20
-  },
-  {
     "id": "mohd-wasim",
-    "lot": 333,
+    "lot": 327,
     "set": "UFA6",
     "name": "Mohd Wasim",
     "country": "India",
@@ -3663,41 +3597,74 @@
     "basePriceLakh": 20
   },
   {
-    "id": "vishnu-vinod",
-    "lot": 334,
-    "set": "UBA7",
-    "name": "Vishnu Vinod",
+    "id": "mohit-rathee",
+    "lot": 328,
+    "set": "UFA6",
+    "name": "Mohit Rathee",
     "country": "India",
     "overseas": false,
-    "role": "BAT",
+    "role": "SPIN",
     "status": "uncapped",
     "basePriceLakh": 20
   },
   {
-    "id": "swapnil-singh",
-    "lot": 335,
-    "set": "UBA7",
-    "name": "Swapnil Singh",
+    "id": "mujtaba-yousuf",
+    "lot": 329,
+    "set": "UFA6",
+    "name": "Mujtaba Yousuf",
     "country": "India",
     "overseas": false,
-    "role": "BAT",
+    "role": "PACE",
     "status": "uncapped",
     "basePriceLakh": 20
   },
   {
-    "id": "sumeet-verma",
-    "lot": 336,
-    "set": "UBA7",
-    "name": "Sumeet Verma",
+    "id": "manav-suthar",
+    "lot": 330,
+    "set": "UFA6",
+    "name": "Manav Suthar",
     "country": "India",
     "overseas": false,
-    "role": "BAT",
+    "role": "SPIN",
+    "status": "uncapped",
+    "basePriceLakh": 20
+  },
+  {
+    "id": "mohit-avasthi",
+    "lot": 331,
+    "set": "UFA6",
+    "name": "Mohit Avasthi",
+    "country": "India",
+    "overseas": false,
+    "role": "PACE",
+    "status": "uncapped",
+    "basePriceLakh": 20
+  },
+  {
+    "id": "mukesh-kumar",
+    "lot": 332,
+    "set": "UFA6",
+    "name": "Mukesh Kumar",
+    "country": "India",
+    "overseas": false,
+    "role": "PACE",
+    "status": "uncapped",
+    "basePriceLakh": 20
+  },
+  {
+    "id": "manimaran-siddharth",
+    "lot": 333,
+    "set": "UFA6",
+    "name": "Manimaran Siddharth",
+    "country": "India",
+    "overseas": false,
+    "role": "SPIN",
     "status": "uncapped",
     "basePriceLakh": 20
   },
   {
     "id": "suryansh-shedge",
-    "lot": 337,
+    "lot": 334,
     "set": "UBA7",
     "name": "Suryansh Shedge",
     "country": "India",
@@ -3707,10 +3674,43 @@
     "basePriceLakh": 20
   },
   {
-    "id": "virat-singh",
+    "id": "sudip-gharami",
+    "lot": 335,
+    "set": "UBA7",
+    "name": "Sudip Gharami",
+    "country": "India",
+    "overseas": false,
+    "role": "BAT",
+    "status": "uncapped",
+    "basePriceLakh": 20
+  },
+  {
+    "id": "shoun-roger",
+    "lot": 336,
+    "set": "UBA7",
+    "name": "Shoun Roger",
+    "country": "India",
+    "overseas": false,
+    "role": "BAT",
+    "status": "uncapped",
+    "basePriceLakh": 20
+  },
+  {
+    "id": "shubham-khajuria",
+    "lot": 337,
+    "set": "UBA7",
+    "name": "Shubham Khajuria",
+    "country": "India",
+    "overseas": false,
+    "role": "BAT",
+    "status": "uncapped",
+    "basePriceLakh": 20
+  },
+  {
+    "id": "sumeet-verma",
     "lot": 338,
     "set": "UBA7",
-    "name": "Virat Singh",
+    "name": "Sumeet Verma",
     "country": "India",
     "overseas": false,
     "role": "BAT",
@@ -3751,10 +3751,10 @@
     "basePriceLakh": 20
   },
   {
-    "id": "rohit-rayudu",
+    "id": "ritwik-roy-chowdhury",
     "lot": 342,
     "set": "UAL7",
-    "name": "Rohit Rayudu",
+    "name": "Ritwik Roy Chowdhury",
     "country": "India",
     "overseas": false,
     "role": "AR",
@@ -3762,10 +3762,10 @@
     "basePriceLakh": 20
   },
   {
-    "id": "ritwik-roy-chowdhury",
+    "id": "rishabh-chauhan",
     "lot": 343,
     "set": "UAL7",
-    "name": "Ritwik Roy Chowdhury",
+    "name": "Rishabh Chauhan",
     "country": "India",
     "overseas": false,
     "role": "AR",
@@ -3795,10 +3795,10 @@
     "basePriceLakh": 20
   },
   {
-    "id": "s-midhun",
+    "id": "rohit-rayudu",
     "lot": 346,
     "set": "UAL7",
-    "name": "S. Midhun",
+    "name": "Rohit Rayudu",
     "country": "India",
     "overseas": false,
     "role": "AR",
@@ -3806,30 +3806,8 @@
     "basePriceLakh": 20
   },
   {
-    "id": "rajneesh-gurbani",
-    "lot": 347,
-    "set": "UFA7",
-    "name": "Rajneesh Gurbani",
-    "country": "India",
-    "overseas": false,
-    "role": "PACE",
-    "status": "uncapped",
-    "basePriceLakh": 20
-  },
-  {
-    "id": "pulkit-narang",
-    "lot": 348,
-    "set": "UFA7",
-    "name": "Pulkit Narang",
-    "country": "India",
-    "overseas": false,
-    "role": "SPIN",
-    "status": "uncapped",
-    "basePriceLakh": 20
-  },
-  {
     "id": "rajeev-singh",
-    "lot": 349,
+    "lot": 347,
     "set": "UFA7",
     "name": "Rajeev Singh",
     "country": "India",
@@ -3839,19 +3817,8 @@
     "basePriceLakh": 20
   },
   {
-    "id": "rajesh-mohanty",
-    "lot": 350,
-    "set": "UFA7",
-    "name": "Rajesh Mohanty",
-    "country": "India",
-    "overseas": false,
-    "role": "PACE",
-    "status": "uncapped",
-    "basePriceLakh": 20
-  },
-  {
     "id": "prince-yadav",
-    "lot": 351,
+    "lot": 348,
     "set": "UFA7",
     "name": "Prince Yadav",
     "country": "India",
@@ -3861,8 +3828,30 @@
     "basePriceLakh": 20
   },
   {
+    "id": "pulkit-narang",
+    "lot": 349,
+    "set": "UFA7",
+    "name": "Pulkit Narang",
+    "country": "India",
+    "overseas": false,
+    "role": "SPIN",
+    "status": "uncapped",
+    "basePriceLakh": 20
+  },
+  {
+    "id": "rajan-kumar",
+    "lot": 350,
+    "set": "UFA7",
+    "name": "Rajan Kumar",
+    "country": "India",
+    "overseas": false,
+    "role": "PACE",
+    "status": "uncapped",
+    "basePriceLakh": 20
+  },
+  {
     "id": "pankaj-jaswal",
-    "lot": 352,
+    "lot": 351,
     "set": "UFA7",
     "name": "Pankaj Jaswal",
     "country": "India",
@@ -3872,10 +3861,10 @@
     "basePriceLakh": 20
   },
   {
-    "id": "raunak-kumar",
-    "lot": 353,
+    "id": "mushtaq-beg",
+    "lot": 352,
     "set": "UFA7",
-    "name": "Raunak Kumar",
+    "name": "Mushtaq Beg",
     "country": "India",
     "overseas": false,
     "role": "PACE",
@@ -3883,10 +3872,21 @@
     "basePriceLakh": 20
   },
   {
-    "id": "rasikh-salam",
+    "id": "rajneesh-gurbani",
+    "lot": 353,
+    "set": "UFA7",
+    "name": "Rajneesh Gurbani",
+    "country": "India",
+    "overseas": false,
+    "role": "PACE",
+    "status": "uncapped",
+    "basePriceLakh": 20
+  },
+  {
+    "id": "rajesh-mohanty",
     "lot": 354,
     "set": "UFA7",
-    "name": "Rasikh Salam",
+    "name": "Rajesh Mohanty",
     "country": "India",
     "overseas": false,
     "role": "PACE",
@@ -3916,10 +3916,10 @@
     "basePriceLakh": 20
   },
   {
-    "id": "shreyas-gopal",
+    "id": "shubham-garhwal",
     "lot": 357,
     "set": "UAL8",
-    "name": "Shreyas Gopal",
+    "name": "Shubham Garhwal",
     "country": "India",
     "overseas": false,
     "role": "AR",
@@ -3982,30 +3982,8 @@
     "basePriceLakh": 20
   },
   {
-    "id": "ravi-sharma",
-    "lot": 363,
-    "set": "UFA8",
-    "name": "Ravi Sharma",
-    "country": "India",
-    "overseas": false,
-    "role": "PACE",
-    "status": "uncapped",
-    "basePriceLakh": 20
-  },
-  {
-    "id": "rocky-bhasker",
-    "lot": 364,
-    "set": "UFA8",
-    "name": "Rocky Bhasker",
-    "country": "India",
-    "overseas": false,
-    "role": "PACE",
-    "status": "uncapped",
-    "basePriceLakh": 20
-  },
-  {
     "id": "ravi-kumar",
-    "lot": 365,
+    "lot": 363,
     "set": "UFA8",
     "name": "Ravi Kumar",
     "country": "India",
@@ -4015,32 +3993,10 @@
     "basePriceLakh": 20
   },
   {
-    "id": "s-ajith-ram",
-    "lot": 366,
+    "id": "ravi-sharma",
+    "lot": 364,
     "set": "UFA8",
-    "name": "S Ajith Ram",
-    "country": "India",
-    "overseas": false,
-    "role": "PACE",
-    "status": "uncapped",
-    "basePriceLakh": 20
-  },
-  {
-    "id": "satyajeet-bachhav",
-    "lot": 367,
-    "set": "UFA8",
-    "name": "Satyajeet Bachhav",
-    "country": "India",
-    "overseas": false,
-    "role": "PACE",
-    "status": "uncapped",
-    "basePriceLakh": 20
-  },
-  {
-    "id": "sanjith-devaraj",
-    "lot": 368,
-    "set": "UFA8",
-    "name": "Sanjith Devaraj",
+    "name": "Ravi Sharma",
     "country": "India",
     "overseas": false,
     "role": "PACE",
@@ -4049,7 +4005,7 @@
   },
   {
     "id": "ravi-kiran-majeti",
-    "lot": 369,
+    "lot": 365,
     "set": "UFA8",
     "name": "Ravi Kiran Majeti",
     "country": "India",
@@ -4059,8 +4015,30 @@
     "basePriceLakh": 20
   },
   {
+    "id": "rocky-bhasker",
+    "lot": 366,
+    "set": "UFA8",
+    "name": "Rocky Bhasker",
+    "country": "India",
+    "overseas": false,
+    "role": "PACE",
+    "status": "uncapped",
+    "basePriceLakh": 20
+  },
+  {
+    "id": "sanjith-devaraj",
+    "lot": 367,
+    "set": "UFA8",
+    "name": "Sanjith Devaraj",
+    "country": "India",
+    "overseas": false,
+    "role": "PACE",
+    "status": "uncapped",
+    "basePriceLakh": 20
+  },
+  {
     "id": "sakib-hussain",
-    "lot": 370,
+    "lot": 368,
     "set": "UFA8",
     "name": "Sakib Hussain",
     "country": "India",
@@ -4070,32 +4048,32 @@
     "basePriceLakh": 20
   },
   {
-    "id": "sumit-ruikar",
+    "id": "raunak-kumar",
+    "lot": 369,
+    "set": "UFA8",
+    "name": "Raunak Kumar",
+    "country": "India",
+    "overseas": false,
+    "role": "PACE",
+    "status": "uncapped",
+    "basePriceLakh": 20
+  },
+  {
+    "id": "s-ajith-ram",
+    "lot": 370,
+    "set": "UFA8",
+    "name": "S Ajith Ram",
+    "country": "India",
+    "overseas": false,
+    "role": "PACE",
+    "status": "uncapped",
+    "basePriceLakh": 20
+  },
+  {
+    "id": "tanay-thyagarajann",
     "lot": 371,
     "set": "UAL9",
-    "name": "Sumit Ruikar",
-    "country": "India",
-    "overseas": false,
-    "role": "AR",
-    "status": "uncapped",
-    "basePriceLakh": 20
-  },
-  {
-    "id": "shubham-sharma",
-    "lot": 372,
-    "set": "UAL9",
-    "name": "Shubham Sharma",
-    "country": "India",
-    "overseas": false,
-    "role": "AR",
-    "status": "uncapped",
-    "basePriceLakh": 20
-  },
-  {
-    "id": "shubham-garhwal",
-    "lot": 373,
-    "set": "UAL9",
-    "name": "Shubham Garhwal",
+    "name": "Tanay Thyagarajann",
     "country": "India",
     "overseas": false,
     "role": "AR",
@@ -4104,7 +4082,7 @@
   },
   {
     "id": "shubham-singh",
-    "lot": 374,
+    "lot": 372,
     "set": "UAL9",
     "name": "Shubham Singh",
     "country": "India",
@@ -4114,21 +4092,10 @@
     "basePriceLakh": 20
   },
   {
-    "id": "siddharth-yadav",
-    "lot": 375,
+    "id": "shubham-sharma",
+    "lot": 373,
     "set": "UAL9",
-    "name": "Siddharth Yadav",
-    "country": "India",
-    "overseas": false,
-    "role": "AR",
-    "status": "uncapped",
-    "basePriceLakh": 20
-  },
-  {
-    "id": "sonu-yadav",
-    "lot": 376,
-    "set": "UAL9",
-    "name": "Sonu Yadav",
+    "name": "Shubham Sharma",
     "country": "India",
     "overseas": false,
     "role": "AR",
@@ -4137,7 +4104,7 @@
   },
   {
     "id": "shubhang-hegde",
-    "lot": 377,
+    "lot": 374,
     "set": "UAL9",
     "name": "Shubhang Hegde",
     "country": "India",
@@ -4147,10 +4114,43 @@
     "basePriceLakh": 20
   },
   {
+    "id": "sonu-yadav",
+    "lot": 375,
+    "set": "UAL9",
+    "name": "Sonu Yadav",
+    "country": "India",
+    "overseas": false,
+    "role": "AR",
+    "status": "uncapped",
+    "basePriceLakh": 20
+  },
+  {
     "id": "sumit-kumar",
-    "lot": 378,
+    "lot": 376,
     "set": "UAL9",
     "name": "Sumit Kumar",
+    "country": "India",
+    "overseas": false,
+    "role": "AR",
+    "status": "uncapped",
+    "basePriceLakh": 20
+  },
+  {
+    "id": "siddharth-yadav",
+    "lot": 377,
+    "set": "UAL9",
+    "name": "Siddharth Yadav",
+    "country": "India",
+    "overseas": false,
+    "role": "AR",
+    "status": "uncapped",
+    "basePriceLakh": 20
+  },
+  {
+    "id": "sumit-ruikar",
+    "lot": 378,
+    "set": "UAL9",
+    "name": "Sumit Ruikar",
     "country": "India",
     "overseas": false,
     "role": "AR",
@@ -4191,21 +4191,21 @@
     "basePriceLakh": 20
   },
   {
-    "id": "shivam-sharma",
+    "id": "shahrukh-dar",
     "lot": 382,
     "set": "UFA9",
-    "name": "Shivam Sharma",
+    "name": "Shahrukh Dar",
     "country": "India",
     "overseas": false,
-    "role": "SPIN",
+    "role": "PACE",
     "status": "uncapped",
     "basePriceLakh": 20
   },
   {
-    "id": "shahrukh-dar",
+    "id": "satyajeet-bachhav",
     "lot": 383,
     "set": "UFA9",
-    "name": "Shahrukh Dar",
+    "name": "Satyajeet Bachhav",
     "country": "India",
     "overseas": false,
     "role": "PACE",
@@ -4224,8 +4224,19 @@
     "basePriceLakh": 20
   },
   {
-    "id": "trilok-nag",
+    "id": "vasu-vats",
     "lot": 385,
+    "set": "UFA9",
+    "name": "Vasu Vats",
+    "country": "India",
+    "overseas": false,
+    "role": "PACE",
+    "status": "uncapped",
+    "basePriceLakh": 20
+  },
+  {
+    "id": "trilok-nag",
+    "lot": 386,
     "set": "UFA9",
     "name": "Trilok Nag",
     "country": "India",
@@ -4235,19 +4246,30 @@
     "basePriceLakh": 20
   },
   {
-    "id": "tejas-baroka",
-    "lot": 386,
-    "set": "UFA9",
-    "name": "Tejas Baroka",
+    "id": "vivrant-sharma",
+    "lot": 387,
+    "set": "UAL10",
+    "name": "Vivrant Sharma",
     "country": "India",
     "overseas": false,
-    "role": "SPIN",
+    "role": "AR",
+    "status": "uncapped",
+    "basePriceLakh": 20
+  },
+  {
+    "id": "vaisakh-chandran",
+    "lot": 388,
+    "set": "UAL10",
+    "name": "Vaisakh Chandran",
+    "country": "India",
+    "overseas": false,
+    "role": "AR",
     "status": "uncapped",
     "basePriceLakh": 20
   },
   {
     "id": "vivek-singh",
-    "lot": 387,
+    "lot": 389,
     "set": "UAL10",
     "name": "Vivek Singh",
     "country": "India",
@@ -4258,7 +4280,7 @@
   },
   {
     "id": "utkarsh-singh",
-    "lot": 388,
+    "lot": 390,
     "set": "UAL10",
     "name": "Utkarsh Singh",
     "country": "India",
@@ -4268,19 +4290,8 @@
     "basePriceLakh": 20
   },
   {
-    "id": "vaisakh-chandran",
-    "lot": 389,
-    "set": "UAL10",
-    "name": "Vaisakh Chandran",
-    "country": "India",
-    "overseas": false,
-    "role": "AR",
-    "status": "uncapped",
-    "basePriceLakh": 20
-  },
-  {
     "id": "tunish-sawkar",
-    "lot": 390,
+    "lot": 391,
     "set": "UAL10",
     "name": "Tunish Sawkar",
     "country": "India",
@@ -4291,20 +4302,9 @@
   },
   {
     "id": "tanush-kotian",
-    "lot": 391,
-    "set": "UAL10",
-    "name": "Tanush Kotian",
-    "country": "India",
-    "overseas": false,
-    "role": "AR",
-    "status": "uncapped",
-    "basePriceLakh": 20
-  },
-  {
-    "id": "tanay-thyagarajann",
     "lot": 392,
     "set": "UAL10",
-    "name": "Tanay Thyagarajann",
+    "name": "Tanush Kotian",
     "country": "India",
     "overseas": false,
     "role": "AR",
@@ -4323,10 +4323,10 @@
     "basePriceLakh": 20
   },
   {
-    "id": "waseem-khanday",
+    "id": "yarra-prithviraj",
     "lot": 394,
     "set": "UFA10",
-    "name": "Waseem Khanday",
+    "name": "Yarra Prithviraj",
     "country": "India",
     "overseas": false,
     "role": "PACE",
@@ -4345,30 +4345,8 @@
     "basePriceLakh": 20
   },
   {
-    "id": "venkatesh-muralidhara",
-    "lot": 396,
-    "set": "UFA10",
-    "name": "Venkatesh Muralidhara",
-    "country": "India",
-    "overseas": false,
-    "role": "PACE",
-    "status": "uncapped",
-    "basePriceLakh": 20
-  },
-  {
-    "id": "yarra-prithviraj",
-    "lot": 397,
-    "set": "UFA10",
-    "name": "Yarra Prithviraj",
-    "country": "India",
-    "overseas": false,
-    "role": "PACE",
-    "status": "uncapped",
-    "basePriceLakh": 20
-  },
-  {
     "id": "vidwath-kaverappa",
-    "lot": 398,
+    "lot": 396,
     "set": "UFA10",
     "name": "Vidwath Kaverappa",
     "country": "India",
@@ -4378,8 +4356,19 @@
     "basePriceLakh": 20
   },
   {
+    "id": "yash-thakur",
+    "lot": 397,
+    "set": "UFA10",
+    "name": "Yash Thakur",
+    "country": "India",
+    "overseas": false,
+    "role": "PACE",
+    "status": "uncapped",
+    "basePriceLakh": 20
+  },
+  {
     "id": "vijaykumar-vyshak",
-    "lot": 399,
+    "lot": 398,
     "set": "UFA10",
     "name": "Vijaykumar Vyshak",
     "country": "India",
@@ -4390,7 +4379,7 @@
   },
   {
     "id": "vikash-singh",
-    "lot": 400,
+    "lot": 399,
     "set": "UFA10",
     "name": "Vikash Singh",
     "country": "India",
@@ -4400,10 +4389,21 @@
     "basePriceLakh": 20
   },
   {
-    "id": "vasu-vats",
+    "id": "waseem-khanday",
+    "lot": 400,
+    "set": "UFA10",
+    "name": "Waseem Khanday",
+    "country": "India",
+    "overseas": false,
+    "role": "PACE",
+    "status": "uncapped",
+    "basePriceLakh": 20
+  },
+  {
+    "id": "venkatesh-muralidhara",
     "lot": 401,
     "set": "UFA10",
-    "name": "Vasu Vats",
+    "name": "Venkatesh Muralidhara",
     "country": "India",
     "overseas": false,
     "role": "PACE",

@@ -9,6 +9,7 @@
 import type { AuctionState, PlayerId, PoolPlayer, Role, SeasonData, Settings, TeamId, TeamState } from './types';
 import { gauss, next, rand, seedFrom } from './rng';
 import { hesitation, personalityOf, taste } from './personality';
+import { freeMarketValue, marketScale, preAuctionRating } from './rating';
 
 export type Result = { ok: true } | { ok: false; reason: BidRefusal };
 export type BidRefusal = 'not-running' | 'no-open-lot' | 'unknown-team' | 'already-leading' | 'squad-full' | 'overseas-full' | 'purse';
@@ -81,13 +82,12 @@ export function bid(data: SeasonData, state: AuctionState, teamId: TeamId): Resu
 
 // ---------- setup ----------
 
-/** Placeholder rating until the stats pipeline exists: real price if known, else base price and status. */
+/**
+ * A player's rating as of the auction: his IPL record before it, else base price, status, role and set.
+ * Never the real result (results.json): see src/engine/rating.ts.
+ */
 export function estimateRating(data: SeasonData, p: PoolPlayer): number {
-  const real = realResult(data, p.id);
-  const r = real
-    ? 60 + 9.5 * Math.log(1 + real.priceLakh / 100)
-    : 55 + 6 * Math.log(p.basePriceLakh / data.rules.minPlayerPriceLakh) + (p.status === 'capped' ? 4 : 0);
-  return Math.round(Math.max(45, Math.min(95, r)));
+  return preAuctionRating(p, data.rules.minPlayerPriceLakh, p.skill);
 }
 
 export function createAuction(data: SeasonData, settings: Settings, seed: number | string): AuctionState {
@@ -116,11 +116,15 @@ export function createAuction(data: SeasonData, settings: Settings, seed: number
       ...(data.rules.rtm && t.rtmCards ? { rtmLeft: t.rtmCards, ...(t.rtmUncappedOnly ? { rtmUncappedOnly: true } : {}) } : {}),
     };
   }
-  for (const p of data.pool) {
-    const real = realResult(data, p.id);
+  // The free market's view of each player: rating and base price only. The real price comes in only
+  // through realism, in aiLimitsFor.
+  const rated = data.pool.map(p => ({ p, rating: estimateRating(data, p), basePriceLakh: p.basePriceLakh }));
+  const purse = data.teams.reduce((sum, t) => sum + t.purseLakh, 0);
+  const open = data.teams.reduce((sum, t) => sum + Math.max(0, data.rules.squadMax - t.retained.length), 0);
+  const scale = marketScale(rated, purse, open);
+  for (const { p, rating } of rated) {
     const noise = Math.exp(gauss(state) * 0.3);
-    const anchor = real ? real.priceLakh : p.basePriceLakh * (p.status === 'capped' ? 1.15 : 1);
-    state.market[p.id] = { valueLakh: Math.round(anchor * noise), rating: estimateRating(data, p) };
+    state.market[p.id] = { valueLakh: Math.round(freeMarketValue(rating, p.basePriceLakh, scale) * noise), rating };
   }
   openLot(data, state);
   return state;
@@ -173,22 +177,30 @@ function aiLimitsFor(data: SeasonData, state: AuctionState, p: PoolPlayer): Reco
     // The franchise's own taste (personality.ts) shapes its free-market view of the player.
     const like = taste(personalityOf(t.id), p, m.rating, progress, t.id);
     const nd = need(data, state, t, p) * like;
-    let interest: number, value: number;
+    // Free market (realism 0): interest and value from the rating and base price alone, the same for
+    // every player whatever really happened to him. History blends in only with realism.
+    const quality = Math.max(0, Math.min(1, (m.rating - 48) / 34));
+    const free = (0.1 + 0.62 * quality) * nd;
+    // Two draws per team whatever the branch, so the random sequence doesn't depend on history.
+    const u = rand(state, 0, 1), v = rand(state, 0, 1);
+    const market = m.valueLakh * nd * (0.7 + 0.55 * v);
+    let history: number, value: number;
     if (real && real.team === t.id) {
-      interest = 0.55 + 0.45 * k; // the real buyer usually turns up
+      history = 1; // the real buyer turns up
       // Blend "what they really paid" with "what the market thinks", by the realism setting.
-      value = k * real.priceLakh * rand(state, 1.0, 1.15) + (1 - k) * m.valueLakh * nd * rand(state, 0.7, 1.25);
+      value = k * real.priceLakh * (1 + 0.15 * u) + (1 - k) * market;
     } else if (real) {
       // Rivals: with high realism they act as underbidders, pushing the price towards the real figure but
       // stopping short of it, unless the real buyer can't chase (then it's a free market for that player).
       const anchored = realTeamCanChase ? k : 0;
-      interest = 0.7 * nd * (realTeamCanChase ? 1 - 0.4 * k : 1);
-      value = anchored * real.priceLakh * rand(state, 0.6, 0.97) + (1 - anchored) * m.valueLakh * nd * rand(state, 0.7, 1.25);
+      history = 0.7 * nd * (realTeamCanChase ? 0.6 : 1);
+      value = anchored * real.priceLakh * (0.6 + 0.37 * u) + (1 - anchored) * market;
     } else {
       // Went unsold in reality.
-      interest = (p.status === 'capped' ? 0.14 : 0.05) * nd * like * (1 - 0.6 * k);
-      value = m.valueLakh * nd * rand(state, 0.7, 1.25);
+      history = (p.status === 'capped' ? 0.14 : 0.05) * nd * like * 0.4;
+      value = market;
     }
+    let interest = k * history + (1 - k) * free;
     if (state.round === 2) interest *= 0.6;
     if (rand(state, 0, 1) >= interest) continue;
     const cap = Math.min(maxBidLakh(data, t), Math.round(value));

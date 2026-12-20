@@ -107,7 +107,7 @@ function Card({ m, selected, disabled, compact, onClick }: { m: SeasonMeta; sele
       <span className="mt-2 text-xs text-mute">{date} · {m.venue.split(',').pop()?.trim()}</span>
       {!compact && <span className="mt-1.5 line-clamp-3 text-sm leading-snug text-chalk/85">{m.blurb}</span>}
       <span className="mt-auto pt-2.5 text-xs text-mute">
-        {m.teams.length} teams · {m.soldOnly ? `${m.pool} sold players` : `${m.pool} players`} · {money(m.spendLakh)} spent
+        {m.teams.length} teams · {m.soldOnly ? `${m.pool} sold players` : `${m.pool} players`} · {money(m.purseLakh)} in purses
       </span>
     </button>
   );

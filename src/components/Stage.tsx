@@ -10,8 +10,7 @@ import { teamMeta } from '../lib/squads';
 import type { PublicAuction, PublicLot, RoomView } from '../room/protocol';
 import { Portrait } from './Portrait';
 import { Paddle, cx } from './ui';
-import { estimateRating } from '../engine/auction';
-import { franchiseOf } from '../engine/personality';
+import { StatLine, useCard, usePlayerCard } from './PlayerSheet';
 
 export type Call = 'none' | 'once' | 'twice';
 
@@ -31,12 +30,12 @@ export function Stage({ data, auction, lot, view, receivedAt, onCall, showRealit
   const leader = lot.leader ? teamMeta(data, lot.leader) : null;
   const sold = lot.status === 'sold' && leader;
   const unsold = lot.status === 'unsold';
-  const rating = estimateRating(data, p);
-  // Former franchises, in this season's names (Delhi Daredevils shows as DC from 2019).
-  const asNow = (id: string) => data.teams.find(t => franchiseOf(t.id) === franchiseOf(id))?.id ?? id;
-  const former = [...new Set((p.played ?? []).map(asNow).reverse())].reverse(); // most recent last
-  const ex = former.at(-1);
-  const exAll = former.join(', ');
+  // Rating, numbers and former franchises as of the auction date (never what really happened).
+  const card = useCard(data, p.id);
+  const openCard = usePlayerCard();
+  const rating = card.rating;
+  const ex = card.ex.at(-1);
+  const exAll = card.ex.join(', ');
   const real = data.results.find(r => r.playerId === p.id);
   const [call, setCall] = useState<Call>('none');
   const lotIndex = auction.cursor + 1;
@@ -67,9 +66,13 @@ export function Stage({ data, auction, lot, view, receivedAt, onCall, showRealit
         >
           <Portrait id={p.id} country={p.country} kit={sold ? leader.colors : null} className="w-full drop-shadow-[0_18px_30px_rgb(0_0_0/0.45)]" />
           <div className="min-w-0 pb-1">
-            <h2 className="font-display text-[clamp(2.4rem,9vw,4.6rem)] font-extrabold uppercase leading-[0.86] tracking-[0.01em] text-spot [overflow-wrap:anywhere]">
+            <h2 className={cx('font-display flex min-h-[calc(clamp(2.4rem,9vw,4.6rem)*1.72)] items-end font-extrabold uppercase leading-[0.86] tracking-[0.01em] text-spot [overflow-wrap:anywhere]', p.name.length > 15 ? 'text-[clamp(1.9rem,7vw,3.7rem)]' : 'text-[clamp(2.4rem,9vw,4.6rem)]')}>
               {p.name}
             </h2>
+            {/* fixed height: the numbers never push the price down when the lot changes */}
+            <div className="mt-2 h-[2.6rem] overflow-hidden sm:h-6">
+              {card.headline ? <StatLine stats={card.headline} /> : <p className="text-sm text-mute">{card.empty}</p>}
+            </div>
             <div className="mt-3 flex flex-wrap gap-1.5 text-[13px] font-semibold">
               <span className="rounded-full bg-hall-3 px-2.5 py-1">{ROLE_LABEL[p.role]}</span>
               <span className={cx('rounded-full px-2.5 py-1', p.overseas ? 'bg-[#ff6f8f] text-hall' : 'bg-hall-3')}>{p.country}</span>
@@ -78,7 +81,12 @@ export function Stage({ data, auction, lot, view, receivedAt, onCall, showRealit
               {ex && !(p.prevTeam && data.rules.rtm) && <span className="rounded-full bg-hall-3 px-2.5 py-1 text-mute" title={`Played for ${exAll} before this auction`}>Ex-{ex}</span>}
               {p.prevTeam && data.rules.rtm && <span className="rounded-full border border-brass/50 px-2.5 py-1 text-brass" title="His old franchise may use a Right to Match card">RTM {p.prevTeam}</span>}
             </div>
-            <RatingMeter value={rating} />
+            <div className="flex items-center justify-between gap-3">
+              <RatingMeter value={rating} />
+              <button type="button" onClick={() => openCard(p.id)} className="mt-3 min-h-10 flex-none whitespace-nowrap rounded-full border border-line px-3 text-sm font-semibold hover:bg-hall-3" aria-label={`Full card for ${p.name}`}>
+                Full card<span className="hidden text-mute sm:inline" aria-hidden="true"> ↗</span>
+              </button>
+            </div>
           </div>
         </motion.div>
       </AnimatePresence>
@@ -201,9 +209,9 @@ function Reality({ data, real, sameTeam, soldFor }: { data: SeasonData; playerId
 
 const RatingMeter = memo(function RatingMeter({ value }: { value: number }) {
   return (
-    <div className="mt-3 flex items-center gap-2.5 text-[13px] text-mute">
-      <span>Rating</span>
-      <span className="h-1.5 w-28 overflow-hidden rounded-full bg-hall-3 sm:w-40">
+    <div className="mt-3 flex min-w-0 items-center gap-2.5 text-[13px] text-mute">
+      <span className="sr-only sm:not-sr-only">Rating</span>
+      <span className="h-1.5 w-14 overflow-hidden rounded-full bg-hall-3 min-[400px]:w-24 sm:w-40">
         <span className="block h-full rounded-full bg-brass" style={{ width: `${Math.max(4, Math.min(100, (value - 40) * 1.8))}%` }} />
       </span>
       <b className="tabular text-chalk">{value}</b>

@@ -22,10 +22,10 @@
     "basePriceLakh": 25
   },
   {
-    "id": "darren-bravo",
+    "id": "robin-peterson",
     "lot": 3,
     "set": "BA1",
-    "name": "Darren Bravo",
+    "name": "Robin Peterson",
     "country": "Overseas",
     "overseas": true,
     "role": "BAT",
@@ -33,10 +33,10 @@
     "basePriceLakh": 50
   },
   {
-    "id": "robin-peterson",
+    "id": "darren-bravo",
     "lot": 4,
     "set": "BA1",
-    "name": "Robin Peterson",
+    "name": "Darren Bravo",
     "country": "Overseas",
     "overseas": true,
     "role": "BAT",
@@ -88,22 +88,22 @@
     "basePriceLakh": 145
   },
   {
-    "id": "doug-bracewell",
+    "id": "kevon-cooper",
     "lot": 9,
     "set": "AL1",
-    "name": "Doug Bracewell",
-    "country": "Overseas",
+    "name": "Kevon Cooper",
+    "country": "Trinidad and Tobago",
     "overseas": true,
     "role": "AR",
     "status": "capped",
     "basePriceLakh": 25
   },
   {
-    "id": "thisara-perera",
+    "id": "andre-russell",
     "lot": 10,
     "set": "AL1",
-    "name": "Thisara Perera",
-    "country": "Overseas",
+    "name": "Andre Russell",
+    "country": "Jamaica",
     "overseas": true,
     "role": "AR",
     "status": "capped",
@@ -121,22 +121,22 @@
     "basePriceLakh": 50
   },
   {
-    "id": "andre-russell",
+    "id": "doug-bracewell",
     "lot": 12,
     "set": "AL1",
-    "name": "Andre Russell",
-    "country": "Jamaica",
+    "name": "Doug Bracewell",
+    "country": "Overseas",
     "overseas": true,
     "role": "AR",
     "status": "capped",
     "basePriceLakh": 25
   },
   {
-    "id": "kevon-cooper",
+    "id": "thisara-perera",
     "lot": 13,
     "set": "AL1",
-    "name": "Kevon Cooper",
-    "country": "Trinidad and Tobago",
+    "name": "Thisara Perera",
+    "country": "Overseas",
     "overseas": true,
     "role": "AR",
     "status": "capped",
@@ -176,12 +176,12 @@
     "basePriceLakh": 100
   },
   {
-    "id": "vinay-kumar",
+    "id": "brad-hogg",
     "lot": 17,
     "set": "FA1",
-    "name": "Vinay Kumar",
-    "country": "India",
-    "overseas": false,
+    "name": "Brad Hogg",
+    "country": "Australia",
+    "overseas": true,
     "role": "PACE",
     "status": "capped",
     "basePriceLakh": 50
@@ -198,13 +198,13 @@
     "basePriceLakh": 50
   },
   {
-    "id": "muttiah-muralitharan",
+    "id": "rp-singh",
     "lot": 19,
     "set": "FA1",
-    "name": "Muttiah Muralitharan",
-    "country": "Sri Lanka",
-    "overseas": true,
-    "role": "SPIN",
+    "name": "RP Singh",
+    "country": "India",
+    "overseas": false,
+    "role": "PACE",
     "status": "capped",
     "basePriceLakh": 100
   },
@@ -220,23 +220,23 @@
     "basePriceLakh": 145
   },
   {
-    "id": "rp-singh",
+    "id": "muttiah-muralitharan",
     "lot": 21,
     "set": "FA1",
-    "name": "RP Singh",
-    "country": "India",
-    "overseas": false,
-    "role": "PACE",
+    "name": "Muttiah Muralitharan",
+    "country": "Sri Lanka",
+    "overseas": true,
+    "role": "SPIN",
     "status": "capped",
     "basePriceLakh": 100
   },
   {
-    "id": "brad-hogg",
+    "id": "vinay-kumar",
     "lot": 22,
     "set": "FA1",
-    "name": "Brad Hogg",
-    "country": "Australia",
-    "overseas": true,
+    "name": "Vinay Kumar",
+    "country": "India",
+    "overseas": false,
     "role": "PACE",
     "status": "capped",
     "basePriceLakh": 50
@@ -253,24 +253,24 @@
     "basePriceLakh": 195
   },
   {
-    "id": "sunil-narine",
+    "id": "marchant-de-lange",
     "lot": 24,
     "set": "FA1",
-    "name": "Sunil Narine",
-    "country": "West Indies",
-    "overseas": true,
-    "role": "SPIN",
-    "status": "capped",
-    "basePriceLakh": 25
-  },
-  {
-    "id": "marchant-de-lange",
-    "lot": 25,
-    "set": "FA2",
     "name": "Marchant De Lange",
     "country": "Overseas",
     "overseas": true,
     "role": "PACE",
+    "status": "capped",
+    "basePriceLakh": 25
+  },
+  {
+    "id": "sunil-narine",
+    "lot": 25,
+    "set": "FA2",
+    "name": "Sunil Narine",
+    "country": "West Indies",
+    "overseas": true,
+    "role": "SPIN",
     "status": "capped",
     "basePriceLakh": 25
   }
