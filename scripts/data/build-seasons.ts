@@ -11,6 +11,8 @@ import type { PoolPlayer, RealResult, Role, Rules, Status, TeamSeason } from '..
 import { franchiseOf, matchPerson, norm, readCricsheet, readCsv, slug, type Cricsheet, type CsPerson } from './sources';
 import { phaseBowlType, ratingFromSkills, skillsFor, type StatLine } from './skills';
 import { priorRating } from '../../src/engine/rating';
+import { REPLACEMENTS_FROM_UNSOLD, UNSOLD, unsoldSources } from './unsold';
+import { FULL_NAMES } from './names';
 
 const SRC = process.argv[2];
 if (!SRC) { console.error('usage: tsx scripts/data/build-seasons.ts <sources-dir>'); process.exit(1); }
@@ -63,7 +65,7 @@ interface Config {
   /** Seasons built from the 2008-2026 auction ledger (github.com/Akshitha133/ipl-moneyball). */
   ledger?: {
     usd?: number; // rupees per US dollar on auction day (2008-2013 auctions were in dollars)
-    derive?: boolean | 'same'; // retained lists are partial: add players who played for the team the season before and after ('same': who played for it that season)
+    derive?: boolean; // retained lists are partial: add players who played for the team the season before and after
     prev?: Record<string, string>; // franchise whose squad a team took over (SRH from Deccan in 2013)
     pursesEstimated?: boolean;
   };
@@ -87,7 +89,7 @@ const CONFIGS: Config[] = [
     slabs: [10, 20, 30, 50, 100, 150, 200],
     sources: { results: KALIL, squads: CRICSHEET, retentions: 'Retention lists and the 60 Cr purse with 12.5 / 9.5 / 7.5 / 5.5 / 4 Cr deductions, as widely reported in Jan 2014' },
     notes: [
-      'Only the 154 players who were sold are in the pool: the full register (with the unsold players) and the real lot order are not in our sources, so sets and order are arranged by us in the IPL style, from base price and each player\'s record before the auction.',
+      'The pool is the 154 players who were sold plus the unsold players our sources name (see below); the full register and the real lot order are not in our sources, so sets and order are arranged by us in the IPL style, from base price and each player\'s record before the auction.',
       'Base prices are not in our sources: they are estimated from each player\'s IPL record before the auction and the 2014 slabs (never from the sale price). Capped/uncapped status for Indian players is a guess from that record. Overseas status comes from the sold list.',
       'Purses follow the retention deductions (60 Cr less 12.5 / 9.5 / 7.5 / 5.5 / 4 Cr per retained player); RTM cards per team (up to 3, five retentions and RTMs combined) are approximate.',
       'Squad limits (16-27, 9 overseas) and bid steps are approximate.',
@@ -110,7 +112,7 @@ const CONFIGS: Config[] = [
     slabs: [20, 30, 40, 50, 75, 100, 150, 200],
     sources: { results: KALIL, squads: CRICSHEET, retentions: 'Retention lists and remaining purses announced 4 Jan 2018 (80 Cr purse; 15 / 11 / 7 Cr deductions for three, 12.5 / 8.5 for two, 12.5 for one)' },
     notes: [
-      'Only the 169 players who were sold are in the pool: the full 578-player register and the real lot order are not in our sources, so sets and order are arranged by us in the IPL style, from base price and each player\'s record before the auction.',
+      'The pool is the 169 players who were sold plus the unsold players our sources name (see below); the full 578-player register and the real lot order are not in our sources, so sets and order are arranged by us in the IPL style, from base price and each player\'s record before the auction.',
       'Base prices are not in our sources: they are estimated from each player\'s IPL record before the auction and the 2018 slabs (never from the sale price). Capped/uncapped status for Indian players is a guess from that record.',
       'RTM cards follow the rule of five retentions and RTMs combined, at most three RTMs; CSK and RR (back from suspension) could match players from their 2015 squads.',
       'Steve Smith and David Warner were retained but later banned for the 2018 season; the simulator still lets them play.',
@@ -231,10 +233,10 @@ const USD_SLABS = [20000, 50000, 100000, 150000, 200000, 300000, 400000];
 const usdSlabs = (rate: number) => [...new Set(USD_SLABS.map(u => Math.max(5, Math.round((u * rate) / 1e5 / 5) * 5)))];
 const OLD_NOTES = (usd?: number) => [
   ...(usd ? [`The auction was held in US dollars; prices are shown in rupees at ₹${usd} to the dollar.`] : []),
-  'Only the players who went under the hammer and are in the ledger are in the pool, mostly the ones who were sold; the full register and the real lot order are not in our sources, so sets and order are arranged by us in the IPL style, from base price and each player\'s record before the auction.',
+  'The pool is the players sold at the auction plus the unsold players our sources name (see below); the full register and the real lot order are not in our sources, so sets and order are arranged by us in the IPL style, from base price and each player\'s record before the auction.',
   'Base prices missing from the ledger are estimated from the player\'s IPL record before the auction (never from the sale price); capped status is a guess from the base price, or from that record when the base is missing.',
 ];
-const DERIVED_NOTE = 'Retained squads combine the retentions, trades and direct signings in the ledger with players Cricsheet shows playing for the same franchise the season before and after, so retained players who never played are missing.';
+const DERIVED_NOTE = 'Retained squads combine the retentions, trades and pre-auction signings in the ledger with players Cricsheet shows playing for the same franchise the season before and after (so under contract at the auction), leaving out anyone the ledger lists in that auction, as a replacement or as a post-auction signing. Retained players who never played are missing.';
 const EST_PURSE = 'Remaining purses are not in our sources: each team gets what it really spent plus a quarter, and at least half the typical purse.';
 
 const LEDGER_CONFIGS: Config[] = [
@@ -262,8 +264,8 @@ const LEDGER_CONFIGS: Config[] = [
   {
     season: 2011, type: 'mega', auctionDate: '2011-01-08', venue: 'Bengaluru', teams: [...T08, 'KTK', 'PWI'],
     rules: base(10, 30, 8, 10), purses: {}, slabs: usdSlabs(45.5),
-    ledger: { usd: 45.5, derive: 'same' }, sources: { ledger: LEDGER, squads: CRICSHEET, purses: 'US$9 million per franchise, less US$1.8M / 1.3M / 0.9M / 0.5M for up to four retentions, as reported' },
-    notes: [...OLD_NOTES(45.5), 'Squads start with the retentions plus everyone Cricsheet shows playing for the team in 2011 who was not bought at the auction: mostly uncapped players signed directly, but also a few later replacements.'],
+    ledger: { usd: 45.5, derive: true }, sources: { ledger: LEDGER, squads: CRICSHEET, purses: 'US$9 million per franchise, less US$1.8M / 1.3M / 0.9M / 0.5M for up to four retentions, as reported' },
+    notes: [...OLD_NOTES(45.5), DERIVED_NOTE, 'Squads start with the 12 retentions, the uncapped direct signings in the ledger and the uncapped players who stayed with the same franchise from 2010. Uncapped players who joined a new franchise outside the auction without a ledger entry are missing (Kochi and Pune have only their ledger signings), and in-season replacements (Chris Gayle, Sourav Ganguly) are in the pool as the unsold players they were.'],
     sim: { impactPlayer: false, format: grp(' Kochi Tuskers Kerala and Pune Warriors India join.'), home: homes([...T08, 'KTK', 'PWI'], { PWI: 'dypatil' }), playoffs: { q1: 'wankhede', eliminator: 'wankhede', q2: 'chepauk', final: 'chepauk' }, notes: [] },
   },
   {
@@ -377,7 +379,7 @@ const DISPLAY: Record<string, string> = {
   'dpmd jayawardene': 'Mahela Jayawardene', 'kmdn kulasekara': 'Nuwan Kulasekara', 'mf maharoof': 'Farveez Maharoof', 'baw mendis': 'Ajantha Mendis',
   'ad mascarenhas': 'Dimitri Mascarenhas', 'gb hogg': 'Brad Hogg', 'pc valthaty': 'Paul Valthaty', 'ba bhatt': 'Bhargav Bhatt', 'a chandila': 'Ajit Chandila',
   'bb samantray': 'Biplab Samantray', 'a ashish reddy': 'Ashish Reddy', 'sb wagh': 'Shrikant Wagh', 'am salvi': 'Aavishkar Salvi', 'sj srivastava': 'Shalabh Srivastava',
-  'fy fazal': 'Faiz Fazal', 'r ninan': 'Ryan Ninan', 'rp singh': 'RP Singh', 'vy mahesh': 'VY Mahesh',
+  'fy fazal': 'Faiz Fazal', 'r ninan': 'Ryan Ninan', 'rp singh': 'RP Singh',
   'thissara perera': 'Thisara Perera', 'ranganath vinay kumar': 'Vinay Kumar', 'r vinay kumar': 'Vinay Kumar', 'mujeeb rahman': 'Mujeeb Ur Rahman', 'mujeeb zadran': 'Mujeeb Ur Rahman', 'rasikh dar': 'Rasikh Salam', 'ks bharat': 'Srikar Bharat',
 };
 const CS_ALIAS: Record<string, string> = {
@@ -424,6 +426,13 @@ const CS_ALIAS: Record<string, string> = {
   'vicky ostwal': 'V Ostwal', 'dominic drakes': 'DC Drakes', 'baltej singh': 'Baltej Singh', 'allah ghazanfar': 'AM Ghazanfar',
   'vinay kumar': 'R Vinay Kumar', 'naveen ul haq': 'Naveen-ul-Haq', 'fazalhaq farooqi': 'Fazalhaq Farooqi', 'azmatullah omarzai': 'Azmatullah Omarzai', 'rahmanullah gurbaz': 'Rahmanullah Gurbaz',
 };
+
+// Full names for scorecard initials (names.ts): shown everywhere, while the scorecard name still finds the Cricsheet record.
+const CS_NAME: Record<string, string> = { 'JS Mohammad': 'J Syed Mohammad' };
+for (const [short, { name }] of Object.entries(FULL_NAMES)) {
+  DISPLAY[norm(short)] = name;
+  CS_ALIAS[norm(name)] ??= CS_NAME[short] ?? short;
+}
 
 // ---------- person directory: what our lists say about each name ----------
 
@@ -735,6 +744,19 @@ function fromSoldList(cfg: Config): Built {
   });
   const retained: Record<string, { name: string; order: number }[]> = {};
   for (const [t, names] of Object.entries(RETAINED[S]!)) retained[t] = names.map((name, order) => ({ name, order }));
+  // Unsold: the ledger's UNSOLD rows, then the ones Wikipedia names (see unsold.ts).
+  const taken = new Set([...drafts.map(d => norm(d.name)), ...Object.values(retained).flat().map(r => norm(display(r.name)))]);
+  let fromLedger = 0, extra = 0;
+  const addUnsold = (n: string, baseLakh?: number) => {
+    const k = info(n);
+    if (taken.has(norm(k.name))) return false;
+    taken.add(norm(k.name));
+    drafts.push(unsoldDraft(k.name, S, cfg.slabs, baseLakh, cfg.teams, prevYear));
+    return true;
+  };
+  for (const r of ledger) if (r.season === S && r.status === 'UNSOLD' && addUnsold(r.name, r.base ? Math.round(r.base / 1e5) : undefined)) fromLedger++;
+  for (const n of extraUnsold(S)) if (addUnsold(n)) extra++;
+  noteUnsold(cfg, fromLedger, extra, drafts.length);
   return finishSeason(cfg, arrange(drafts, true, S), retained, results);
 }
 
@@ -807,6 +829,61 @@ function roleFromCs(cp: CsPerson | null, S: number): Role | undefined {
   return 'BAT';
 }
 
+/** Players who went unsold at season S's auction beyond the ledger's UNSOLD rows (see unsold.ts). */
+function extraUnsold(S: number): string[] {
+  const out = (UNSOLD[S] ?? []).flatMap(u => u.names);
+  if (REPLACEMENTS_FROM_UNSOLD[S]) for (const r of ledger) if (r.season === S && r.status === 'REPLACEMENT') out.push(r.name);
+  return out;
+}
+
+/** A signing made after the auction. 2008 squads were filled outside the auction by design, so it starts in 2009. */
+const postAuction = (r: LedgerRow) => r.season >= 2009 && /post-auction/i.test(r.note);
+
+/** Seasons whose retained squads are partly derived from the scorecards (2009-2017) and so get checked. */
+const CHECK_RETAINED = (S: number) => S >= 2009 && S <= 2017;
+
+/**
+ * Who cannot be in a season's retained squads: anyone in that auction (sold or unsold),
+ * replacements signed during the season and post-auction signings. Retained means contracted
+ * before the auction. Ledger rows are matched by the ledger's player id (namesakes stay apart),
+ * the derived squads by name.
+ */
+function notRetained(S: number): { ids: Set<string>; names: Set<string> } {
+  const ids = new Set<string>(), names = new Set<string>();
+  if (!CHECK_RETAINED(S)) return { ids, names };
+  for (const r of ledger) {
+    if (r.season !== S) continue;
+    if (r.status === 'SOLD' || r.status === 'RTM' || r.status === 'UNSOLD' || r.status === 'REPLACEMENT' || postAuction(r)) { ids.add(r.id); names.add(norm(display(r.name))); }
+  }
+  for (const n of extraUnsold(S)) names.add(norm(display(n)));
+  return { ids, names };
+}
+
+/** season.json note and source for the unsold players in a 2008-2020 pool. */
+function noteUnsold(cfg: Config, fromLedger: number, extra: number, total: number) {
+  const S = cfg.season, src = unsoldSources(S);
+  if (src.length) cfg.sources.unsold = src.join('; ');
+  const known = fromLedger + extra;
+  const gap = S === 2008
+    ? 'The 2008 list is complete for the two auction rounds as Wikipedia records them.'
+    : `The rest of the unsold players are missing: their full lists are on iplt20.com and in the ESPNcricinfo "sold and unsold" articles Wikipedia cites, which are not in our sources.`;
+  cfg.notes.push(known
+    ? `Unsold players in the pool: ${known} of ${total} (${[fromLedger ? `${fromLedger} from the ledger` : '', extra ? `${extra} named on Wikipedia${REPLACEMENTS_FROM_UNSOLD[S] ? ', including the in-season replacements, who had to come from the unsold pool' : ''}` : ''].filter(Boolean).join('; ')}). Their base prices are estimated from their record before the auction where the ledger has none. ${gap}`
+    : `No unsold players are in the pool: none are named in our sources. ${gap}`);
+}
+
+/** A pool entry for a player who went under the hammer and was not sold. */
+function unsoldDraft(name: string, S: number, slabs: number[], baseLakh?: number, prevTeams: string[] = [], prevYear?: (t: string) => number): Draft {
+  const k = info(name);
+  const cp = person(k.name, S);
+  const role = k.role ?? roleFromCs(cp, S) ?? 'BAT';
+  const overseas = k.overseas ?? csOverseas(cp) ?? false;
+  const pre = preAuction(k.name, S, role, overseas, slabs, cp, baseLakh);
+  let prevTeam: string | undefined;
+  if (prevYear) for (const t of prevTeams) if (playedFor(cp, prevYear(t), t)) prevTeam = t;
+  return { name: k.name, role, overseas, status: pre.status, base: pre.base, fame: pre.fame, country: k.country ?? (overseas ? 'Overseas' : 'India'), ...(prevTeam ? { prevTeam } : {}) };
+}
+
 // Cricsheet id -> the full name our lists use, for players added from the scorecards.
 const fullNameOf = new Map<string, string>();
 function indexNames() {
@@ -860,24 +937,35 @@ function buildLedger(cfg: Config): Built {
     });
     if (team) results.push({ name: k.name, team, priceLakh });
   }
+  const fromLedger = drafts.length - results.length;
+  let extra = 0;
+  for (const n of extraUnsold(S)) {
+    const k = info(n);
+    if (seen.has(norm(k.name))) continue;
+    seen.add(norm(k.name));
+    drafts.push(unsoldDraft(k.name, S, cfg.slabs));
+    extra++;
+  }
+  if (S <= 2020) noteUnsold(cfg, fromLedger, extra, drafts.length);
   const bought = new Set(results.map(r => norm(r.name)));
+  const banned = notRetained(S);
   const boughtIds = new Set(results.map(r => person(r.name, S, r.team)?.id).filter(Boolean));
   const listedIds0 = new Set<string>();
 
   // Retained: retentions, pre-auction trades and direct signings in the ledger
   const retained: Record<string, { name: string; priceLakh?: number; order: number }[]> = {};
   const listed = new Set<string>();
-  const add = (team: string, name: string, priceLakh?: number) => {
+  const add = (team: string, name: string, priceLakh?: number, derived = false) => {
     let n = display(name);
     if (/^[A-Z]{1,4} /.test(n)) { const cp = person(n, S, team, team); if (cp) n = prettyName(cp, S, team); }
-    if (!cfg.teams.includes(team) || bought.has(norm(n)) || listed.has(norm(n))) return;
+    if (!cfg.teams.includes(team) || bought.has(norm(n)) || listed.has(norm(n)) || (derived && banned.names.has(norm(n)))) return;
     const cp = person(n, S, team, team);
     if (cp && (boughtIds.has(cp.id) || listedIds0.has(cp.id))) return; // the same man spelt differently
     if (cp) listedIds0.add(cp.id);
     listed.add(norm(n));
     (retained[team] ??= []).push({ name: n, ...(priceLakh ? { priceLakh } : {}), order: retained[team]?.length ?? 0 });
   };
-  const keepers = rows.filter(r => r.team && (r.status === 'RETAINED' || r.status === 'TRADED' || r.status === 'DRAFTED')).sort((a, b) => b.price - a.price);
+  const keepers = rows.filter(r => r.team && (r.status === 'RETAINED' || r.status === 'TRADED' || r.status === 'DRAFTED') && !postAuction(r) && !banned.ids.has(r.id)).sort((a, b) => b.price - a.price);
   for (const r of keepers) add(ledgerTeam(r.team, S), r.name, r.price ? money(r, r.price) : undefined);
 
   // Seasons whose ledger retentions are partial: add who played for the franchise either side of the auction.
@@ -888,15 +976,16 @@ function buildLedger(cfg: Config): Built {
     const derived: { team: string; name: string; m: number }[] = [];
     for (const cp of cs.people.values()) {
       if (listedIds.has(cp.id)) continue;
-      const now = cp.seasons.get(S), before = L.derive === 'same' ? now : cp.seasons.get(S - 1);
+      // Played for the franchise the season before (so under contract at the auction) and again this season.
+      const now = cp.seasons.get(S), before = cp.seasons.get(S - 1);
       if (!now || !before) continue;
       for (const t of cfg.teams) {
-        const fr = franchiseOf(t), prev = L.derive === 'same' ? fr : franchiseOf(L.prev?.[t] ?? t);
-        if (now.teams.has(fr) && before.teams.has(prev)) { derived.push({ team: t, name: prettyName(cp, S, t), m: now.m + (L.derive === 'same' ? 0 : before.m) }); break; }
+        const fr = franchiseOf(t), prev = franchiseOf(L.prev?.[t] ?? t);
+        if (now.teams.has(fr) && before.teams.has(prev)) { derived.push({ team: t, name: prettyName(cp, S, t), m: now.m + before.m }); break; }
       }
     }
     derived.sort((a, b) => b.m - a.m);
-    for (const d of derived) add(d.team, d.name);
+    for (const d of derived) add(d.team, d.name, undefined, true);
   }
 
   // Purses: the reported figure, or (2011) the cap less retentions, or an estimate from real spending.
@@ -1021,6 +1110,16 @@ function stats2027() {
   console.log(`  2027: stats for ${Object.keys(stats).length} of ${pool.length + teams.reduce((a, t) => a + t.retained.length, 0)}`);
 }
 
+/** The 2027 auction data is hand-built: only its display names follow the full-name table (ids stay). */
+function fullNames2027() {
+  const dir = join(OUT, '2027');
+  for (const f of ['pool.json', 'teams.json']) {
+    const path = join(dir, f), before = readFileSync(path, 'utf8');
+    const after = JSON.stringify(JSON.parse(before, (k, v) => (k === 'name' && typeof v === 'string' && FULL_NAMES[v] ? FULL_NAMES[v]!.name : v)), null, 2) + '\n';
+    if (after !== before) writeFileSync(path, after);
+  }
+}
+
 // ---------- go ----------
 
 indexNames();
@@ -1032,6 +1131,7 @@ for (const cfg of ALL) {
   settle(b);
   write(b);
 }
+fullNames2027();
 stats2027();
 writeCatalog();
 

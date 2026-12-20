@@ -37,11 +37,13 @@
     "results": "Sold players by season, 2013-2022 (github.com/kalilurrahman/IPLAuctionData, compiled from public auction reports)",
     "squads": "Cricsheet IPL ball-by-ball data, 2008-2026 (cricsheet.org, via the github.com/ritesh-ojha/IPL-DATASET mirror): squads who played each season, and every player's record before the auction",
     "retentions": "Retention lists and remaining purses announced 4 Jan 2018 (80 Cr purse; 15 / 11 / 7 Cr deductions for three, 12.5 / 8.5 for two, 12.5 for one)",
+    "unsold": "en.wikipedia.org/wiki/List_of_2018_Indian_Premier_League_personnel_changes (same rule); en.wikipedia.org/wiki/List_of_2018_Indian_Premier_League_personnel_changes, auction summary: \"remain unsold\"; en.wikipedia.org/wiki/List_of_2019_Indian_Premier_League_personnel_changes, released players marked REP (\"unsold originally in 2018 auction but later signed up as a replacement\")",
     "notes": [
-      "Only the 169 players who were sold are in the pool: the full 578-player register and the real lot order are not in our sources, so sets and order are arranged by us in the IPL style, from base price and each player's record before the auction.",
+      "The pool is the 169 players who were sold plus the unsold players our sources name (see below); the full 578-player register and the real lot order are not in our sources, so sets and order are arranged by us in the IPL style, from base price and each player's record before the auction.",
       "Base prices are not in our sources: they are estimated from each player's IPL record before the auction and the 2018 slabs (never from the sale price). Capped/uncapped status for Indian players is a guess from that record.",
       "RTM cards follow the rule of five retentions and RTMs combined, at most three RTMs; CSK and RR (back from suspension) could match players from their 2015 squads.",
-      "Steve Smith and David Warner were retained but later banned for the 2018 season; the simulator still lets them play."
+      "Steve Smith and David Warner were retained but later banned for the 2018 season; the simulator still lets them play.",
+      "Unsold players in the pool: 20 of 189 (4 from the ledger; 16 named on Wikipedia, including the in-season replacements, who had to come from the unsold pool). Their base prices are estimated from their record before the auction where the ledger has none. The rest of the unsold players are missing: their full lists are on iplt20.com and in the ESPNcricinfo \"sold and unsold\" articles Wikipedia cites, which are not in our sources."
     ]
   }
 }

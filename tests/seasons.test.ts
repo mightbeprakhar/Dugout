@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { availableSeasons, getSeason, getSeasonMeta, getSeasonModel } from '../src/data/all';
 import { closeLot, createAuction, maxBidLakh, rtmActor, rtmDecide, simulateUntil } from '../src/engine/auction';
@@ -5,6 +6,7 @@ import type { AuctionState, SeasonData, TeamId } from '../src/engine/types';
 import { RoomCore, type Scheduler } from '../src/room/core';
 import { RTM_MS } from '../src/room/protocol';
 import { makeFixtures, simulateSeasons } from '../src/sim/season';
+import { FULL_NAMES } from '../scripts/data/names';
 
 describe('season data', () => {
   it('has the past auctions and 2027', () => {
@@ -100,6 +102,62 @@ describe('season data', () => {
     expect(s27['sunil-narine']!.bowlType).toBe('spin');
     // nothing from the season being auctioned leaks in
     for (const st of Object.values(s14)) expect(st.last).toBeLessThan(2014);
+  });
+});
+
+describe('past squads and pools', () => {
+  const retainedBy = (year: number, name: string) => getSeason(year).teams.find(t => t.retained.some(r => r.name === name))?.id;
+  const inPool = (year: number, name: string) => getSeason(year).pool.find(p => p.name === name);
+  const sold = (year: number, id: string) => getSeason(year).results.some(r => r.playerId === id);
+  const sources = (year: number) => JSON.parse(readFileSync(`data/seasons/${year}/season.json`, 'utf8')).sources as Record<string, string | string[]>;
+
+  it('in-season replacements are not retained: they went unsold at the auction', () => {
+    for (const [year, name] of [[2011, 'Chris Gayle'], [2011, 'Sourav Ganguly'], [2011, 'Tim Southee'], [2011, 'Jacob Oram']] as const) {
+      expect(retainedBy(year, name), `${year} ${name}`).toBeUndefined();
+      const p = inPool(year, name);
+      expect(p, `${year} ${name} in the pool`).toBeDefined();
+      expect(sold(year, p!.id), `${year} ${name} unsold`).toBe(false);
+    }
+  });
+
+  it('post-auction signings are not retained', () => {
+    for (const name of ['Kamran Khan', 'Naman Ojha', 'Shane Harwood']) expect(retainedBy(2009, name), name).toBeUndefined();
+  });
+
+  it('keeps the players who were under contract before the auction', () => {
+    expect(retainedBy(2011, 'Sachin Tendulkar')).toBe('MI');
+    expect(retainedBy(2011, 'Virat Kohli')).toBe('RCB');
+    expect(retainedBy(2011, 'Ambati Rayudu')).toBe('MI'); // uncapped, stayed from 2010
+    expect(retainedBy(2014, 'Chris Gayle')).toBe('RCB');
+  });
+
+  it('puts the unsold names our sources give into the pool, unsold', () => {
+    for (const [year, name] of [[2008, 'Jamie How'], [2012, 'VVS Laxman'], [2014, 'Mahela Jayawardene'], [2015, 'Kumar Sangakkara'], [2018, 'Lasith Malinga'], [2018, 'Hashim Amla'], [2019, 'Cheteshwar Pujara'], [2020, 'Mark Wood']] as const) {
+      const p = inPool(year, name);
+      expect(p, `${year} ${name}`).toBeDefined();
+      expect(sold(year, p!.id), `${year} ${name}`).toBe(false);
+      expect(p!.basePriceLakh).toBeGreaterThan(0);
+    }
+  });
+
+  it('shows full names, not scorecard initials, wherever we know them', () => {
+    for (const year of availableSeasons) {
+      const d = getSeason(year);
+      for (const p of [...d.pool, ...d.teams.flatMap(t => t.retained)]) expect(FULL_NAMES[p.name], `${year} ${p.name}`).toBeUndefined();
+    }
+    expect(retainedBy(2012, 'J Syed Mohammad')).toBe('RCB'); // once, not also as "JS Mohammad"
+    expect(getSeason(2012).teams.flatMap(t => t.retained).filter(r => r.name.endsWith('Mohammad') && r.name !== 'Mohammad Kaif')).toHaveLength(1);
+    expect(inPool(2019, 'Konganda Charamanna Cariappa')).toBeDefined();
+    expect(getSeasonModel(2016).stats['konganda-charamanna-cariappa']).toBeDefined(); // still matched to his record
+  });
+
+  it('names the source of every unsold list and the gaps', () => {
+    for (let y = 2008; y <= 2020; y++) {
+      const notes = (sources(y).notes as string[]).join(' ');
+      expect(notes, `${y}`).toMatch(/unsold players/i);
+      if (y !== 2008) expect(notes, `${y}`).toMatch(/missing/);
+    }
+    for (const y of [2011, 2012, 2014, 2015, 2018, 2019]) expect(sources(y).unsold, `${y}`).toMatch(/wikipedia\.org/);
   });
 });
 

@@ -35,11 +35,12 @@
     "squads": "Cricsheet IPL ball-by-ball data, 2008-2026 (cricsheet.org, via the github.com/ritesh-ojha/IPL-DATASET mirror): squads who played each season, and every player's record before the auction",
     "notes": [
       "The auction was held in US dollars; prices are shown in rupees at ₹54 to the dollar.",
-      "Only the players who went under the hammer and are in the ledger are in the pool, mostly the ones who were sold; the full register and the real lot order are not in our sources, so sets and order are arranged by us in the IPL style, from base price and each player's record before the auction.",
+      "The pool is the players sold at the auction plus the unsold players our sources name (see below); the full register and the real lot order are not in our sources, so sets and order are arranged by us in the IPL style, from base price and each player's record before the auction.",
       "Base prices missing from the ledger are estimated from the player's IPL record before the auction (never from the sale price); capped status is a guess from the base price, or from that record when the base is missing.",
-      "Retained squads combine the retentions, trades and direct signings in the ledger with players Cricsheet shows playing for the same franchise the season before and after, so retained players who never played are missing.",
+      "Retained squads combine the retentions, trades and pre-auction signings in the ledger with players Cricsheet shows playing for the same franchise the season before and after (so under contract at the auction), leaving out anyone the ledger lists in that auction, as a replacement or as a post-auction signing. Retained players who never played are missing.",
       "Remaining purses are not in our sources: each team gets what it really spent plus a quarter, and at least half the typical purse.",
-      "Sunrisers Hyderabad took over the Deccan Chargers squad."
+      "Sunrisers Hyderabad took over the Deccan Chargers squad.",
+      "No unsold players are in the pool: none are named in our sources. The rest of the unsold players are missing: their full lists are on iplt20.com and in the ESPNcricinfo \"sold and unsold\" articles Wikipedia cites, which are not in our sources."
     ]
   }
 }
