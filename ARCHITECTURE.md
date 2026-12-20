@@ -10,7 +10,7 @@ Phases 1–3 are playable, and phase 4 is mostly done: every IPL auction from 20
 
 - `src/engine/` — the auction engine in pure TypeScript, tested. **Build the UI on top of it; don't re-implement auction rules in components.**
 - `src/engine/personality.ts` — each franchise's bidding style (tempo, stars, loyalty to former players, youth, overseas, thrift, favourite roles, pace), measured from what it really did in every auction since 2008. `taste()` scales the AI's free-market valuation; `hesitation()` and `reaction()` set how readily it walks away and how fast it bids. Defunct names map to their franchise (DD→DC, KXIP→PBKS). Former teams come from `stats.json` `teams` as `PoolPlayer.played`.
-- `src/room/core.ts` — `RoomCore`: engine + hammer clock + AI timing + seats + votes, with an injected scheduler. **The one implementation of game flow.** It runs on the PartyKit server (`party/server.ts`) for online rooms and in the browser (`src/client/useLocalRoom.ts`) for solo/shared play. `src/room/protocol.ts` has the messages and the public view.
+- `src/room/core.ts` — `RoomCore`: engine + hammer clock + AI timing + seats + votes, with an injected scheduler. **The one implementation of game flow.** It runs on the room server (`party/server.ts`: a PartyServer `Server` subclass, one Cloudflare Durable Object per room code, routed by `routePartykitRequest` at `/parties/auction-room/<code>`; config in `wrangler.jsonc`) for online rooms and in the browser (`src/client/useLocalRoom.ts`) for solo/shared play. `src/room/protocol.ts` has the messages and the public view.
 - `src/engine/rating.ts` — a player's rating as of the auction: `ratingFromSkills()` from his IPL record (`stats.json` `bat`/`bowl`, attached to the pool as `PoolPlayer.skill`), else `priorRating()` from what the register says (base price, capped/uncapped, role, marquee set). `freeMarketValue()` turns a rating into the AI's free-market price; `marketScale()` fits that curve to the season's purses and open slots.
 - `src/components/` — the UI. `Game.tsx` renders any room view (local or online) and sends intents; `Stage.tsx` is the lot under the spotlight; `Results.tsx` the end screen (its Likely XI is in batting order: `src/lib/battingOrder.ts` uses each player's usual batting position from `stats.json`, blended toward a role default when he has few innings). `PlayerSheet.tsx` is the full player card (bottom sheet on phones, side panel from `lg`), opened with `usePlayerCard()(id)` from the lot card's "Full card" button, the `I` key, and every player row in Up next, Squad, Hammer log and Results. What it shows comes from `cardFor()` in `src/lib/playerCard.ts`: rating, the role's headline numbers (the line under the lot's name), batting, bowling, fielding and last-season form, and the "Ex-" teams.
 - `src/sim/` — the season simulator (phase 3), pure TypeScript:
@@ -35,18 +35,18 @@ Phases 1–3 are playable, and phase 4 is mostly done: every IPL auction from 20
 - Members have a stable id per device (localStorage), so a dropped connection rejoins as the same person. The host role moves to another online member if the host leaves.
 - Auto-pass (online only, never on a shared screen): a player can switch it on from the menu; it passes on every lot unless the player is starred (★ in Up next, kept on that device and sent to the room, never in the view) or the team still needs the role (`needsRole`, under `ROLE_MIN`). A player who neither bids nor passes for `AWAY_LOTS` (3) lots in a row goes on away auto-pass, which passes on everything until they act again. Both show on the team's board row; the player gets a bar with Stop / I’m back. A team that leads the lot is never auto-passed.
 - Skipping ahead asks first with an in-app dialog: "Skip to the results" always, "Skip the rest of this set" only when a human team is below the squad minimum (`src/lib/skip.ts`).
-- Snapshots: online rooms save to PartyKit storage; solo saves to localStorage. A restored auction comes back paused.
+- Snapshots: online rooms save to the Durable Object's storage (`this.ctx.storage`); solo saves to localStorage. A restored auction comes back paused.
 
 ## Build phases (from the spec)
 
 1. **The 2027 auction, solo vs AI** — broadcast-quality visuals, motion and sound. ✓
-2. **Play together** — online rooms (PartyKit), shared-screen play for up to 3, voting, results cards. ✓
+2. **Play together** — online rooms (PartyServer on Cloudflare), shared-screen play for up to 3, voting, results cards. ✓
 3. **Season model** — Monte Carlo, ball-by-ball, injuries, rain/DLS, super overs, title odds per squad. ✓
 4. **Every season + all-time draft** — past auctions with era rules and defunct teams; time-accurate stats; all-time draft mode. *Done: all 20 seasons, RTM, real stats, era scoring. To do: the all-time draft.*
 
 ## Stack
 
-Next.js (App Router) + TypeScript + Tailwind + Framer Motion; Canvas/WebGL for backgrounds; Web Audio for sound; PartyKit for rooms (phase 2); season sim in a Web Worker (phase 3); Vercel hosting.
+Next.js (App Router) + TypeScript + Tailwind + Framer Motion; Canvas/WebGL for backgrounds; Web Audio for sound; PartyServer on Cloudflare Workers + Durable Objects for rooms, `partysocket` on the client; season sim in a Web Worker (phase 3); Vercel hosting.
 
 ## Engine contract (read before touching gameplay)
 
@@ -67,7 +67,8 @@ Next.js (App Router) + TypeScript + Tailwind + Framer Motion; Canvas/WebGL for b
 
 ## Commands
 
-- `npm run dev` — Next.js on :3000 and PartyKit on :1999 together.
+- `npm run dev` — Next.js on :3000 and the room server (`wrangler dev`) on :8787 together. The client finds the room server at `NEXT_PUBLIC_ROOM_HOST`, else `<page host>:8787`.
+- `npm run typecheck` checks the app and, with Workers types, the room server (`party/tsconfig.json`).
 - `npm test` — vitest (engine, data integrity, room flow). Keep it green; add tests for every rule change.
 - `npm run typecheck`
 - `npm run sim -- <realism> <runs> [season]` — AI-only auctions vs reality (sold count, spend, real-buyer hit rate). Re-run after changing AI logic.

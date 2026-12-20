@@ -1,34 +1,39 @@
-// Online room server (PartyKit). One instance per room code.
+// Online room server: a PartyServer Durable Object on Cloudflare, one instance per room code.
 // It runs the RoomCore: the engine, the hammer clock and the AI. Clients only send intents.
+// Clients connect to wss://<worker host>/parties/auction-room/<code> (see useOnlineRoom.ts).
 
 import '../src/data/all'; // every season, registered up front
-import type * as Party from 'partykit/server';
+import { Server, routePartykitRequest, type Connection, type WSMessage } from 'partyserver';
 import { RoomCore, type Snapshot } from '../src/room/core';
 import type { ClientMsg, ServerMsg } from '../src/room/protocol';
 
 const SAVE_EVERY_MS = 1500;
 const MAX_MSGS_PER_SEC = 20;
 
-export default class AuctionRoom implements Party.Server {
-  core: RoomCore;
+export interface Env {
+  AuctionRoom: DurableObjectNamespace<AuctionRoom>;
+}
+
+export class AuctionRoom extends Server<Env> {
+  // Not hibernating: the hammer clock and AI timers live in memory while a room is open.
+  static options = { hibernate: false };
+
+  core!: RoomCore;
   members = new Map<string, string>(); // connection id -> member id
   rate = new Map<string, { at: number; n: number }>();
   saveTimer: ReturnType<typeof setTimeout> | null = null;
 
-  constructor(readonly room: Party.Room) {
-    this.core = new RoomCore({ id: room.id, onChange: (_c, changed) => this.broadcast(changed) });
-  }
-
   async onStart() {
-    const snap = await this.room.storage.get<Snapshot>('snap');
+    this.core = new RoomCore({ id: this.name, onChange: (_c, changed) => this.broadcastView(changed) });
+    const snap = await this.ctx.storage.get<Snapshot>('snap');
     if (snap?.v === 1) this.core.restore(snap);
   }
 
-  onConnect(conn: Party.Connection) {
+  onConnect(conn: Connection) {
     this.send(conn, { t: 'view', view: this.core.view(true) });
   }
 
-  onMessage(raw: string | ArrayBuffer | ArrayBufferView, conn: Party.Connection) {
+  onMessage(conn: Connection, raw: WSMessage) {
     if (typeof raw !== 'string' || raw.length > 2000) return;
     const now = Date.now();
     const r = this.rate.get(conn.id) ?? { at: now, n: 0 };
@@ -53,26 +58,30 @@ export default class AuctionRoom implements Party.Server {
     if (err) this.send(conn, { t: 'error', message: err });
   }
 
-  onClose(conn: Party.Connection) {
+  onClose(conn: Connection) {
     const member = this.members.get(conn.id);
     this.members.delete(conn.id);
     this.rate.delete(conn.id);
     if (member && ![...this.members.values()].includes(member)) this.core.disconnect(member);
   }
 
-  onError(conn: Party.Connection) { this.onClose(conn); }
+  onError(conn: Connection) { this.onClose(conn); }
 
-  private send(conn: Party.Connection, msg: ServerMsg) { conn.send(JSON.stringify(msg)); }
+  private send(conn: Connection, msg: ServerMsg) { conn.send(JSON.stringify(msg)); }
 
-  private broadcast(auctionChanged: boolean) {
-    this.room.broadcast(JSON.stringify({ t: 'view', view: this.core.view(auctionChanged) } satisfies ServerMsg));
+  private broadcastView(auctionChanged: boolean) {
+    this.broadcast(JSON.stringify({ t: 'view', view: this.core.view(auctionChanged) } satisfies ServerMsg));
     if (!this.saveTimer) {
       this.saveTimer = setTimeout(() => {
         this.saveTimer = null;
-        void this.room.storage.put('snap', this.core.snapshot());
+        void this.ctx.storage.put('snap', this.core.snapshot());
       }, SAVE_EVERY_MS);
     }
   }
 }
 
-AuctionRoom satisfies Party.Worker;
+export default {
+  async fetch(request: Request, env: Env): Promise<Response> {
+    return (await routePartykitRequest(request, env as unknown as Record<string, unknown>)) ?? new Response('Not found', { status: 404 });
+  },
+};

@@ -9,9 +9,9 @@ npm install
 npm run dev
 ```
 
-That starts the web app on http://localhost:3000 and the room server (PartyKit) on port 1999. Solo and shared-screen play work without the room server; online rooms need it.
+That starts the web app on http://localhost:3000 and the room server (a Cloudflare Worker running PartyServer, via `wrangler dev`) on port 8787. Solo and shared-screen play work without the room server; online rooms need it.
 
-To play online rooms with phones on the same Wi‑Fi, open `http://<your-computer's-LAN-IP>:3000` on the phones. The app looks for the room server on the same host, port 1999.
+To play online rooms with phones on the same Wi‑Fi, open `http://<your-computer's-LAN-IP>:3000` on the phones. The app looks for the room server on the same host, port 8787.
 
 ## Modes
 
@@ -31,8 +31,13 @@ The season simulator plays every squad's season 1,000 times, ball by ball, in th
 
 ## Deploy
 
-1. **Room server**: `npx partykit login`, then `npm run deploy:party`. Note the host it prints (`dugout.<user>.partykit.dev`).
-2. **Web app**: deploy to Vercel (or any Next.js host) with `NEXT_PUBLIC_PARTYKIT_HOST` set to that host.
+Online rooms run on your own Cloudflare account (the free Workers plan is enough): a Worker named `dugout` with one Durable Object per room (`party/server.ts`, configured in `wrangler.jsonc`). The hosted PartyKit platform shut down on 23 Oct 2026, so the room server uses PartyServer, its open-source successor, instead.
+
+1. **Room server**: `npx wrangler login` (opens Cloudflare in your browser), then `npm run deploy:party` (`wrangler deploy`). Note the host it prints: `dugout.<your-subdomain>.workers.dev`.
+2. **Web app**: on Vercel (or any Next.js host), set `NEXT_PUBLIC_ROOM_HOST` to that host, without `https://`. The old name `NEXT_PUBLIC_PARTYKIT_HOST` is still read if it's set.
+3. **Redeploy the web app**: the host is built into the client, so changing the variable only takes effect after a new deploy.
+
+Run `npm run deploy:party` again whenever room code changes (`party/`, `src/room/`, `src/engine/` or the season data); pushes to the web app don't update the Worker.
 
 ## Checks
 

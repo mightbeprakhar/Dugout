@@ -1,12 +1,17 @@
 'use client';
-// Online rooms: a PartyKit WebSocket that reconnects by itself and rejoins as the same member.
+// Online rooms: a WebSocket to the room server (a PartyServer Worker, party/server.ts) that
+// reconnects by itself and rejoins as the same member.
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import PartySocket from 'partysocket';
 import type { ClientMsg, PublicAuction, RoomView, ServerMsg } from '../room/protocol';
 import type { RoomClient } from './types';
 
-export const PARTY_HOST = process.env.NEXT_PUBLIC_PARTYKIT_HOST ?? (typeof window !== 'undefined' ? `${window.location.hostname}:1999` : 'localhost:1999');
+/** The room server's host: the Worker's workers.dev host in production, wrangler dev locally. */
+export const ROOM_HOST = process.env.NEXT_PUBLIC_ROOM_HOST || process.env.NEXT_PUBLIC_PARTYKIT_HOST // old name, still read
+  || (typeof window !== 'undefined' ? `${window.location.hostname}:8787` : 'localhost:8787');
+/** The Durable Object binding AuctionRoom, kebab-cased by routePartykitRequest: /parties/auction-room/<code>. */
+export const ROOM_PARTY = 'auction-room';
 
 export function useOnlineRoom(code: string, me: string, name: string): RoomClient {
   const [view, setView] = useState<RoomView | null>(null);
@@ -18,7 +23,7 @@ export function useOnlineRoom(code: string, me: string, name: string): RoomClien
 
   useEffect(() => {
     if (!me || !name) return;
-    const ws = new PartySocket({ host: PARTY_HOST, room: code.toLowerCase() });
+    const ws = new PartySocket({ host: ROOM_HOST, party: ROOM_PARTY, room: code.toLowerCase() });
     sock.current = ws;
     ws.addEventListener('open', () => {
       setStatus('open');

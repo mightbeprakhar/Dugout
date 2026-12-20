@@ -1,0 +1,14 @@
+// Room server: a Cloudflare Worker with one PartyServer Durable Object per room.
+// npm run dev:party (wrangler dev, port 8787) · npm run deploy:party (wrangler deploy)
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "dugout",
+  "main": "party/server.ts",
+  "compatibility_date": "2026-12-01",
+  "compatibility_flags": ["nodejs_compat"],
+  "durable_objects": {
+    "bindings": [{ "name": "AuctionRoom", "class_name": "AuctionRoom" }]
+  },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["AuctionRoom"] }],
+  "observability": { "enabled": true }
+}
