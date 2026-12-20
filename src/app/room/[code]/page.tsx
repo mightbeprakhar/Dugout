@@ -46,7 +46,7 @@ function Room({ code, me, name }: { code: string; me: string; name: string }) {
     return (
       <Shell>
         <span>Joining room {code}…</span>
-        {slow && <span className="mt-2 block max-w-[40ch] text-sm text-mute">Still trying to reach the room server. Check your connection; if you’re running Dugout yourself, make sure the PartyKit server is up.</span>}
+        {slow && <span className="copy mt-2 block max-w-[40ch] text-sm text-muted">Still trying to reach the room server. Check your connection; if you’re running Dugout yourself, make sure the PartyKit server is up.</span>}
       </Shell>
     );
   }
@@ -56,7 +56,7 @@ function Room({ code, me, name }: { code: string; me: string; name: string }) {
 
 function Shell({ children }: { children: React.ReactNode }) {
   return (
-    <div className="grid min-h-dvh place-items-center px-6 text-center text-chalk/85">
+    <div className="grid min-h-dvh place-items-center px-6 text-center text-lg font-bold text-fg-2">
       <Backdrop />
       <div>{children}</div>
     </div>
@@ -68,12 +68,12 @@ function NameForm({ code, onDone }: { code: string; onDone: (n: string) => void 
   return (
     <div className="grid min-h-dvh place-items-center px-5">
       <Backdrop />
-      <form onSubmit={e => { e.preventDefault(); if (v.trim()) onDone(v); }} className="grid w-full max-w-sm gap-4">
-        <p className="text-mute">Room <span className="font-mono tracking-widest text-chalk">{code}</span></p>
-        <h1 className="font-display text-5xl font-black uppercase leading-[0.9] text-spot">What should the room call you?</h1>
+      <form onSubmit={e => { e.preventDefault(); if (v.trim()) onDone(v); }} className="frame grid w-full max-w-md gap-4 p-6">
+        <p className="text-sm font-semibold text-cyan">Room <span className="tracking-[0.14em] text-white">{code}</span></p>
+        <h1 className="text-[40px] font-bold leading-[0.95]">What should the room call you?</h1>
         <input autoFocus value={v} onChange={e => setV(e.target.value)} maxLength={20} placeholder="Your name" aria-label="Your name"
-          className="min-h-14 rounded-xl border border-line bg-hall-2 px-4 text-lg" />
-        <button disabled={!v.trim()} className="font-display min-h-14 rounded-xl bg-brass text-2xl font-extrabold uppercase tracking-wide text-hall disabled:opacity-40">Join the room</button>
+          className="min-h-14 border-[1.5px] border-frame bg-slot px-4 text-lg font-semibold" />
+        <button disabled={!v.trim()} className="chamfer min-h-14 bg-blue text-2xl font-bold enabled:hover:bg-[#2b82e8] disabled:opacity-40">Join the room</button>
       </form>
     </div>
   );

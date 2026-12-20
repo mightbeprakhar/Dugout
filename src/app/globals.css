@@ -1,49 +1,114 @@
 @import 'tailwindcss';
 
-/* Dugout: auction night under the floodlights.
-   Indigo night hall, brass for money, floodlight cream for the spotlight, ball red for the hammer. */
+/* Dugout: a broadcast-graphics look. Dark navy night, cyan frame lines, square corners with
+   chamfered panels, blue table headers with amber end brackets. Restrained: no gloss, no glow. */
 @theme {
-  --color-hall: #110d27;
-  --color-hall-2: #1a1540;
-  --color-hall-3: #251e57;
-  --color-chalk: #f1ecf8;
-  --color-mute: #a69fc7;
-  --color-brass: #f2b544;
-  --color-brass-deep: #b87d16;
-  --color-spot: #fff3d4;
-  --color-ball: #e3343f;
-  --color-line: rgb(241 236 248 / 0.11);
-  --font-display: 'Big Shoulders Display Variable', 'Arial Narrow', Impact, sans-serif;
-  --font-sans: 'Onest Variable', system-ui, -apple-system, 'Segoe UI', sans-serif;
-  --radius-paddle: 999px 999px 18px 18px;
+  --color-night: #050819;
+  --color-night-0: #070b26;
+  --color-deep: #020309;
+  --color-fg: #ffffff;
+  --color-fg-2: #c4d6ff;
+  --color-muted: #8fb0e8;
+  --color-cyan: #29b6ff;
+  --color-amber: #e8b53a;
+  --color-blue: #1f74d6;
+  --color-blue-hi: #2a6fe0;
+  --color-blue-lo: #1a4fb8;
+  --color-good: #6fe3b4;
+  --color-panel: rgb(10 18 58 / 0.78);
+  --color-row: rgb(24 36 96 / 0.72);
+  --color-row-solid: #121c4c;
+  --color-rule: rgb(120 170 255 / 0.18);
+  --color-frame: rgb(41 182 255 / 0.6);
+  --color-slot: #0b1240;
+  --font-sans: 'Rajdhani', 'Arial Narrow', system-ui, sans-serif;
 }
 
-:root { color-scheme: dark; -webkit-tap-highlight-color: transparent; }
+:root {
+  color-scheme: dark;
+  -webkit-tap-highlight-color: transparent;
+  --cut: 14px;
+  --cut-btn: 12px;
+}
+@media (min-width: 1024px) { :root { --cut: 18px; --cut-btn: 16px; } }
 
-html, body { background: var(--color-hall); color: var(--color-chalk); }
+html, body { background: var(--color-deep); color: var(--color-fg); }
 body {
   font-family: var(--font-sans);
   font-size: 16px;
-  line-height: 1.5;
+  font-weight: 600;
+  line-height: 1.35;
   min-height: 100dvh;
   overflow-x: clip;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  font-variant-numeric: tabular-nums;
   -webkit-font-smoothing: antialiased;
 }
 
-button { cursor: pointer; touch-action: manipulation; }
-button:disabled { cursor: not-allowed; }
-:focus-visible { outline: 3px solid var(--color-brass); outline-offset: 2px; border-radius: 8px; }
+/* Long helper text and notes stay in sentence case. */
+.copy { text-transform: none; letter-spacing: 0.01em; font-weight: 500; line-height: 1.45; }
+input, textarea { text-transform: none; letter-spacing: 0.02em; font: inherit; }
+input::placeholder { color: var(--color-muted); opacity: 1; }
 
-.font-display { font-family: var(--font-display); font-optical-sizing: auto; }
+button { cursor: pointer; touch-action: manipulation; text-transform: inherit; letter-spacing: inherit; }
+button:disabled { cursor: not-allowed; }
+:focus-visible { outline: 2px solid var(--color-cyan); outline-offset: 2px; }
 .tabular { font-variant-numeric: tabular-nums; }
 
+@layer components {
+/* Chamfered frame panel: cut top-right and bottom-left, a 1.5px cyan border, and the two diagonal
+   edges drawn by the ::after so the frame line runs all the way round. */
+.frame {
+  position: relative;
+  background: var(--color-panel);
+  border: 1.5px solid var(--color-frame);
+  clip-path: polygon(0 0, calc(100% - var(--cut)) 0, 100% var(--cut), 100% 100%, var(--cut) 100%, 0 calc(100% - var(--cut)));
+}
+.frame::after {
+  content: '';
+  position: absolute;
+  inset: -1.5px;
+  pointer-events: none;
+  background:
+    linear-gradient(to top right, transparent calc(50% - 1.6px), var(--color-frame) calc(50% - 1.6px), var(--color-frame) calc(50% + 0.2px), transparent calc(50% + 0.2px)) top right / var(--cut) var(--cut) no-repeat,
+    linear-gradient(to top right, transparent calc(50% - 0.2px), var(--color-frame) calc(50% - 0.2px), var(--color-frame) calc(50% + 1.6px), transparent calc(50% + 1.6px)) bottom left / var(--cut) var(--cut) no-repeat;
+}
+.chamfer { clip-path: polygon(0 0, calc(100% - var(--cut-btn)) 0, 100% var(--cut-btn), 100% 100%, var(--cut-btn) 100%, 0 calc(100% - var(--cut-btn))); }
+
+/* Broadcast table: blue header row, translucent body rows, amber end brackets. */
+.btable { border-left: 3px solid var(--color-amber); border-right: 3px solid var(--color-amber); }
+.bhead {
+  display: grid;
+  grid-template-columns: var(--cols);
+  align-items: center;
+  column-gap: 8px;
+  background: linear-gradient(180deg, var(--color-blue-hi), var(--color-blue-lo));
+  color: #fff;
+  font-weight: 700;
+  font-size: 13px;
+  padding: 5px 10px;
+}
+.brow {
+  position: relative;
+  display: grid;
+  grid-template-columns: var(--cols);
+  align-items: center;
+  column-gap: 8px;
+  background: var(--color-row);
+  border-bottom: 1px solid var(--color-rule);
+  padding: 0 10px;
+}
+.brow > * { position: relative; }
+@media (min-width: 1024px) { .bhead { font-size: 14px; } }
+}
+
 /* Thin scrollbars inside panels */
-.scroll-thin { scrollbar-width: thin; scrollbar-color: rgb(241 236 248 / 0.2) transparent; }
+.scroll-thin { scrollbar-width: thin; scrollbar-color: rgb(143 176 232 / 0.35) transparent; }
 .no-scrollbar { scrollbar-width: none; }
 .no-scrollbar::-webkit-scrollbar { display: none; }
 
-/* Range input in brass */
-input[type='range'] { accent-color: var(--color-brass); }
+input[type='range'] { accent-color: var(--color-cyan); }
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; scroll-behavior: auto !important; }

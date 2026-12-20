@@ -34,7 +34,7 @@ export function SeasonPicker({ value, onChange, disabled, compact }: { value: nu
       role="radiogroup"
       aria-label="Which auction"
       onKeyDown={onKey}
-      className="-mx-5 flex snap-x snap-mandatory gap-2.5 overflow-x-auto px-5 pb-2 [scrollbar-width:thin] sm:-mx-8 sm:px-8"
+      className="scroll-thin -mx-4 flex snap-x snap-mandatory scroll-px-4 gap-2.5 overflow-x-auto px-4 pb-2 lg:-mx-8 lg:scroll-px-8 lg:px-8"
     >
       {metas.map(m => (
         <Card key={m.season} m={m} selected={m.season === value} disabled={disabled} compact={compact} onClick={() => onChange(m.season)} />
@@ -44,11 +44,11 @@ export function SeasonPicker({ value, onChange, disabled, compact }: { value: nu
   );
 }
 
-/** Every year at a glance: mega auctions get a red tick, and the chosen year is lit in brass. */
+/** Every year at a glance: mega auctions carry a cyan bar, and the chosen year is filled blue. */
 function YearStrip({ metas, value, disabled, onPick }: { metas: SeasonMeta[]; value: number; disabled?: boolean; onPick: (y: number) => void }) {
   const years = metas.slice().sort((a, b) => a.season - b.season);
   return (
-    <div className="-mx-5 mb-2.5 overflow-x-auto px-5 [scrollbar-width:none] sm:-mx-8 sm:px-8" role="group" aria-label="Jump to a year">
+    <div className="-mx-4 mb-3 overflow-x-auto px-4 [scrollbar-width:none] lg:mx-0 lg:px-0" role="group" aria-label="Jump to a year">
       <div className="flex min-w-max gap-1">
         {years.map(m => {
           const on = m.season === value;
@@ -61,13 +61,13 @@ function YearStrip({ metas, value, disabled, onPick }: { metas: SeasonMeta[]; va
               disabled={disabled && !on}
               onClick={() => onPick(m.season)}
               className={cx(
-                'font-display tabular relative h-10 min-w-11 rounded-lg px-2 text-[15px] font-bold transition-colors duration-150',
-                on ? 'bg-brass text-hall' : 'bg-hall-2/60 text-chalk/75 enabled:hover:bg-hall-3 enabled:hover:text-chalk',
+                'relative h-11 min-w-11 px-2 text-base font-bold transition-colors duration-150',
+                on ? 'bg-blue text-white' : 'bg-row text-fg-2 enabled:hover:bg-[rgb(36_54_130/0.85)] enabled:hover:text-white',
                 disabled && !on && 'opacity-40',
               )}
             >
               {`'${String(m.season).slice(2)}`}
-              {m.type === 'mega' && <span aria-hidden="true" className={cx('absolute inset-x-3 bottom-1 h-0.5 rounded-full', on ? 'bg-hall/60' : 'bg-ball')} />}
+              {m.type === 'mega' && <span aria-hidden="true" className={cx('absolute inset-x-2.5 bottom-1 h-0.5', on ? 'bg-white' : 'bg-cyan')} />}
             </button>
           );
         })}
@@ -87,27 +87,28 @@ function Card({ m, selected, disabled, compact, onClick }: { m: SeasonMeta; sele
       disabled={disabled && !selected}
       onClick={onClick}
       className={cx(
-        'relative flex flex-none snap-start flex-col overflow-hidden rounded-2xl border p-3.5 text-left transition-[background-color,border-color,transform] duration-150 enabled:active:scale-[0.98]',
-        compact ? 'w-[190px]' : 'w-[240px] sm:w-[260px]',
-        selected ? 'border-brass bg-hall-3 shadow-[0_14px_40px_-18px_#f2b544]' : 'border-line bg-hall-2/60 enabled:hover:bg-hall-3/70',
+        'frame flex flex-none snap-start flex-col p-3.5 text-left transition-[background-color] duration-150',
+        compact ? 'w-[200px]' : 'w-[250px] lg:w-[270px]',
+        selected ? 'bg-[rgb(31_116_214/0.32)]' : 'enabled:hover:bg-[rgb(24_36_96/0.9)]',
         disabled && !selected && 'opacity-50',
       )}
+      style={selected ? { ['--color-frame' as string]: '#29b6ff', borderWidth: 2 } : undefined}
     >
       <span className="flex items-start justify-between gap-2">
-        <span className={cx('font-display tabular font-black leading-[0.85]', compact ? 'text-4xl' : 'text-5xl', selected ? 'text-brass' : 'text-spot')}>{m.season}</span>
-        <span className="flex flex-wrap justify-end gap-1 pt-0.5 text-[10px] font-bold uppercase tracking-wider">
-          <span className={cx('rounded-full px-2 py-0.5', m.type === 'mega' ? 'bg-ball text-chalk' : 'bg-hall-3 text-chalk/80')}>{m.type}</span>
-          {m.rtm && <span className="rounded-full border border-brass/60 px-2 py-0.5 text-brass">RTM</span>}
+        <span className={cx('font-bold leading-[0.85]', compact ? 'text-[36px]' : 'text-[44px]')}>{m.season}</span>
+        <span className="flex flex-wrap justify-end gap-1.5 pr-2 pt-0.5 text-[13px] font-bold text-cyan">
+          <span>{m.type}</span>
+          {m.rtm && <span className="text-white">· RTM</span>}
         </span>
       </span>
       {/* the franchises of that year, as a strip of colours */}
-      <span className="mt-2.5 flex h-1.5 overflow-hidden rounded-full" aria-hidden="true">
+      <span className="mt-2.5 flex h-1.5 gap-px" aria-hidden="true">
         {m.teams.map(t => <span key={t.id} className="flex-1" style={{ background: t.colors.primary }} />)}
       </span>
-      <span className="mt-2 text-xs text-mute">{date} · {m.venue.split(',').pop()?.trim()}</span>
-      {!compact && <span className="mt-1.5 line-clamp-3 text-sm leading-snug text-chalk/85">{m.blurb}</span>}
-      <span className="mt-auto pt-2.5 text-xs text-mute">
-        {m.teams.length} teams · {m.soldOnly ? `${m.pool} sold players` : `${m.pool} players`} · {money(m.purseLakh)} in purses
+      <span className="mt-2 text-[13px] font-semibold text-muted">{date} · {m.venue.split(',').pop()?.trim()}</span>
+      {!compact && <span className="copy mt-1.5 line-clamp-3 text-sm leading-snug text-fg-2">{m.blurb}</span>}
+      <span className="mt-auto pt-2.5 text-[13px] font-semibold text-muted">
+        {m.teams.length} teams · {m.soldOnly ? `${m.pool} sold` : `${m.pool} players`} · {money(m.purseLakh)}
       </span>
     </button>
   );

@@ -11,16 +11,18 @@ import type { Control, RoomClient } from '../client/types';
 import type { RoomView } from '../room/protocol';
 import { bidBlock, nextBidFor } from '../lib/bidding';
 import { money } from '../lib/format';
-import { teamMeta } from '../lib/squads';
+import { squadOf, teamMeta } from '../lib/squads';
 import { skipWarning, type SkipWarning } from '../lib/skip';
 import { useStars } from '../client/useStars';
 import { setSoundEnabled, sfxBid, sfxGoing, sfxNewLot, sfxSold, sfxUnsold, soundEnabled, unlockAudio } from '../lib/sound';
 import { Backdrop } from './Backdrop';
-import { InfoTabs, TeamBoard } from './Boards';
+import { BiddingWar, InfoTabs, PurseBoard, PursePhone, SquadTable } from './Boards';
 import { Results } from './Results';
 import { Stage, type Call } from './Stage';
 import { PlayerSheetProvider, usePlayerCard } from './PlayerSheet';
-import { Button, Kbd, Paddle, cx } from './ui';
+import { Button, Footer, FramePanel, HeaderBar, IconButton, Kbd, Wordmark, cx } from './ui';
+import { useWide } from '../client/useWide';
+import { getSeasonMeta } from '../data/load';
 
 interface Props {
   client: RoomClient;
@@ -31,8 +33,12 @@ interface Props {
 
 export function Game(props: Props) {
   const data = useSeason(props.client.view?.settings.season);
-  if (!data) return <div className="grid min-h-dvh place-items-center text-mute"><Backdrop />Setting up the hall…</div>;
+  if (!data) return <Loading />;
   return <PlayerSheetProvider data={data}><GameScreen {...props} data={data} /></PlayerSheetProvider>;
+}
+
+export function Loading({ text = 'Setting up the hall…' }: { text?: string }) {
+  return <div className="grid min-h-dvh place-items-center text-lg font-bold text-fg-2"><Backdrop />{text}</div>;
 }
 
 /** Whose call a pending Right to Match is: the old team (claim, match) or the winning bidder (raise). */
@@ -59,6 +65,7 @@ function GameScreen({ client, controls, roomCode, onExit, data }: Props & { data
   const setAuto = useCallback((on: boolean) => { if (controls[0]) send({ t: 'autopass', team: controls[0].team, on }); }, [controls, send]);
   const rtmActor = rtmActorOf(lot);
   const rtmControl = controls.find(c => c.team === rtmActor) ?? null;
+  const wide = useWide();
 
   // final-raise stepper starts one step above the hammer price
   useEffect(() => {
@@ -145,41 +152,48 @@ function GameScreen({ client, controls, roomCode, onExit, data }: Props & { data
   const onCall = useCallback((c: Call) => { if (c !== 'none') sfxGoing(); }, []);
 
   if (!view || !auction) {
-    return <div className="grid min-h-dvh place-items-center text-mute"><Backdrop />Setting up the hall…</div>;
+    return <Loading />;
   }
 
   if (view.stage === 'results') {
     return <Results client={client} data={data} auction={auction} controls={controls} isHost={isHost} onExit={onExit} roomCode={roomCode} />;
   }
 
-  const leader = lot?.leader ? teamMeta(data, lot.leader) : null;
-  const heat = Math.min(1, (lot?.bids.length ?? 0) / 10);
-  const sold = auction.log.filter(e => e.kind === 'sold').length;
+  const sold = auction.log.filter(e => e.kind === 'sold');
+  const spent = sold.reduce((a, e) => a + (e.kind === 'sold' ? e.priceLakh : 0), 0);
+  const lotIndex = Math.min(auction.cursor + 1, auction.order.length);
+  const lotTotal = auction.order.length;
+  const meta = getSeasonMeta(data.season);
+  const city = meta.venue.split(',').pop()?.trim() ?? meta.venue;
+  const board = { data, auction, lot, members: view.members, mine, passed: view.passed, picked: focus, onPick: setFocus };
+  const squadTeam = mine.includes(focus) ? focus : mine[0];
+  const myPurse = mine[0] ? auction.teams[mine[0]]?.purseLakh ?? 0 : 0;
+  const mySlots = mine[0] ? data.rules.squadMax - squadOf(data, auction, mine[0]).length : 0;
+  const starsFor = online && controls.length ? stars : undefined;
 
   return (
     <div className="min-h-dvh" onPointerDown={unlockAudio}>
-      <Backdrop tint={leader?.colors.primary} intensity={heat} />
-      <header className="sticky top-0 z-30 border-b border-line bg-hall/70 backdrop-blur-xl">
-        <div className="mx-auto flex h-14 max-w-[1400px] items-center gap-2 px-4">
-          <button onClick={onExit} className="font-display mr-auto flex items-center gap-2 text-2xl font-extrabold uppercase tracking-wide" aria-label="Leave the auction">
-            <span className="size-3 rounded-full bg-brass shadow-[0_0_16px_#f2b544]" />Dugout
-          </button>
-          <span className="hidden text-sm text-mute sm:inline">{sold} sold</span>
-          {roomCode && <span className="rounded-lg border border-line px-2 py-1 font-mono text-xs tracking-widest text-mute" title="Room code">{roomCode}</span>}
-          {client.status !== 'open' && <span className="rounded-lg bg-ball/20 px-2 py-1 text-xs text-[#ff9aa9]">Reconnecting…</span>}
-          <Button variant="quiet" className="!px-2.5" aria-pressed={sound} aria-label={sound ? 'Mute sound' : 'Turn sound on'} onClick={() => { unlockAudio(); setSound(!sound); setSoundEnabled(!sound); }}>
-            <SoundIcon on={sound} />
-          </Button>
-          {isHost && (
-            <Button variant="quiet" className="!px-2.5" onClick={togglePause} aria-label={view.stage === 'paused' ? 'Resume' : 'Pause'}>
-              {view.stage === 'paused' ? <PlayIcon /> : <PauseIcon />}
-            </Button>
-          )}
-          <div className="relative">
-            <Button variant="quiet" className="!px-2.5" aria-expanded={menu} aria-label="More" onClick={() => setMenu(!menu)}><DotsIcon /></Button>
-            <AnimatePresence>
-              {menu && (
-                <motion.div initial={{ opacity: 0, y: -6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -6 }} className="absolute right-0 top-12 z-40 grid w-64 gap-1 rounded-2xl border border-line bg-hall-2 p-2 shadow-2xl" onClick={() => setMenu(false)}>
+      <Backdrop />
+      <HeaderBar sticky home={<Wordmark onClick={onExit} label="Leave the auction" compact />} sub={['Indian Premier League', `${data.season} auction · ${city}`]}>
+        <span className="whitespace-nowrap text-sm font-semibold text-fg-2 lg:text-base"><span className="lg:hidden">Lot {lotIndex} / {lotTotal}</span><span className="hidden lg:inline">Lot {lotIndex} of {lotTotal}</span></span>
+        <span className="hidden whitespace-nowrap text-base font-semibold text-fg-2 xl:inline">{sold.length} sold · {money(spent)} spent</span>
+        {roomCode && <span className="hidden border border-frame px-2 py-1 text-sm font-bold tracking-[0.14em] text-fg-2 sm:inline" title="Room code">{roomCode}</span>}
+        {client.status !== 'open' && <span className="border border-amber px-2 py-1 text-xs font-bold text-amber">Reconnecting…</span>}
+        <IconButton className="hidden sm:grid" aria-pressed={sound} aria-label={sound ? 'Mute sound' : 'Turn sound on'} onClick={() => { unlockAudio(); setSound(!sound); setSoundEnabled(!sound); }}>
+          <SoundIcon on={sound} />
+        </IconButton>
+        {isHost && (
+          <IconButton onClick={togglePause} aria-label={view.stage === 'paused' ? 'Resume' : 'Pause'}>
+            {view.stage === 'paused' ? <PlayIcon /> : <PauseIcon />}
+          </IconButton>
+        )}
+        <div className="relative">
+          <IconButton aria-expanded={menu} aria-label="More" onClick={() => setMenu(!menu)}><DotsIcon /></IconButton>
+          <AnimatePresence>
+            {menu && (
+              <motion.div initial={{ opacity: 0, y: -4 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} transition={{ duration: 0.14 }} className="absolute right-0 top-[52px] z-40 w-72" onClick={() => setMenu(false)}>
+                <FramePanel className="grid gap-0.5 bg-[#0a1238] p-2">
+                  <MenuItem onClick={() => { unlockAudio(); setSound(!sound); setSoundEnabled(!sound); }} className="sm:hidden">{sound ? 'Mute sound' : 'Turn sound on'}</MenuItem>
                   {isHost && <MenuItem onClick={simSet} hint="S">Skip the rest of this set</MenuItem>}
                   {isHost && <MenuItem onClick={() => requestSkip('end')}>Skip to the results</MenuItem>}
                   {isHost && <SpeedPicker value={view.settings.speed} onChange={speed => send({ t: 'settings', settings: { speed } })} />}
@@ -191,40 +205,48 @@ function GameScreen({ client, controls, roomCode, onExit, data }: Props & { data
                   </MenuItem>
                   <MenuItem onClick={() => window.open('/credits', '_blank', 'noopener')}>Photo credits</MenuItem>
                   <MenuItem onClick={onExit}>Leave</MenuItem>
-                </motion.div>
-              )}
-            </AnimatePresence>
-          </div>
+                </FramePanel>
+              </motion.div>
+            )}
+          </AnimatePresence>
         </div>
-      </header>
+      </HeaderBar>
 
       <AnimatePresence>
         {auction.round === 2 && <RoundBanner key="r2" />}
       </AnimatePresence>
 
-      <main className="mx-auto grid max-w-[1400px] grid-cols-[minmax(0,1fr)] gap-4 px-4 pb-44 pt-4 lg:grid-cols-[300px_minmax(0,1fr)_340px] lg:pb-10">
-        <div className="order-2 min-w-0 lg:order-1">
-          <TeamBoard data={data} auction={auction} lot={lot} members={view.members} mine={mine} passed={view.passed} picked={focus} onPick={setFocus} />
-        </div>
-        <div className="order-1 grid min-w-0 content-start gap-3 lg:order-2">
-          {lot && <Stage data={data} auction={auction} lot={lot} view={view} receivedAt={receivedAt} onCall={onCall} showReality={showReality} />}
+      <main className={cx('mx-auto max-w-[1440px] px-4 pt-3 lg:grid lg:grid-cols-[330px_minmax(0,1fr)_300px] lg:gap-6 lg:px-8 lg:pb-4 lg:pt-[22px]', controls.length > 1 ? 'pb-[340px]' : controls.length ? 'pb-36' : 'pb-10')}>
+        <aside className="hidden min-w-0 lg:block">
+          <PurseBoard {...board} />
+        </aside>
+        <div className="flex min-w-0 flex-col gap-2.5 lg:gap-4">
+          {lot && <Stage data={data} auction={auction} lot={lot} view={view} receivedAt={receivedAt} onCall={onCall} showReality={showReality} wide={wide} />}
+          <div className="grid gap-2.5 lg:hidden">
+            <BiddingWar data={data} lot={lot} rows={3} />
+            <PursePhone {...board} />
+          </div>
           {controls.length > 0 && lot && (rtmControl && lot.rtm ? (
             <RtmDock data={data} lot={lot} control={rtmControl} multi={controls.length > 1} raiseTo={raiseTo} setRaiseTo={setRaiseTo} onDecide={rtm} />
           ) : (
-            <Dock data={data} client={client} controls={controls} onBid={bid} onPass={pass} canSim={isHost} onSim={simSet} />
+            <Dock data={data} client={client} controls={controls} onBid={bid} onPass={pass} canSim={isHost} onSim={simSet} purse={myPurse} slots={mySlots} />
           ))}
           {myAuto && (
-            <div role="status" className="flex items-center justify-between gap-3 rounded-2xl border border-[#ff9aa9]/40 bg-hall-2/70 px-4 py-2 text-sm">
-              <span>{myAuto === 'away' ? 'You’ve been away, so you’re passing on every lot.' : 'Auto-pass is on: passing unless a player is starred or you still need his role.'}</span>
-              <Button variant="ghost" className="flex-none" onClick={() => setAuto(false)}>{myAuto === 'away' ? 'I’m back' : 'Stop'}</Button>
-            </div>
+            <FramePanel role="status" className="flex items-center justify-between gap-3 px-4 py-2">
+              <span className="copy text-sm text-fg-2">{myAuto === 'away' ? 'You’ve been away, so you’re passing on every lot.' : 'Auto-pass is on: passing unless a player is starred or you still need his role.'}</span>
+              <Button variant="secondary" className="flex-none" onClick={() => setAuto(false)}>{myAuto === 'away' ? 'I’m back' : 'Stop'}</Button>
+            </FramePanel>
           )}
-          {!controls.length && <p className="text-center text-sm text-mute">You’re watching. Franchises are claimed in the lobby before the auction starts.</p>}
+          {squadTeam && <div className="hidden lg:block"><SquadTable data={data} auction={auction} team={squadTeam} mine /></div>}
+          {!controls.length && <p className="copy text-center text-sm text-muted">You’re watching. Franchises are claimed in the lobby before the auction starts.</p>}
+          {!wide && <InfoTabs data={data} auction={auction} focus={focus} setFocus={setFocus} mine={mine} stars={starsFor} className="mt-2" scrollClass="max-h-[460px]" />}
         </div>
-        <div className="order-3 min-w-0">
-          <InfoTabs data={data} auction={auction} focus={focus} setFocus={setFocus} mine={mine} stars={online && controls.length ? stars : undefined} />
-        </div>
+        <aside className="hidden min-w-0 flex-col gap-5 lg:flex">
+          <BiddingWar data={data} lot={lot} rows={7} title />
+          {wide && <InfoTabs data={data} auction={auction} focus={focus} setFocus={setFocus} mine={mine} stars={starsFor} scrollClass="max-h-[max(240px,calc(100dvh-560px))]" />}
+        </aside>
       </main>
+      <Footer className="hidden lg:block" />
 
       <AnimatePresence>
         {skip && (
@@ -236,15 +258,18 @@ function GameScreen({ client, controls, roomCode, onExit, data }: Props & { data
 
       <AnimatePresence>
         {toast && (
-          <motion.div role="status" initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }}
-            className="fixed bottom-36 left-1/2 z-50 -translate-x-1/2 rounded-full border border-line bg-hall-2 px-4 py-2 text-sm shadow-xl lg:bottom-8">
-            {toast}
+          <motion.div role="status" initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }}
+            className="fixed bottom-40 left-1/2 z-50 -translate-x-1/2 lg:bottom-8">
+            <FramePanel className="whitespace-nowrap bg-[#0a1238] px-4 py-2 text-sm font-bold">{toast}</FramePanel>
           </motion.div>
         )}
       </AnimatePresence>
     </div>
   );
 }
+
+/** Bottom dock on phones (fixed), a plain block under the timer on laptops. */
+const DOCK = 'safe-bottom fixed inset-x-0 bottom-0 z-30 border-t-[1.5px] border-frame bg-[rgb(5_8_25/0.96)] px-4 pt-3 lg:static lg:border-0 lg:bg-transparent lg:p-0';
 
 /** Right to Match controls for the team whose call it is. */
 function RtmDock({ data, lot, control, multi, raiseTo, setRaiseTo, onDecide }: {
@@ -265,27 +290,25 @@ function RtmDock({ data, lot, control, multi, raiseTo, setRaiseTo, onDecide }: {
   const noLabel = r.stage === 'raise' ? 'No raise' : 'Let him go';
   const canRaise = r.stage !== 'raise' || max >= minRaise;
   return (
-    <div className="safe-bottom fixed inset-x-0 bottom-0 z-30 border-t border-brass/40 bg-hall/90 px-4 pt-3 backdrop-blur-xl lg:static lg:rounded-[24px] lg:border lg:bg-hall-2/70 lg:p-3">
-      <div className="mx-auto grid max-w-[720px] gap-2">
-        <p className="text-sm text-chalk/85">
-          <b className="text-brass">{multi ? `${t.id}: ` : ''}{r.stage === 'raise' ? 'Your final raise.' : 'Right to Match.'}</b>{' '}
+    <div className={DOCK}>
+      <div className="mx-auto grid max-w-[720px] gap-2 lg:max-w-none">
+        <p className="copy text-sm text-fg-2">
+          <b className="font-bold uppercase tracking-[0.04em] text-cyan">{multi ? `${t.id}: ` : ''}{r.stage === 'raise' ? 'Your final raise.' : 'Right to Match.'}</b>{' '}
           {r.stage === 'claim' ? `Keep him at the hammer price with one of your RTM cards.` : r.stage === 'raise' ? `The old franchise will match. Raise once, and they must match your new price to keep him.` : `They raised. Match it to keep him.`}
         </p>
         {r.stage === 'raise' && canRaise && (
           <div className="flex items-center gap-2">
-            <Button variant="ghost" className="min-h-12 !rounded-xl !px-4 text-xl" onClick={() => step(-1)} disabled={raiseTo <= minRaise} aria-label="Lower the raise">−</Button>
-            <span className="font-display tabular flex-1 text-center text-3xl font-extrabold text-brass">{money(raiseTo)}</span>
-            <Button variant="ghost" className="min-h-12 !rounded-xl !px-4 text-xl" onClick={() => step(1)} disabled={raiseTo >= max} aria-label="Raise more">+</Button>
+            <Button variant="secondary" className="min-h-12 !px-5 text-2xl" onClick={() => step(-1)} disabled={raiseTo <= minRaise} aria-label="Lower the raise">−</Button>
+            <span className="flex-1 text-center text-[32px] font-bold">{money(raiseTo)}</span>
+            <Button variant="secondary" className="min-h-12 !px-5 text-2xl" onClick={() => step(1)} disabled={raiseTo >= max} aria-label="Raise more">+</Button>
           </div>
         )}
-        <div className="flex gap-2">
-          <motion.button whileTap={{ scale: 0.96, y: 2 }} onClick={() => onDecide(true)} disabled={!canRaise}
-            className={cx('font-display flex min-h-16 flex-1 items-center justify-center gap-3 rounded-2xl px-3 text-[24px] font-extrabold uppercase shadow-[inset_0_-4px_0_rgb(0_0_0/0.25)]', !canRaise && 'opacity-45')}
-            style={{ background: t.colors.primary, color: t.colors.onPrimary }}>
+        <div className="flex gap-2 lg:gap-3">
+          <Button variant="primary" onClick={() => onDecide(true)} disabled={!canRaise} className="h-[58px] flex-1 text-[22px] lg:h-16 lg:text-[26px]">
             {yesLabel} <Kbd>{control.key?.toUpperCase() ?? 'Space'}</Kbd>
-          </motion.button>
-          <Button variant="ghost" className="min-h-16 !rounded-2xl !px-4" onClick={() => onDecide(false)}>
-            <span className="flex flex-col items-center leading-tight"><span>{noLabel}</span><Kbd>P</Kbd></span>
+          </Button>
+          <Button variant="secondary" className="h-[58px] w-[120px] text-lg lg:h-16 lg:w-[160px] lg:text-[22px]" onClick={() => onDecide(false)}>
+            {noLabel}
           </Button>
         </div>
       </div>
@@ -293,55 +316,46 @@ function RtmDock({ data, lot, control, multi, raiseTo, setRaiseTo, onDecide }: {
   );
 }
 
-function Dock({ data, client, controls, onBid, onPass, canSim, onSim }: { data: SeasonData; client: RoomClient; controls: Control[]; onBid: (c: Control) => void; onPass: (c: Control) => void; canSim: boolean; onSim: () => void }) {
+function Dock({ data, client, controls, onBid, onPass, canSim, onSim, purse, slots }: { data: SeasonData; client: RoomClient; controls: Control[]; onBid: (c: Control) => void; onPass: (c: Control) => void; canSim: boolean; onSim: () => void; purse: number; slots: number }) {
   const { view, auction } = client;
   const lot = view!.lot!;
   const next = nextBidFor(data, lot);
   const open = view!.stage === 'bidding' && lot.status === 'open';
   const multi = controls.length > 1;
   return (
-    <div className="safe-bottom fixed inset-x-0 bottom-0 z-30 border-t border-line bg-hall/85 px-4 pt-3 backdrop-blur-xl lg:static lg:rounded-[24px] lg:border lg:bg-hall-2/55 lg:p-3">
-      <div className="mx-auto max-w-[720px]">
-      <div className={cx('grid gap-2', controls.length === 2 && 'sm:grid-cols-2', controls.length === 3 && 'sm:grid-cols-3')}>
+    <div className={DOCK}>
+      <div className="mx-auto grid max-w-[720px] gap-1.5 lg:max-w-none lg:gap-2">
         {controls.map(c => {
           const t = teamMeta(data, c.team);
           const block = bidBlock(data, auction!, lot, c.team);
           const passed = view!.passed.includes(c.team);
           const leading = lot.leader === c.team;
           const disabled = !open || !!block;
+          const text = !open ? (lot.status === 'sold' ? (leading ? 'Yours!' : 'Sold') : lot.status === 'unsold' ? 'Unsold' : lot.status === 'rtm' ? 'RTM call' : 'Paused') : leading ? 'You lead' : block ?? `Bid ${money(next)}`;
           return (
-            <div key={c.team} className="flex gap-2">
-              <motion.button
-                whileTap={disabled ? undefined : { scale: 0.96, y: 2 }}
+            <div key={c.team} className="flex gap-2 lg:gap-3">
+              <button
                 onClick={() => onBid(c)}
                 disabled={disabled}
-                className={cx('relative flex min-h-16 flex-1 items-center gap-3 overflow-hidden rounded-2xl px-3 text-left shadow-[inset_0_-4px_0_rgb(0_0_0/0.25)] transition-opacity', disabled && 'opacity-45')}
-                style={{ background: t.colors.primary, color: t.colors.onPrimary }}
+                className={cx('chamfer flex min-w-0 flex-1 items-center justify-center gap-3.5 bg-blue px-3 font-bold text-white transition-[background-color,opacity] enabled:hover:bg-[#2b82e8] enabled:active:bg-[#1966bd] disabled:opacity-45', multi ? 'h-[52px] text-[22px] lg:h-14 lg:text-2xl' : 'h-[58px] text-[26px] lg:h-16 lg:text-[30px]')}
+                style={multi ? { boxShadow: `inset 6px 0 0 ${t.colors.primary}` } : undefined}
                 aria-label={block ? `${t.id}: ${block}` : `Bid ${money(next)} for ${t.name}`}
               >
-                <Paddle label={t.id} color={t.colors.onPrimary} on={t.colors.primary} size={34} />
-                <span className="min-w-0 flex-1">
-                  <span className={cx('font-display block font-extrabold uppercase leading-none', multi ? 'text-[22px]' : 'text-[28px]')}>
-                    {!open ? (lot.status === 'sold' ? (leading ? 'Yours!' : 'Sold') : lot.status === 'unsold' ? 'Unsold' : lot.status === 'rtm' ? 'RTM call' : 'Paused') : leading ? 'You lead' : block ?? `Bid ${money(next)}`}
-                  </span>
-                  {multi && <span className="block truncate text-xs font-semibold opacity-80">{t.name}</span>}
-                </span>
-                {c.key ? <Kbd>{c.key.toUpperCase()}</Kbd> : <Kbd>Space</Kbd>}
-              </motion.button>
-              <Button variant="ghost" className="min-h-16 !rounded-2xl !px-3.5" disabled={!open || passed || leading} onClick={() => onPass(c)} aria-label={`Pass on this player for ${t.id}`}>
-                <span className="flex flex-col items-center leading-tight">
-                  <span>{passed ? 'Out' : 'Pass'}</span>
-                  {!multi && <Kbd>P</Kbd>}
-                </span>
+                {multi && <span className="text-base" aria-hidden="true">{t.id}</span>}
+                <span className="truncate">{text}</span>
+                <Kbd>{c.key ? c.key.toUpperCase() : 'Space'}</Kbd>
+              </button>
+              <Button variant="secondary" className={cx('flex-none !px-2 font-bold', multi ? 'h-[52px] w-[84px] text-lg lg:h-14 lg:w-[160px] lg:text-[22px]' : 'h-[58px] w-[92px] text-[22px] lg:h-16 lg:w-[160px] lg:text-[26px]')} disabled={!open || passed || leading} onClick={() => onPass(c)} aria-label={`Pass on this player for ${t.id}`}>
+                {passed ? 'Out' : 'Pass'}{!multi && <Kbd className="ml-1 !text-xs">P</Kbd>}
               </Button>
             </div>
           );
         })}
-      </div>
+        {!multi && controls[0] && <div className="text-center text-[13px] font-semibold text-muted lg:hidden">You are {controls[0].team} · {money(purse)} left · {slots} slots</div>}
         {canSim && (
-          <div className="flex items-center justify-between gap-2 pb-1 text-sm text-mute">
-            <span className="hidden md:inline">{multi ? controls.map(c => c.key).join(' / ') + ' bid' : 'Space bid'} · P pass · S skip set · Esc pause</span>
-            <button onClick={onSim} className="ml-auto min-h-9 rounded-lg px-2 font-semibold text-mute underline-offset-4 hover:text-chalk hover:underline">Skip the rest of this set</button>
+          <div className="hidden items-center justify-between gap-2 text-[13px] font-semibold text-muted lg:flex">
+            <span>{multi ? controls.map(c => c.key).join(' / ') + ' bid' : 'Space bid'} · P pass · S skip set · I card · Esc pause</span>
+            <button onClick={onSim} className="min-h-9 px-1 font-bold text-cyan hover:text-white">Skip the rest of this set</button>
           </div>
         )}
       </div>
@@ -364,20 +378,21 @@ function ConfirmDialog({ title, lines, confirm, onConfirm, onCancel }: { title: 
   }, [onCancel]);
   return (
     <div className="fixed inset-0 z-50 grid place-items-end p-3 sm:place-items-center" role="presentation">
-      <motion.div aria-hidden="true" className="absolute inset-0 bg-black/60" onClick={onCancel}
+      <motion.div aria-hidden="true" className="absolute inset-0 bg-[rgb(2_3_9/0.7)]" onClick={onCancel}
         initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0, transition: { duration: 0.15 } }} />
       <motion.div role="alertdialog" aria-modal="true" aria-labelledby="confirm-title" aria-describedby="confirm-body"
-        initial={{ opacity: 0, y: 24, scale: 0.98 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, y: 12, transition: { duration: 0.15 } }}
-        transition={{ type: 'spring', stiffness: 420, damping: 34 }}
-        className="relative w-full max-w-md rounded-[24px] border border-line bg-hall-2 p-5 shadow-2xl">
-        <h2 id="confirm-title" className="font-display text-3xl font-extrabold uppercase leading-none">{title}</h2>
-        <div id="confirm-body" className="mt-3 grid gap-1.5 text-[15px]">
-          {lines.map((l, i) => <p key={l} className={i > 0 ? 'font-semibold text-[#ff9aa9]' : undefined}>{l}</p>)}
-        </div>
-        <div className="mt-5 flex flex-wrap justify-end gap-2">
-          <Button ref={cancel} variant="quiet" className="min-h-12" onClick={onCancel}>Cancel</Button>
-          <Button variant="brass" className="min-h-12" onClick={onConfirm}>{confirm}</Button>
-        </div>
+        initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, transition: { duration: 0.15 } }}
+        transition={{ duration: 0.18 }} className="relative w-full max-w-md">
+        <FramePanel className="bg-[#0a1238] p-5">
+          <h2 id="confirm-title" className="text-[26px] font-bold leading-none">{title}</h2>
+          <div id="confirm-body" className="copy mt-3 grid gap-1.5 text-[15px] text-fg-2">
+            {lines.map((l, i) => <p key={l} className={i > 0 ? 'font-semibold text-amber' : undefined}>{l}</p>)}
+          </div>
+          <div className="mt-5 flex flex-wrap justify-end gap-2">
+            <Button ref={cancel} variant="secondary" className="min-h-12" onClick={onCancel}>Cancel</Button>
+            <Button variant="primary" className="min-h-12" onClick={onConfirm}>{confirm}</Button>
+          </div>
+        </FramePanel>
       </motion.div>
     </div>
   );
@@ -388,18 +403,18 @@ function RoundBanner() {
   useEffect(() => { const id = setTimeout(() => setShow(false), 3200); return () => clearTimeout(id); }, []);
   if (!show) return null;
   return (
-    <motion.div initial={{ opacity: 0, y: -12 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} className="mx-auto mt-3 max-w-[720px] px-4">
-      <div className="rounded-2xl border border-brass/40 bg-brass/10 px-4 py-3 text-center">
-        <span className="font-display text-xl font-bold uppercase tracking-wide text-brass">Accelerated round</span>
-        <span className="block text-sm text-mute">Unsold players come back. The hammer falls faster.</span>
-      </div>
+    <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="mx-auto mt-3 max-w-[720px] px-4">
+      <FramePanel className="px-4 py-3 text-center">
+        <span className="text-xl font-bold text-cyan">Accelerated round</span>
+        <span className="copy block text-sm text-fg-2">Unsold players come back. The hammer falls faster.</span>
+      </FramePanel>
     </motion.div>
   );
 }
 
-function MenuItem({ children, onClick, hint }: { children: React.ReactNode; onClick: () => void; hint?: string }) {
+function MenuItem({ children, onClick, hint, className }: { children: React.ReactNode; onClick: () => void; hint?: string; className?: string }) {
   return (
-    <button onClick={onClick} className="flex min-h-11 items-center justify-between rounded-xl px-3 text-left text-sm font-medium hover:bg-hall-3">
+    <button onClick={onClick} className={cx('flex min-h-11 items-center justify-between gap-2 px-3 text-left text-[15px] font-semibold hover:bg-[rgb(41_182_255/0.12)]', className)}>
       {children}{hint && <Kbd>{hint}</Kbd>}
     </button>
   );
@@ -407,16 +422,16 @@ function MenuItem({ children, onClick, hint }: { children: React.ReactNode; onCl
 
 function SpeedPicker({ value, onChange }: { value: string; onChange: (s: 'normal' | 'fast' | 'turbo') => void }) {
   return (
-    <div className="flex items-center gap-1 rounded-xl px-3 py-1.5 text-sm" onClick={e => e.stopPropagation()}>
-      <span className="mr-auto text-mute">Hammer</span>
+    <div className="flex items-center gap-1 px-3 py-1.5 text-[15px] font-semibold" onClick={e => e.stopPropagation()}>
+      <span className="mr-auto text-muted">Hammer</span>
       {(['normal', 'fast', 'turbo'] as const).map(s => (
-        <button key={s} onClick={() => onChange(s)} className={cx('min-h-8 rounded-lg px-2 capitalize', value === s ? 'bg-brass text-hall font-semibold' : 'hover:bg-hall-3')}>{s}</button>
+        <button key={s} onClick={() => onChange(s)} aria-pressed={value === s} className={cx('min-h-11 px-2', value === s ? 'bg-blue font-bold' : 'hover:bg-[rgb(41_182_255/0.12)]')}>{s}</button>
       ))}
     </div>
   );
 }
 
-const icon = 'size-5';
+const icon = 'size-[18px]';
 function SoundIcon({ on }: { on: boolean }) {
   return (
     <svg className={icon} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
@@ -425,6 +440,6 @@ function SoundIcon({ on }: { on: boolean }) {
     </svg>
   );
 }
-function PauseIcon() { return <svg className={icon} viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="6" y="5" width="4" height="14" rx="1" /><rect x="14" y="5" width="4" height="14" rx="1" /></svg>; }
+function PauseIcon() { return <svg className={icon} viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="6" y="5" width="4" height="14" /><rect x="14" y="5" width="4" height="14" /></svg>; }
 function PlayIcon() { return <svg className={icon} viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7 5l12 7-12 7z" /></svg>; }
-function DotsIcon() { return <svg className={icon} viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="2" /><circle cx="12" cy="12" r="2" /><circle cx="19" cy="12" r="2" /></svg>; }
+function DotsIcon() { return <svg className={icon} viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="3" y="10" width="4" height="4" /><rect x="10" y="10" width="4" height="4" /><rect x="17" y="10" width="4" height="4" /></svg>; }

@@ -26,6 +26,8 @@ export interface CardData {
   headline: Stat[] | null;
   /** Shown instead of the headline when he has no IPL record. */
   empty: string | null;
+  /** The lot card's one-row record table: six columns for laptops, four for phones. */
+  record: { full: Stat[]; short: Stat[] } | null;
   sections: Section[];
 }
 
@@ -57,6 +59,27 @@ function headline(role: Role, st: PlayerStats): Stat[] {
   if (role === 'PACE' || role === 'SPIN') return st.bb > 0 ? bowl : bat; // a bowler who never bowled in the IPL
   // all-rounder: the two numbers that matter from each side
   return [bat[0]!, bat[2]!, bowl[0]!, bowl[1]!];
+}
+
+/** The role's key numbers for the lot card table, as of the auction. */
+export function recordFor(role: Role, st: PlayerStats): { full: Stat[]; short: Stat[] } {
+  const m = { label: 'Matches', value: n(st.m) };
+  const best = { label: 'Best', value: st.br !== undefined ? `${st.bw ?? 0}/${st.br}` : '–' };
+  const runs = { label: 'Runs', value: n(st.r) };
+  const bAvg = { label: 'Average', value: avg(st.r, st.o) };
+  const bSr = { label: 'Str. rate', value: sr(st.r, st.bf) };
+  const wk = { label: 'Wickets', value: n(st.w) };
+  const ec = { label: 'Economy', value: econ(st.rc, st.bb) };
+  const wAvg = { label: 'Average', value: st.w > 0 ? dec(st.rc / st.w) : '–' };
+  const wSr = { label: 'Str. rate', value: st.w > 0 ? dec(st.bb / st.w) : '–' };
+  const hs = { label: 'Highest', value: st.hs ? n(st.hs) : '–' };
+  const fifties = { label: '50s', value: n((st.h50 ?? 0) + (st.h100 ?? 0)) };
+  const bowler = (role === 'PACE' || role === 'SPIN') && st.bb > 0;
+  if (bowler) return { full: [m, wk, ec, wAvg, wSr, best], short: [m, wk, ec, best] };
+  if (role === 'AR' && st.bb > 0) {
+    return { full: [m, runs, { label: 'Bat SR', value: bSr.value }, wk, ec, best], short: [m, runs, wk, ec] };
+  }
+  return { full: [m, runs, bAvg, bSr, hs, fifties], short: [m, runs, bAvg, bSr] };
 }
 
 function sections(st: PlayerStats): Section[] {
@@ -134,6 +157,7 @@ export function cardFor(data: SeasonData, stats: Record<string, PlayerStats>, id
     rating: pool ? estimateRating(data, pool) : kept!.ratingEstimate,
     ex,
     headline: st && st.m > 0 ? headline(role, st) : null,
+    record: st && st.m > 0 ? recordFor(role, st) : null,
     empty: st && st.m > 0 ? null : `No IPL matches before this auction${status ? ` · ${STATUS[status]}` : ''}`,
     sections: st ? sections(st) : [],
   };

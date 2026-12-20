@@ -1,7 +1,9 @@
 import type { Metadata, Viewport } from 'next';
-import '@fontsource-variable/big-shoulders-display';
-import '@fontsource-variable/onest';
+import '@fontsource/rajdhani/500.css';
+import '@fontsource/rajdhani/600.css';
+import '@fontsource/rajdhani/700.css';
 import './globals.css';
+import { Providers } from '../components/Providers';
 
 export const metadata: Metadata = {
   title: 'Dugout · IPL auction night',
@@ -12,13 +14,13 @@ export const viewport: Viewport = {
   width: 'device-width',
   initialScale: 1,
   viewportFit: 'cover',
-  themeColor: '#110d27',
+  themeColor: '#070b26',
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="en">
-      <body>{children}</body>
+      <body><Providers>{children}</Providers></body>
     </html>
   );
 }

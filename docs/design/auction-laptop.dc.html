@@ -1,0 +1,153 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Dugout auction, laptop</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#020309}
+a{color:#29b6ff}a:hover{color:#bfe8ff}
+.t{font-family:Rajdhani,sans-serif;text-transform:uppercase;letter-spacing:.04em}
+.hud{border:1.5px solid rgba(41,182,255,.6);background:rgba(10,18,58,.78);clip-path:polygon(0 0,calc(100% - 18px) 0,100% 18px,100% 100%,18px 100%,0 calc(100% - 18px))}
+.hd{background:linear-gradient(180deg,#2a6fe0,#1a4fb8);color:#fff;font-weight:700}
+.rw{background:rgba(24,36,96,.72);border-bottom:1px solid rgba(120,170,255,.18)}
+.brk{border-left:3px solid #e8b53a;border-right:3px solid #e8b53a}
+</style>
+</helmet>
+<div class="t" style="width:1440px;height:900px;box-sizing:border-box;position:relative;overflow:hidden;color:#fff;background:radial-gradient(70% 45% at 22% 0%,rgba(110,140,255,.14),transparent 70%),radial-gradient(60% 40% at 80% 4%,rgba(110,140,255,.1),transparent 70%),linear-gradient(180deg,#070b26 0%,#050819 45%,#020309 100%)">
+<div aria-hidden="true" style="position:absolute;inset:0;background:radial-gradient(circle at 12% 8%,rgba(255,255,255,.55) 0 2px,transparent 3px),radial-gradient(circle at 18% 5%,rgba(255,255,255,.4) 0 2px,transparent 3px),radial-gradient(circle at 26% 9%,rgba(255,255,255,.35) 0 2px,transparent 3px),radial-gradient(circle at 74% 6%,rgba(255,255,255,.45) 0 2px,transparent 3px),radial-gradient(circle at 83% 9%,rgba(255,255,255,.35) 0 2px,transparent 3px)"></div>
+<div aria-hidden="true" style="position:absolute;left:0;right:0;bottom:0;height:300px;background:repeating-linear-gradient(180deg,rgba(255,255,255,.025) 0 2px,transparent 2px 14px);opacity:.8"></div>
+
+<header style="position:relative;height:66px;display:flex;align-items:center;gap:18px;padding:0 32px">
+<div style="font-size:34px;font-weight:700;letter-spacing:.14em">Dugout</div>
+<div style="display:flex;flex-direction:column;line-height:1.1;font-size:13px;font-weight:600;color:#8fd3ff"><span>Indian Premier League</span><span>2027 auction · Goa</span></div>
+<div style="margin-left:auto;display:flex;gap:24px;align-items:center;font-size:16px;font-weight:600;color:#c4d6ff">
+<span>Lot 25 of 282</span><span>18 sold · ₹61.75 Cr spent</span>
+<button aria-label="Mute sound" class="t" style="width:44px;height:44px;border:1.5px solid rgba(41,182,255,.6);background:transparent;color:#fff;font-size:16px">♪</button>
+<button aria-label="Pause" class="t" style="width:44px;height:44px;border:1.5px solid rgba(41,182,255,.6);background:transparent;color:#fff;font-size:16px">II</button>
+</div>
+<div aria-hidden="true" style="position:absolute;left:32px;right:32px;bottom:0;height:2px;background:linear-gradient(90deg,#29b6ff,rgba(41,182,255,.15) 60%,#29b6ff)"></div>
+</header>
+
+<div style="position:relative;display:grid;grid-template-columns:330px minmax(0,1fr) 300px;gap:24px;padding:22px 32px 0">
+
+<section aria-label="Purse board" style="display:flex;flex-direction:column">
+<div style="font-size:26px;font-weight:700;line-height:1">Purse board</div>
+<div style="font-size:14px;font-weight:600;color:#29b6ff;margin:2px 0 10px">Live · 10 franchises</div>
+<div class="brk" style="display:flex;flex-direction:column">
+<div class="hd" style="display:grid;grid-template-columns:58px minmax(0,1fr) 92px;padding:6px 10px;font-size:14px"><span>Team</span><span>Slots</span><span style="text-align:right">Purse</span></div>
+<sc-for list="{{teams}}" as="t" hint-placeholder-count="10">
+<div class="rw" style="display:grid;grid-template-columns:58px minmax(0,1fr) 92px;align-items:center;height:56px;padding:0 10px;background:{{t.bg}};box-shadow:{{t.edge}}">
+<span style="font-size:20px;font-weight:700;color:{{t.idc}}">{{t.id}}</span>
+<span style="display:flex;flex-direction:column;line-height:1.15;min-width:0"><span style="font-size:15px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:{{t.tagc}}">{{t.tag}}</span><span style="font-size:13px;font-weight:600;color:#8fb0e8">{{t.slots}}</span></span>
+<span style="font-size:20px;font-weight:700;text-align:right;white-space:nowrap">{{t.purse}}</span>
+</div>
+</sc-for>
+</div>
+</section>
+
+<main style="display:flex;flex-direction:column;gap:16px">
+<div style="display:flex;justify-content:space-between;align-items:flex-end">
+<div><div style="font-size:15px;font-weight:600;color:#29b6ff">Capped pacers · set 1</div></div>
+<div style="font-size:16px;font-weight:600;color:#c4d6ff">Base price ₹2 Cr</div>
+</div>
+
+<div class="hud" style="display:flex;gap:24px;padding:22px 24px">
+<div style="position:relative;flex:none;width:190px">
+<div data-picture-slot style="width:190px;aspect-ratio:4/5;background:linear-gradient(180deg,#1a2a78,#0b1240);display:grid;place-items:center;color:#8fb0e8;font-size:14px;text-transform:none">Player photo</div>
+<div aria-hidden="true" style="position:absolute;left:-6px;top:-6px;width:28px;height:28px;border-left:2px solid #29b6ff;border-top:2px solid #29b6ff"></div>
+<div aria-hidden="true" style="position:absolute;right:-6px;bottom:-6px;width:28px;height:28px;border-right:2px solid #29b6ff;border-bottom:2px solid #29b6ff"></div>
+</div>
+<div style="flex:1;display:flex;flex-direction:column;gap:12px;min-width:0">
+<h1 style="margin:0;font-size:58px;font-weight:700;line-height:.95;letter-spacing:.03em">Matheesha Pathirana</h1>
+<div style="font-size:18px;font-weight:600;color:#29b6ff">Sri Lanka ✈ · Pace bowler · Capped · Ex-CSK, KKR</div>
+<div style="font-size:14px;font-weight:600;color:#c4d6ff;margin-top:4px">IPL record before this auction</div>
+<div class="brk">
+<div class="hd" style="display:grid;grid-template-columns:repeat(6,minmax(0,1fr));padding:5px 0;font-size:14px;text-align:center"><span>Matches</span><span>Wickets</span><span>Economy</span><span>Average</span><span>Str. rate</span><span>Best</span></div>
+<div class="rw" style="display:grid;grid-template-columns:repeat(6,minmax(0,1fr));padding:6px 0;font-size:28px;font-weight:700;text-align:center"><span>33</span><span>47</span><span>8.66</span><span>21.8</span><span>15.1</span><span>4/28</span></div>
+</div>
+</div>
+</div>
+
+<div class="hud" style="display:flex;align-items:stretch;height:110px;padding:0">
+<div style="width:200px;display:flex;flex-direction:column;justify-content:center;padding:0 24px;background:#1f74d6;border-right:1.5px solid rgba(41,182,255,.6)">
+<span style="font-size:14px;font-weight:600;color:#d6ebff">Leading</span><span style="font-size:40px;font-weight:700;line-height:1">MI</span><span style="font-size:14px;font-weight:600;color:#d6ebff">Mumbai Indians</span>
+</div>
+<div style="flex:1;display:flex;align-items:center;justify-content:space-between;padding:0 28px">
+<div><div style="font-size:15px;font-weight:600;color:#29b6ff">Current bid</div><div style="font-size:58px;font-weight:700;line-height:1;white-space:nowrap">₹14.50 Cr</div></div>
+<div style="font-size:22px;font-weight:700;color:#e8b53a;white-space:nowrap;padding-left:16px">Going once</div>
+</div>
+</div>
+<div aria-label="Hammer timer" style="display:grid;grid-template-columns:repeat(30,minmax(0,1fr));gap:3px">
+<sc-for list="{{ticks}}" as="k" hint-placeholder-count="30"><div style="height:6px;background:{{k.c}}"></div></sc-for>
+</div>
+
+<div style="display:flex;gap:12px">
+<button class="t" style="flex:1;height:64px;border:0;background:#1f74d6;color:#fff;font-size:30px;font-weight:700;display:flex;align-items:center;justify-content:center;gap:14px;clip-path:polygon(0 0,calc(100% - 16px) 0,100% 16px,100% 100%,16px 100%,0 calc(100% - 16px))">Bid ₹14.75 Cr <span style="font-size:13px;font-weight:700;border:1px solid rgba(255,255,255,.6);padding:2px 8px;text-transform:none">Space</span></button>
+<button class="t" style="width:160px;height:64px;border:1.5px solid rgba(41,182,255,.6);background:transparent;color:#fff;font-size:26px;font-weight:700">Pass</button>
+</div>
+
+<div class="brk">
+<div class="hd" style="display:grid;grid-template-columns:minmax(0,1.6fr) repeat(5,minmax(0,1fr));padding:5px 12px;font-size:14px"><span>Your squad · CSK</span><span>WK</span><span>Bat</span><span>AR</span><span>Pace</span><span>Spin</span></div>
+<div class="rw" style="display:grid;grid-template-columns:minmax(0,1.6fr) repeat(5,minmax(0,1fr));align-items:center;padding:6px 12px;font-size:22px;font-weight:700"><span style="font-size:15px;font-weight:600;color:#c4d6ff;white-space:nowrap">₹28.05 Cr · 6 slots</span><span>3</span><span>4</span><span>5</span><span style="color:#e8b53a">3</span><span>4</span></div>
+</div>
+</main>
+
+<aside style="display:flex;flex-direction:column;gap:20px">
+<div>
+<div style="font-size:26px;font-weight:700;line-height:1">Bidding war</div>
+<div style="font-size:14px;font-weight:600;color:#29b6ff;margin:2px 0 10px">This lot · 7 bids</div>
+<div class="brk">
+<div class="hd" style="display:grid;grid-template-columns:60px minmax(0,1fr) 96px;padding:5px 10px;font-size:14px"><span>Team</span><span></span><span style="text-align:right">Bid</span></div>
+<sc-for list="{{bids}}" as="b" hint-placeholder-count="7">
+<div class="rw" style="display:grid;grid-template-columns:60px minmax(0,1fr) 96px;align-items:center;height:40px;padding:0 10px;background:{{b.bg}}">
+<span style="font-size:18px;font-weight:700">{{b.id}}</span><span style="font-size:14px;font-weight:600;color:{{b.nc}}">{{b.n}}</span><span style="font-size:19px;font-weight:700;text-align:right">{{b.a}}</span>
+</div>
+</sc-for>
+</div>
+</div>
+<div>
+<div style="font-size:22px;font-weight:700;line-height:1;margin-bottom:8px">Up next</div>
+<div class="brk">
+<sc-for list="{{next}}" as="n" hint-placeholder-count="3">
+<div class="rw" style="padding:8px 12px">
+<div style="font-size:19px;font-weight:700">{{n.name}}</div>
+<div style="font-size:13px;font-weight:600;color:#8fb0e8">{{n.meta}}</div>
+</div>
+</sc-for>
+</div>
+</div>
+</aside>
+</div>
+
+<footer style="position:absolute;left:32px;right:32px;bottom:18px;display:flex;align-items:center;justify-content:space-between;font-size:14px;font-weight:600;color:#8fb0e8">
+<span style="letter-spacing:.12em">dugout</span><span style="text-transform:none;letter-spacing:0">Sample auction moment: bids, purses and timer are illustrative</span>
+</footer>
+<div aria-hidden="true" style="position:absolute;left:32px;right:32px;bottom:46px;height:1.5px;background:linear-gradient(90deg,#29b6ff,rgba(41,182,255,.1) 40%,rgba(41,182,255,.1) 60%,#29b6ff)"></div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":900}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const T = [['CSK','#f9cd05','₹28.05 Cr','6 slots · 2 OS','You'],['DC','#2f5be8','₹39.50 Cr','9 slots · 4 OS','AI · Big swings'],['GT','#a9bbd9','₹8.75 Cr','3 slots · 2 OS','AI · Bowling first'],['KKR','#8150cc','₹41.65 Cr','8 slots · 3 OS','AI · Early movers'],['LSG','#22c3d0','₹47.45 Cr','7 slots · 3 OS','AI · Fresh blood'],['MI','#4aa3ff','₹32.60 Cr','9 slots · 2 OS','AI · Leading'],['PBKS','#ff5a52','₹18.60 Cr','6 slots · 2 OS','AI · Free spenders'],['RR','#ff3d9a','₹27.05 Cr','6 slots · 3 OS','AI · Moneyball'],['RCB','#d8282f','₹14.15 Cr','5 slots · 1 OS','AI · Star chasers'],['SRH','#ff7a1a','₹40.15 Cr','7 slots · 3 OS','AI · Pace first']];
+    const teams = T.map(([id,c,purse,slots,tag]) => ({ id, purse, slots, tag,
+      idc: id === 'MI' ? '#ffffff' : ({ DC: '#7d9dff', KKR: '#b48cff' })[id] || c,
+      bg: id === 'MI' ? '#1f74d6' : 'rgba(24,36,96,.72)',
+      tagc: id === 'CSK' ? '#f9cd05' : '#ffffff',
+      edge: id === 'CSK' ? 'inset 3px 0 0 #f9cd05' : 'none' }));
+    const N = { MI: 'Mumbai', CSK: 'Chennai', KKR: 'Kolkata', SRH: 'Hyderabad' };
+    const bids = [['MI','14.50'],['CSK','14.25'],['MI','14.00'],['CSK','13.75'],['SRH','13.50'],['MI','13.25'],['KKR','13.00']].map(([id,a],i) => ({ id, a: '₹' + a + ' Cr', n: N[id], bg: i === 0 ? '#1f74d6' : 'rgba(24,36,96,.72)', nc: i === 0 ? '#d6ebff' : '#8fb0e8' }));
+    const ticks = Array.from({ length: 30 }, (_, i) => ({ c: i < 18 ? '#29b6ff' : 'rgba(41,182,255,.18)' }));
+    const next = [['Trent Boult','New Zealand · Pace · Base ₹2 Cr'],['Tushar Deshpande','India · Pace · Base ₹1 Cr'],['A. M. Ghazanfar','Afghanistan · Spin · Base ₹1.5 Cr']].map(([name,meta]) => ({ name, meta }));
+    return { teams, bids, ticks, next };
+  }
+}
+</script>
+</body>
+</html>

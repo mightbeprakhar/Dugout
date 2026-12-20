@@ -92,11 +92,40 @@ Next.js (App Router) + TypeScript + Tailwind + Framer Motion; Canvas/WebGL for b
 - **No team logos**: they're the franchises' trademarks. Team colours + short names instead.
 - Must be smooth on a mid-range Android phone: 60 fps animations, first screen < 2 s on mobile data, respect `prefers-reduced-motion`.
 - Big touch targets on phones; keyboard shortcuts on desktop (Space = bid, P = pass, S = sim set, I = full player card, Esc = pause / close the card or dialog).
-- No layout shift when a lot changes: the name block reserves two lines and the stat line has a fixed height.
+- No layout shift when a lot changes: the name block reserves two lines and the record table keeps one height.
 
 ## Look and feel
 
-Indigo night hall, brass for money, floodlight cream for the spotlight, ball red for the hammer (tokens in `src/app/globals.css`). Big Shoulders Display for names and numbers, Onest for text. The auction paddle (`Paddle` in `src/components/ui.tsx`) is the signature shape. The canvas backdrop (`Backdrop.tsx`) is tinted by the leading team. All sound is synthesised in `src/lib/sound.ts`.
+A broadcast-graphics look in the style of mid-2010s TV cricket graphics: dark, techy and restrained. It is our own design, with no league, sponsor or broadcaster logos. The reference mockups are `docs/design/auction-laptop.dc.html` (1440×900) and `docs/design/auction-phone.dc.html` (390×844).
+
+**Tokens** (`@theme` in `src/app/globals.css`)
+- Page: `linear-gradient(180deg, #070b26 0%, #050819 45%, #020309 100%)`, two faint floodlight glows (rgba(110,140,255,.14) at 22% 0, .10 at 80% 4%) and scan lines on the lower third. `Backdrop.tsx` draws it as one fixed CSS layer, with no canvas and no animation.
+- Text `fg` #ffffff, `fg-2` #c4d6ff (secondary), `muted` #8fb0e8.
+- `cyan` #29b6ff: labels, sub-labels, frame lines, the timer.
+- `amber` #e8b53a: only "Going once / Going twice", warnings (a role below its squad minimum, an overpay) and the table end brackets.
+- `blue` #1f74d6: primary buttons and selected states. `good` #6fe3b4: a steal, an online player.
+- Surfaces: `panel` rgba(10,18,58,.78), `row` rgba(24,36,96,.72), `rule` rgba(120,170,255,.18), `frame` rgba(41,182,255,.6), `slot` #0b1240.
+- Type: Rajdhani 500/600/700 (`@fontsource/rajdhani`) everywhere. The body is uppercase with 0.04em letter spacing and tabular numbers; long helper text uses the `.copy` class (sentence case).
+- Corners are square. The only cuts are the chamfers: `--cut` (18px on laptops, 14px on phones) for panels, `--cut-btn` (16px / 12px) for primary buttons. There is no gloss, glow, pill or gradient on money.
+- Contrast: all text reaches 4.5:1. `src/lib/teamInk.ts` lightens dark franchise colours for text on dark rows (`teamInk`, e.g. DC → #7d9dff, KKR → #b48cff) and picks readable text for team-coloured blocks (`teamFill`); `tests/look.test.ts` checks every franchise of every season.
+
+**Components** (`src/components/ui.tsx`; the CSS classes live in `@layer components` so Tailwind utilities can override them)
+- `FramePanel` / `.frame`: the panel with the cyan frame line and chamfered top-right and bottom-left corners. An `::after` draws the diagonal edges.
+- `BTable` + `BRow` / `.btable .bhead .brow`: a broadcast table with a blue gradient header row, translucent body rows and 3px amber end brackets. `cols` sets one grid template for the header and every row. `BRow fill` paints a row in a team colour (the leader on the purse board, the latest bid); rows sharing a `slide` id slide the fill between them. `BRow mine` adds the inset 3px left edge in your team colour.
+- `Button`: `primary` (blue, chamfered), `secondary` (1.5px cyan border), `quiet`. `IconButton`: a 44px square with a cyan border. All touch targets are at least 44px.
+- `PhotoFrame`: 2px cyan corner brackets, top-left and bottom-right, 6px outside the photo. Portraits are 4:5 with square corners.
+- `HeaderBar` + `Wordmark`: "DUGOUT" at 34px/700 with 0.14em spacing, a two-line cyan sub-label, a right-hand slot, and `FadeRule` (the 2px cyan line that fades in the middle). `Footer`: a thin cyan rule and a small wordmark. `SectionTitle`: a 26px title with a cyan sub-label. `BottomBar`: the fixed start bar on the setup and lobby screens.
+- The hammer timer (`HammerTimer` in `Stage.tsx`) is a segmented bar: 30 segments on laptops, 20 on phones, 3px gaps. It is repainted from `requestAnimationFrame` without React renders.
+
+**Auction screen**
+- Laptop: three columns, 330px | 1fr | 300px with a 24px gap and 32px page padding.
+  - Left: the purse board.
+  - Centre: the set line, the lot card with the role's record table (`recordFor` in `src/lib/playerCard.ts`), the current-bid panel, the timer, Bid and Pass, and your squad's role counts.
+  - Right: the bidding war (7 rows), then the tabs for Up next, squads and the hammer log.
+- Phone: the same pieces stacked: the lot card, a four-column record table, the bid panel, the timer, the last 3 bids, and a purse table showing your team and the two most relevant others. Bid and Pass are fixed at the bottom.
+- SOLD / UNSOLD is a FramePanel stamp in the buyer's colour (grey when unsold) that fades in over the lot card.
+
+**Motion** is light: the leader highlight slides, numbers change with a short fade, and lots slide in. `MotionConfig reducedMotion="user"` (`Providers.tsx`) and a CSS rule turn movement off under prefers-reduced-motion. All sound is synthesised in `src/lib/sound.ts`.
 
 ## Season model calibration
 

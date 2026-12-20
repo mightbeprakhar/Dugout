@@ -4,7 +4,8 @@
 import type { SeasonData, TeamSeason } from '../engine/types';
 import { personalityOf } from '../engine/personality';
 import { money } from '../lib/format';
-import { Paddle, cx } from './ui';
+import { teamFill, teamInk } from '../lib/teamInk';
+import { cx } from './ui';
 
 export function TeamTile({ data, team, selected, takenBy, onClick, disabled, badge }: {
   data: SeasonData; team: TeamSeason; selected?: boolean; takenBy?: string | null; onClick?: () => void; disabled?: boolean; badge?: string;
@@ -12,25 +13,26 @@ export function TeamTile({ data, team, selected, takenBy, onClick, disabled, bad
   const slots = data.rules.squadMax - team.retained.length;
   const style = personalityOf(team.id);
   const os = data.rules.overseasMax - team.retained.filter(p => p.overseas).length;
+  const f = teamFill(team.colors);
   return (
     <button
       onClick={onClick}
       disabled={disabled}
       aria-pressed={selected}
       className={cx(
-        'group relative flex items-center gap-3 overflow-hidden rounded-2xl border p-3 text-left transition-[transform,background-color,border-color] duration-150 enabled:active:scale-[0.98] disabled:opacity-45',
-        selected ? 'border-transparent bg-hall-3' : 'border-line bg-hall-2/60 enabled:hover:bg-hall-3/70',
+        'frame flex w-full min-w-0 items-stretch gap-0 !p-0 text-left transition-[background-color] duration-150 disabled:opacity-45',
+        selected ? 'bg-[rgb(31_116_214/0.32)]' : 'enabled:hover:bg-[rgb(24_36_96/0.9)]',
       )}
-      style={selected ? { boxShadow: `inset 0 0 0 2px ${team.colors.primary}, 0 14px 40px -18px ${team.colors.primary}` } : undefined}
+      style={selected ? { ['--color-frame' as string]: '#29b6ff', borderWidth: 2 } : undefined}
     >
-      <Paddle label={team.id} color={team.colors.primary} on={team.colors.onPrimary} size={46} className={cx('transition-transform duration-200', selected ? '-translate-y-1 -rotate-6' : 'group-hover:-translate-y-0.5')} />
-      <span className="min-w-0 flex-1">
-        <span className="block truncate font-semibold leading-tight">{team.name}</span>
-        <span className="mt-0.5 block truncate text-xs text-mute">{slots} slots · {os} overseas · {team.retained.length} retained</span>
-        <span className="mt-1 block truncate text-[11px] font-semibold uppercase tracking-[0.08em] text-spot/70" title={`As an AI rival: ${style.blurb}`}>{style.label}</span>
-        {(takenBy || badge) && <span className="mt-1 block truncate text-xs font-semibold text-brass">{takenBy ?? badge}</span>}
+      <span className="grid w-16 flex-none place-items-center text-xl font-bold" style={{ background: f.bg, color: f.fg }}>{team.id}</span>
+      <span className="min-w-0 flex-1 px-3 py-2.5">
+        <span className="line-clamp-2 block text-base font-bold leading-tight">{team.name}</span>
+        <span className="mt-0.5 block truncate text-[13px] font-semibold text-muted">{slots} slots · {os} OS · {team.retained.length} retained</span>
+        <span className="mt-0.5 block truncate text-[13px] font-semibold text-cyan" title={`As an AI rival: ${style.blurb}`}>AI · {style.label}</span>
+        {(takenBy || badge) && <span className="mt-0.5 block truncate text-[13px] font-bold" style={{ color: teamInk(team.colors.primary) }}>{takenBy ?? badge}</span>}
       </span>
-      <span className="font-display tabular flex-none text-2xl font-bold text-brass">{money(team.purseLakh)}</span>
+      <span className="flex-none self-center whitespace-nowrap pr-3 text-lg font-bold lg:pr-4 lg:text-xl">{money(team.purseLakh)}</span>
     </button>
   );
 }

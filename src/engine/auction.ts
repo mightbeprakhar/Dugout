@@ -156,7 +156,7 @@ export function needsRole(data: SeasonData, t: TeamState, role: Role): boolean {
   return t.squad.length < data.rules.squadMax && roleCounts(t)[role] < ROLE_MIN[role];
 }
 
-function roleCounts(t: TeamState): Record<Role, number> {
+export function roleCounts(t: TeamState): Record<Role, number> {
   const c: Record<Role, number> = { WK: 0, BAT: 0, AR: 0, PACE: 0, SPIN: 0 };
   for (const p of t.squad) c[p.role]++;
   return c;

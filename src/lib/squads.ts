@@ -46,3 +46,15 @@ export function summaries(data: SeasonData, a: PublicAuction | null): TeamSummar
     };
   });
 }
+
+const CITY: Record<string, string> = {
+  CSK: 'Chennai', MI: 'Mumbai', KKR: 'Kolkata', SRH: 'Hyderabad', DCH: 'Hyderabad', DC: 'Delhi', DD: 'Delhi',
+  PBKS: 'Punjab', KXIP: 'Punjab', RR: 'Rajasthan', GT: 'Gujarat', GL: 'Gujarat', LSG: 'Lucknow', KTK: 'Kochi',
+  PWI: 'Pune', RPS: 'Pune',
+};
+
+/** The short place name a broadcast puts beside the team code. */
+export function teamCity(t: { id: string; name: string }): string {
+  if (t.id === 'RCB') return t.name.includes('Bengaluru') ? 'Bengaluru' : 'Bangalore';
+  return CITY[t.id] ?? t.name.split(' ')[0]!;
+}

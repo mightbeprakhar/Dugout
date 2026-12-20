@@ -4,9 +4,9 @@
 import { useRouter, useSearchParams } from 'next/navigation';
 import { Suspense, useEffect, useMemo, useState } from 'react';
 import { Backdrop } from '../../components/Backdrop';
-import { Game } from '../../components/Game';
+import { Game, Loading } from '../../components/Game';
 import { TeamTile } from '../../components/TeamTile';
-import { Button } from '../../components/ui';
+import { BottomBar, Button, FramePanel, HeaderBar, SectionTitle, Wordmark } from '../../components/ui';
 import { RealismSlider, SpeedChoice } from '../../components/SettingsFields';
 import { clearLocalSave, hasLocalSave, localSaveSeason, useLocalRoom, type LocalSetup } from '../../client/useLocalRoom';
 import type { Control } from '../../client/types';
@@ -43,7 +43,7 @@ function Play() {
 /** The room runs in this tab, so the season's data must be here before it starts or resumes. */
 function LocalGame({ setup, onExit }: { setup: LocalSetup | null; onExit: () => void }) {
   const data = useSeason(setup ? setup.settings.season : localSaveSeason());
-  if (!data) return <div className="grid min-h-dvh place-items-center text-mute"><Backdrop />Setting up the hall…</div>;
+  if (!data) return <Loading />;
   return <LocalRoom setup={setup} onExit={onExit} />;
 }
 
@@ -81,18 +81,15 @@ function Setup({ shared, initialSeason, onStart }: { shared: boolean; initialSea
   return (
     <div className="min-h-dvh pb-36">
       <Backdrop />
-      <main className="mx-auto max-w-[1100px] px-5 pt-6 sm:px-8">
-        <a href="/" className="font-display flex w-fit items-center gap-2 text-2xl font-extrabold uppercase tracking-wide">
-          <span className="size-3 rounded-full bg-brass shadow-[0_0_16px_#f2b544]" />Dugout
-        </a>
-        <h2 className="mt-8 text-lg font-semibold">Which auction?</h2>
-        <p className="mb-3 text-sm text-mute">Every season brings its own franchises, purses and rules.</p>
+      <HeaderBar home={<Wordmark href="/" label="Dugout home" />} sub={['Indian Premier League', shared ? 'Pass and play' : 'Solo auction']} />
+      <main className="mx-auto max-w-[1440px] px-4 pt-6 lg:px-8 lg:pt-8">
+        <SectionTitle title="Which auction?" sub="Every season brings its own franchises, purses and rules" className="mb-3" />
         <SeasonPicker value={season} onChange={y => { setSeason(y); setPicked(p => p.filter(id => getSeasonMeta(y).teams.some(t => t.id === id))); }} />
 
-        <h1 className="font-display mt-8 text-[clamp(2.6rem,8vw,5rem)] font-black uppercase leading-[0.88] text-spot">
+        <h1 className="mt-8 text-[40px] font-bold leading-[0.95] lg:text-[58px]">
           {shared ? 'Pick up to three franchises' : 'Pick your franchise'}
         </h1>
-        <p className="mt-3 max-w-[58ch] text-chalk/80">
+        <p className="copy mt-3 max-w-[64ch] text-base text-fg-2 lg:text-lg">
           {shared
             ? 'Everyone shares this screen. Each player bids with their own key: 1, 2 or 3, or their own button.'
             : `You start with its real ${meta.season} retained squad and purse. The other ${meta.teams.length - 1} are run by the AI.`}
@@ -100,8 +97,8 @@ function Setup({ shared, initialSeason, onStart }: { shared: boolean; initialSea
           {meta.soldOnly && ' Our sources only list the players who were sold that year, so the pool is those players.'}
         </p>
 
-        <div className="mt-6 grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
-          {!data && meta.teams.map(t => <div key={t.id} className="h-[74px] animate-pulse rounded-2xl border border-line bg-hall-2/40" />)}
+        <div className="mt-6 grid gap-2.5 sm:grid-cols-2 xl:grid-cols-3">
+          {!data && meta.teams.map(t => <div key={t.id} className="frame h-[92px] animate-pulse" />)}
           {data?.teams.map(t => {
             const i = picked.indexOf(t.id);
             return (
@@ -113,31 +110,29 @@ function Setup({ shared, initialSeason, onStart }: { shared: boolean; initialSea
         </div>
 
         {shared && picked.length > 0 && (
-          <div className="mt-6 grid gap-2 sm:grid-cols-3">
+          <div className="mt-6 grid gap-2.5 sm:grid-cols-3">
             {picked.map((t, i) => (
-              <label key={t} className="grid gap-1 text-sm">
-                <span className="text-mute">Player {i + 1} ({t})</span>
+              <label key={t} className="grid gap-1 text-sm font-semibold">
+                <span className="text-fg-2">Player {i + 1} ({t})</span>
                 <input value={names[i]} onChange={e => setNames(n => n.map((x, j) => j === i ? e.target.value : x))} maxLength={20} placeholder={`Player ${i + 1}`}
-                  className="min-h-11 rounded-xl border border-line bg-hall-2 px-3" />
+                  className="min-h-12 border-[1.5px] border-frame bg-slot px-3 text-base font-semibold" />
               </label>
             ))}
           </div>
         )}
 
-        <div className="mt-8 grid gap-5 rounded-2xl border border-line bg-hall-2/60 p-5 backdrop-blur-md sm:grid-cols-2">
+        <FramePanel className="mt-8 grid gap-5 p-5 sm:grid-cols-2">
           <RealismSlider value={realism} onChange={setRealism} />
           <SpeedChoice value={speed} onChange={setSpeed} />
-        </div>
+        </FramePanel>
       </main>
 
-      <div className="safe-bottom fixed inset-x-0 bottom-0 z-20 border-t border-line bg-hall/85 px-5 pt-3 backdrop-blur-xl">
-        <div className="mx-auto flex max-w-[1100px] items-center gap-3">
-          <span className="mr-auto text-sm text-mute">{picked.length ? picked.join(', ') : 'No franchise picked yet'}</span>
-          <Button variant="brass" className="font-display min-h-14 !px-8 text-2xl font-extrabold uppercase tracking-wide" disabled={!picked.length || !data} onClick={start}>
-            Start the auction
-          </Button>
-        </div>
-      </div>
+      <BottomBar>
+        <span className="mr-auto min-w-0 truncate text-sm font-semibold text-fg-2">{picked.length ? picked.join(' · ') : 'No franchise picked yet'}</span>
+        <Button variant="primary" className="min-h-14 flex-none !px-6 text-xl lg:!px-10 lg:text-2xl" disabled={!picked.length || !data} onClick={start}>
+          Start the auction
+        </Button>
+      </BottomBar>
     </div>
   );
 }

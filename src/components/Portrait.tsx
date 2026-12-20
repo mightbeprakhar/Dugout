@@ -1,4 +1,4 @@
-// The player card portrait: a freely licensed photo from Wikimedia Commons when we have one
+// The player card portrait (4:5, square corners): a freely licensed photo from Wikimedia Commons when we have one
 // (scripts/data/photos.ts; credits on /credits), otherwise our own illustration generated from the id.
 // Never agency or IPL photos: only Commons files under CC0, CC BY, CC BY-SA or public domain.
 
@@ -39,33 +39,20 @@ export const Portrait = memo(function Portrait(props: Props) {
   return <Illustration {...props} />;
 });
 
-const ARCH = 'M0 140V48a60 48 0 0 1 120 0v92z';
-
-/** A real photo in the same arched frame, graded into the hall and tinted with the buyer's colours once sold. */
+/** A real photo, 4:5 with square corners; a thin bar in the buyer's colour once he is sold. */
 function Photo({ id, kit, className, onError }: Props & { onError: () => void }) {
-  const uid = `ph${hash(id).toString(36)}`;
   return (
-    <svg viewBox="0 0 120 140" className={className} role="img" aria-label="Player photo (Wikimedia Commons)">
-      <defs>
-        <clipPath id={`${uid}clip`}><path d={ARCH} /></clipPath>
-        <linearGradient id={`${uid}fade`} x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0.55" stopColor="#0b081c" stopOpacity="0" />
-          <stop offset="1" stopColor={kit?.primary ?? '#0b081c'} stopOpacity={kit ? 0.75 : 0.7} />
-        </linearGradient>
-      </defs>
-      <g clipPath={`url(#${uid}clip)`}>
-        <rect width="120" height="140" fill="#1a1533" />
-        <image href={`/players/${id}.webp`} width="120" height="140" preserveAspectRatio="xMidYMin slice" onError={onError} />
-        <rect width="120" height="140" fill={`url(#${uid}fade)`} />
-      </g>
-      <path d="M1 140V48a59 47 0 0 1 118 0v92" fill="none" stroke={kit?.primary ?? '#fff3d4'} strokeOpacity={kit ? 0.9 : 0.25} strokeWidth={kit ? 2.5 : 1.5} />
+    <svg viewBox="0 0 120 150" className={className} role="img" aria-label="Player photo (Wikimedia Commons)">
+      <rect width="120" height="150" fill="#0b1240" />
+      <image href={`/players/${id}.webp`} width="120" height="150" preserveAspectRatio="xMidYMin slice" onError={onError} />
+      {kit && <rect y="146" width="120" height="4" fill={kit.primary} />}
     </svg>
   );
 }
 
 function Illustration({ id, country = 'India', kit, className }: Props) {
   const h = hash(id);
-  const c = COUNTRY[country] ?? { kit: '#4b4370', trim: '#f2b544', skin: 2 };
+  const c = COUNTRY[country] ?? { kit: '#3a4a8a', trim: '#29b6ff', skin: 2 };
   const jersey = kit?.primary ?? c.kit;
   const trim = kit?.onPrimary ?? c.trim;
   const skin = SKIN[Math.max(0, Math.min(SKIN.length - 1, c.skin + ((h >>> 3) % 3) - 1))]!;
@@ -79,26 +66,22 @@ function Illustration({ id, country = 'India', kit, className }: Props) {
   const uid = `p${h.toString(36)}`;
 
   return (
-    <svg viewBox="0 0 120 140" className={className} role="img" aria-label="Illustrated player card">
+    <svg viewBox="0 0 120 150" className={className} role="img" aria-label="Illustrated player card">
       <defs>
         <linearGradient id={`${uid}bg`} x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0" stopColor={jersey} stopOpacity="0.55" />
-          <stop offset="1" stopColor="#0b081c" stopOpacity="0.95" />
+          <stop offset="0" stopColor="#1a2a78" />
+          <stop offset="1" stopColor="#0b1240" />
         </linearGradient>
-        <radialGradient id={`${uid}spot`} cx="0.5" cy="0.25" r="0.7">
-          <stop offset="0" stopColor="#fff3d4" stopOpacity="0.45" />
-          <stop offset="1" stopColor="#fff3d4" stopOpacity="0" />
-        </radialGradient>
-        <clipPath id={`${uid}clip`}><path d={ARCH} /></clipPath>
+        <clipPath id={`${uid}clip`}><rect width="120" height="150" /></clipPath>
       </defs>
       <g clipPath={`url(#${uid}clip)`}>
-        <rect width="120" height="140" fill={`url(#${uid}bg)`} />
-        <rect width="120" height="140" fill={`url(#${uid}spot)`} />
+        <rect width="120" height="150" fill={`url(#${uid}bg)`} />
+        <g transform="translate(0 10)">
         {/* shoulders and jersey */}
         <path d="M6 140c2-24 16-34 36-38l18 10 18-10c20 4 34 14 36 38z" fill={jersey} />
         <path d="M42 102l18 18 18-18-6-3-12 10-12-10z" fill={trim} opacity="0.9" />
         <path d="M6 140c1-10 4-17 9-22l4 22z M114 140c-1-10-4-17-9-22l-4 22z" fill="#000" opacity="0.18" />
-        <text x="84" y="134" textAnchor="middle" fontFamily="var(--font-display)" fontWeight="800" fontSize="20" fill={trim} opacity="0.85">{num}</text>
+        <text x="84" y="134" textAnchor="middle" fontFamily="var(--font-sans)" fontWeight="700" fontSize="20" fill={trim} opacity="0.85">{num}</text>
         {/* neck */}
         <path d="M51 84h18v18l-9 8-9-8z" fill={skin} />
         <path d="M51 90h18v5c-6 3-12 3-18 0z" fill="#000" opacity="0.15" />
@@ -135,8 +118,9 @@ function Illustration({ id, country = 'India', kit, className }: Props) {
             <path d="M56 37h8" stroke={trim} strokeWidth="3" strokeLinecap="round" />
           </g>
         )}
+        </g>
+        {kit && <rect y="146" width="120" height="4" fill={kit.primary} />}
       </g>
-      <path d="M1 140V48a59 47 0 0 1 118 0v92" fill="none" stroke="#fff3d4" strokeOpacity="0.25" strokeWidth="1.5" />
     </svg>
   );
 }
