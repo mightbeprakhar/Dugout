@@ -1,0 +1,49 @@
+# Player photos: runs scripts/data/photos.ts on GitHub's machines (Wikimedia rate-limits busy shared
+# addresses) and commits the photos and their credits back to the branch. Freely licensed photos only;
+# the photo test must pass before anything is committed.
+name: Player photos
+
+on:
+  workflow_dispatch:
+    inputs:
+      search:
+        description: "Search Wikipedia for every player without a title match ('all') or only notable ones ('notable')"
+        default: all
+  push:
+    branches: [main]
+    paths: [.github/workflows/photos.yml, data/photos/overrides.json]
+
+permissions:
+  contents: write
+
+concurrency:
+  group: player-photos
+  cancel-in-progress: false
+
+jobs:
+  photos:
+    runs-on: ubuntu-latest
+    timeout-minutes: 300
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - name: Find, download and crop photos
+        run: npm run data:photos -- --search ${{ inputs.search || 'all' }} --gap 1500
+      - name: Check every photo is credited and freely licensed
+        run: npx vitest run tests/photos.test.ts
+      - name: Commit the photos
+        run: |
+          cp .cache/photos/misses.txt data/photos/misses.txt
+          git config user.name "Prakhar Sinha"
+          git config user.email "prakharsinha2005@gmail.com"
+          git add public/players data/photos
+          if git diff --cached --quiet; then echo "No new photos"; exit 0; fi
+          n=$(node -e "console.log(require('./data/photos/ids.json').length)")
+          git commit -m "Player photos from Wikimedia Commons: $n players"
+          for i in 1 2 3 4; do git pull --rebase origin main && git push origin HEAD:main && exit 0; sleep $((i * 10)); done
+          exit 1

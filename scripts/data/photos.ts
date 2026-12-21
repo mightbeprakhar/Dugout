@@ -15,7 +15,7 @@
 // Wikimedia rate-limits anonymous clients, so requests go one at a time with a gap, back off on 429,
 // and every good response is cached in .cache/photos (re-runs are quick).
 //
-// Usage: npm run data:photos -- [--only id,id] [--limit N] [--refresh] [--search all] [--offline]
+// Usage: npm run data:photos -- [--only id,id] [--limit N] [--refresh] [--search all] [--offline] [--gap ms]
 // Fix a wrong match in data/photos/overrides.json:
 //   { "<id>": { "qid": "Q..." } | { "file": "File:..." } | { "skip": true } | { "face": false } | { "top": 0.1 } }
 //   (face: false / top: crop without face detection, from that fraction of the height)
@@ -40,6 +40,8 @@ const LIMIT = Number(flag('--limit') ?? Infinity);
 const REFRESH = args.includes('--refresh');
 /** Use only what's already in the cache: no network (to rebuild crops, or finish after a block). */
 const OFFLINE = args.includes('--offline');
+/** Pause between image downloads (ms). The image server blocks bursts from busy shared addresses; a quiet one can go faster. */
+const IMAGE_GAP = Number(flag('--gap') ?? 8000);
 
 type Player = { id: string; name: string; country: string; notable?: boolean };
 type Override = { qid?: string; file?: string; skip?: boolean; top?: number; face?: false };
@@ -391,7 +393,13 @@ async function main() {
   const infos = await imageInfos([...fileOf.values()]);
   log(`${infos.size} freely licensed files for ${fileOf.size} players with an image`);
 
-  // 4. Download, find the face, crop.
+  // 4. Download, find the face, crop. Credits are written as we go, so a run that is stopped keeps what it saved.
+  const writeCredits = () => {
+    const sorted = Object.fromEntries(Object.entries(credits).sort(([a], [b]) => a.localeCompare(b)));
+    writeFileSync(creditsFile, JSON.stringify(sorted, null, 1) + '\n');
+    writeFileSync(join(OUT_DATA, 'ids.json'), JSON.stringify(Object.keys(sorted)) + '\n');
+    return sorted;
+  };
   const finder = await faceFinder();
   let saved = 0;
   for (const p of list) {
@@ -402,7 +410,7 @@ async function main() {
     if (!info) { misses.push(`${p.id}: ${file} not freely licensed`); continue; }
     try {
       const o = overrides[p.id] ?? {};
-      const src = await get(info.thumb, { json: false, gap: 8000 });
+      const src = await get(info.thumb, { json: false, gap: IMAGE_GAP });
       let out: Buffer;
       if (o.face === false || o.top !== undefined) out = await plainCrop(src, o.top);
       else {
@@ -413,16 +421,14 @@ async function main() {
       }
       writeFileSync(join(OUT_IMG, `${p.id}.webp`), out);
       credits[p.id] = { name: p.name, artist: info.artist, license: info.license, licenseUrl: info.licenseUrl, source: info.source, qid: match.get(p.id)?.e.id ?? '' };
-      if (++saved % 50 === 0) log(`saved ${saved}`);
+      if (++saved % 10 === 0) { writeCredits(); log(`saved ${saved}`); }
     } catch (err) { misses.push(`${p.id}: ${(err as Error).message}`); }
   }
   await finder.close();
 
   // Photos of players no longer credited (a skip override, say) go too.
   if (!ONLY) for (const f of readdirSync(OUT_IMG)) if (f.endsWith('.webp') && !credits[f.slice(0, -5)]) rmSync(join(OUT_IMG, f));
-  const sorted = Object.fromEntries(Object.entries(credits).sort(([a], [b]) => a.localeCompare(b)));
-  writeFileSync(creditsFile, JSON.stringify(sorted, null, 1) + '\n');
-  writeFileSync(join(OUT_DATA, 'ids.json'), JSON.stringify(Object.keys(sorted)) + '\n');
+  const sorted = writeCredits();
   writeFileSync(join(CACHE, 'misses.txt'), misses.sort().join('\n') + '\n');
   log(`${saved} photos saved; ${Object.keys(sorted).length} of ${everyone.length} players have one. Misses in .cache/photos/misses.txt`);
 }
