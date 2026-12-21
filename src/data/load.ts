@@ -1,4 +1,5 @@
-// Season data: one folder per auction in data/seasons/<year>/ (season, teams, pool, results, sim, stats).
+// Season data: one folder per auction in data/seasons/<year>/ (season, teams, pool, results, sim, stats,
+// squads; t20.json is loaded separately by loadT20).
 //
 // The catalog (what seasons exist, their date, size and type) is tiny and always bundled. The seasons
 // themselves are loaded on demand so the first screen stays light on mobile data:
@@ -8,6 +9,7 @@
 import type { PoolPlayer, RealResult, RetentionRules, Rules, SeasonData, TeamSeason, TeamSquad } from '../engine/types';
 import type { PlayerStats, SeasonModel, SimFile, Venue } from '../sim/model';
 import catalog from '../../data/seasons/index.json';
+import type { T20File } from './comps';
 import venuesFile from '../../data/venues.json';
 
 export interface SeasonMeta {
@@ -79,6 +81,44 @@ const loaders: Record<number, () => Promise<SeasonFiles>> = {
   2009: () => import('../../data/seasons/2009/bundle').then(m => m.default),
   2008: () => import('../../data/seasons/2008/bundle').then(m => m.default),
 };
+
+// Each player's record per T20 competition, for the player card's "All T20s" tab. Not in the season
+// bundle: it loads on its own, the first time a card's tab asks for it.
+const t20Loaders: Record<number, () => Promise<T20File>> = {
+  2027: () => import('../../data/seasons/2027/t20.json').then(m => m.default as unknown as T20File),
+  2026: () => import('../../data/seasons/2026/t20.json').then(m => m.default as unknown as T20File),
+  2025: () => import('../../data/seasons/2025/t20.json').then(m => m.default as unknown as T20File),
+  2024: () => import('../../data/seasons/2024/t20.json').then(m => m.default as unknown as T20File),
+  2023: () => import('../../data/seasons/2023/t20.json').then(m => m.default as unknown as T20File),
+  2022: () => import('../../data/seasons/2022/t20.json').then(m => m.default as unknown as T20File),
+  2021: () => import('../../data/seasons/2021/t20.json').then(m => m.default as unknown as T20File),
+  2020: () => import('../../data/seasons/2020/t20.json').then(m => m.default as unknown as T20File),
+  2019: () => import('../../data/seasons/2019/t20.json').then(m => m.default as unknown as T20File),
+  2018: () => import('../../data/seasons/2018/t20.json').then(m => m.default as unknown as T20File),
+  2017: () => import('../../data/seasons/2017/t20.json').then(m => m.default as unknown as T20File),
+  2016: () => import('../../data/seasons/2016/t20.json').then(m => m.default as unknown as T20File),
+  2015: () => import('../../data/seasons/2015/t20.json').then(m => m.default as unknown as T20File),
+  2014: () => import('../../data/seasons/2014/t20.json').then(m => m.default as unknown as T20File),
+  2013: () => import('../../data/seasons/2013/t20.json').then(m => m.default as unknown as T20File),
+  2012: () => import('../../data/seasons/2012/t20.json').then(m => m.default as unknown as T20File),
+  2011: () => import('../../data/seasons/2011/t20.json').then(m => m.default as unknown as T20File),
+  2010: () => import('../../data/seasons/2010/t20.json').then(m => m.default as unknown as T20File),
+  2009: () => import('../../data/seasons/2009/t20.json').then(m => m.default as unknown as T20File),
+  2008: () => import('../../data/seasons/2008/t20.json').then(m => m.default as unknown as T20File),
+};
+const t20Cache = new Map<number, Promise<T20File>>();
+
+/** A season's per-competition T20 records (players with none are absent). */
+export function loadT20(year: number): Promise<T20File> {
+  let p = t20Cache.get(year);
+  if (!p) {
+    const loader = t20Loaders[year];
+    p = loader ? loader() : Promise.resolve({});
+    t20Cache.set(year, p);
+    p.catch(() => t20Cache.delete(year));
+  }
+  return p;
+}
 
 /** Turn a season's files into what the engine and simulator use, and remember it. */
 export function registerSeason(f: SeasonFiles): void {

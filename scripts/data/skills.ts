@@ -7,6 +7,7 @@
 
 import type { Role } from '../../src/engine/types';
 import type { BatLine, BowlLine, Cricsheet, CsPerson } from './sources';
+import type { T20Record } from './t20';
 
 export interface StatLine {
   /** IPL matches, runs, balls faced, dismissals, wickets, balls bowled, runs conceded: career before the auction. */
@@ -19,6 +20,10 @@ export interface StatLine {
   keeper?: boolean;
   /** Teams of this season he played for in earlier IPL seasons, most recent last. */
   teams?: string[];
+  /** T20 matches (all competitions) the skills are based on. */
+  n?: number;
+  /** Phase adjustments to the skills: batting [powerplay, middle, death], then bowling, added on top of bat/bowl. */
+  ph?: number[];
   // ---- stat sheet (career before the auction; any field that would be 0 is left out) ----
   /** Batting innings, high score, fifties, hundreds, fours, sixes, dot balls faced. */
   i?: number; hs?: number; h50?: number; h100?: number; f4?: number; s6?: number; df?: number;
@@ -71,8 +76,11 @@ function sheet(p: CsPerson, season: number): Partial<StatLine> {
 }
 
 // Where an exactly league-average record lands. Tuned with `npm run season` so the engine stays at ~186/6.
-export const BAT_MID = Number(process.env.BAT_MID ?? 0.56);
-export const BOWL_MID = Number(process.env.BOWL_MID ?? 0.7);
+export const BAT_MID = Number(process.env.BAT_MID ?? 0.575);
+export const BOWL_MID = Number(process.env.BOWL_MID ?? 0.68);
+
+/** The midpoints the register estimates (base price, status, lot order in build-seasons.ts preAuction) were made with. */
+export const REGISTER_MID = { bat: 0.56, bowl: 0.7 };
 
 const WEIGHTS = [1, 0.75, 0.55, 0.4, 0.3, 0.22, 0.16];
 const weight = (yearsBack: number) => WEIGHTS[Math.min(yearsBack, WEIGHTS.length - 1)]!;
@@ -119,7 +127,7 @@ export function priorSkills(role: Role, rating: number) {
 const clamp = (x: number, a: number, b: number) => Math.max(a, Math.min(b, x));
 
 /** Skills for a player before the auction for season `season`. */
-export function skillsFor(cs: Cricsheet, p: CsPerson | null, season: number, role: Role, rating: number, styleType?: 'pace' | 'spin'): StatLine | null {
+export function skillsFor(cs: Cricsheet, p: CsPerson | null, season: number, role: Role, rating: number, styleType?: 'pace' | 'spin', mid = { bat: BAT_MID, bowl: BOWL_MID }): StatLine | null {
   if (!p) return null;
   const { bat, bowl, tot } = weighted(p, season);
   if (!tot.m) return null;
@@ -133,7 +141,7 @@ export function skillsFor(cs: Cricsheet, p: CsPerson | null, season: number, rol
     const opb = (bat.o + 30 * lg.opb) / (bat.b + 30);
     const index = 2.4 * Math.log(rpb / lg.rpb) + 0.55 * Math.log(lg.opb / Math.max(opb, 0.005));
     // what the record says about a specialist batter with this index
-    const fromRecord = clamp(BAT_MID + 0.42 * index, 0.04, 1.05);
+    const fromRecord = clamp(mid.bat + 0.42 * index, 0.04, 1.05);
     const w = bat.b / (bat.b + 140);
     batSkill = (1 - w) * prior.bat + w * fromRecord;
   }
@@ -143,7 +151,7 @@ export function skillsFor(cs: Cricsheet, p: CsPerson | null, season: number, rol
     const epb = (bowl.r + 36 * lg.epb) / (bowl.b + 36);
     const wpb = (bowl.w + 36 * lg.wpb) / (bowl.b + 36);
     const index = 2.6 * Math.log(lg.epb / epb) + 0.5 * Math.log(wpb / lg.wpb);
-    const fromRecord = clamp(BOWL_MID + 0.45 * index, 0.05, 1.05);
+    const fromRecord = clamp(mid.bowl + 0.45 * index, 0.05, 1.05);
     const w = bowl.b / (bowl.b + 170);
     // a batter who barely bowls stays a part-timer whatever his tiny sample says
     bowlSkill = (1 - w) * prior.bowl + w * fromRecord;
@@ -158,6 +166,41 @@ export function skillsFor(cs: Cricsheet, p: CsPerson | null, season: number, rol
     ...sheet(p, season),
     bat: round(clamp(batSkill, 0.03, 1.05)), bowl: round(clamp(bowlSkill, 0, 1.05)), bowlType,
     ...(tot.keep >= 3 ? { keeper: true } : {}),
+  };
+}
+
+// ---------- skills from all T20 cricket ----------
+
+/** Skill points per unit of impact (league-adjusted extra "average balls" per ball). Tuned with `npm run season`. */
+export const BAT_K = Number(process.env.BAT_K ?? 1.3);
+export const BOWL_K = Number(process.env.BOWL_K ?? 1.1);
+/** Balls at which the record and the prior count equally. */
+const BAT_HALF = 140, BOWL_HALF = 170, PHASE_HALF = 400;
+
+/**
+ * Skills from a player's whole T20 record before the auction (scripts/data/t20.ts): league- and
+ * environment-adjusted impact per ball, recent seasons weighted more, shrunk towards the role-and-status
+ * prior by sample size. Phase adjustments say how much better or worse he is in each phase than overall.
+ */
+export function t20Skills(rec: T20Record, role: Role, rating: number, styleType?: 'pace' | 'spin'): Pick<StatLine, 'bat' | 'bowl' | 'bowlType' | 'keeper' | 'n' | 'ph'> {
+  const prior = priorSkills(role, rating);
+  const tot = (a: number[]) => a[0]! + a[1]! + a[2]!;
+  const mean = (v: number[], b: number[]) => (tot(b) > 0 ? (v[0]! * b[0]! + v[1]! * b[1]! + v[2]! * b[2]!) / tot(b) : 0);
+  const batIdx = mean(rec.bat, rec.batBalls), bowlIdx = mean(rec.bowl, rec.bowlBalls);
+  const bEff = tot(rec.batEff), wEff = tot(rec.bowlEff);
+  const wb = bEff / (bEff + BAT_HALF), ww = wEff / (wEff + BOWL_HALF);
+  const bat = (1 - wb) * prior.bat + wb * clamp(BAT_MID + BAT_K * batIdx, 0.04, 1.05);
+  const bowl = (1 - ww) * prior.bowl + ww * clamp(BOWL_MID + BOWL_K * bowlIdx, 0.05, 1.05);
+  const off = (v: number[], eff: number[], overall: number, k: number, w: number) =>
+    v.map((x, p) => clamp(w * k * (x - overall) * (eff[p]! / (eff[p]! + PHASE_HALF)), -0.08, 0.08));
+  const ph = [...off(rec.bat, rec.batEff, batIdx, BAT_K, wb), ...off(rec.bowl, rec.bowlEff, bowlIdx, BOWL_K, ww)].map(x => Math.round(x * 100) / 100);
+  let bowlType: 'pace' | 'spin' = styleType ?? (role === 'SPIN' ? 'spin' : 'pace');
+  if (!styleType && rec.bowled >= 60 && role !== 'SPIN' && role !== 'PACE') bowlType = rec.midShare > 0.62 ? 'spin' : 'pace';
+  return {
+    bat: round(clamp(bat, 0.03, 1.05)), bowl: round(clamp(bowl, 0, 1.05)), bowlType,
+    ...(rec.stumpings >= 3 ? { keeper: true } : {}),
+    n: rec.n,
+    ...(ph.some(x => Math.abs(x) >= 0.01) ? { ph } : {}),
   };
 }
 

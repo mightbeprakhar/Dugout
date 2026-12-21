@@ -7,10 +7,11 @@
 
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { getSeasonModel } from '../data/load';
+import { getSeasonModel, loadT20 } from '../data/load';
+import type { CompLine } from '../data/comps';
 import type { PlayerId, SeasonData } from '../engine/types';
 import { ROLE_LABEL } from '../lib/format';
-import { cardFor, type CardData, type Stat } from '../lib/playerCard';
+import { basisNote, cardFor, t20Rows, type CardData, type Stat } from '../lib/playerCard';
 import { teamMeta } from '../lib/squads';
 import { Portrait } from './Portrait';
 import { BTable, FadeRule, IconButton, PhotoFrame, cx } from './ui';
@@ -51,6 +52,8 @@ export function PlayerSheetProvider({ data, children }: { data: SeasonData; chil
 
 function Sheet({ data, id, onClose }: { data: SeasonData; id: PlayerId; onClose: () => void }) {
   const card = useCard(data, id);
+  // a player new to the IPL opens on his other T20 cricket
+  const [tab, setTab] = useState<'ipl' | 't20'>(() => (card.headline || card.basis === null ? 'ipl' : 't20'));
   const reduce = useReducedMotion();
   const panel = useRef<HTMLDivElement>(null);
   const wide = useWide();
@@ -108,6 +111,7 @@ function Sheet({ data, id, onClose }: { data: SeasonData; id: PlayerId; onClose:
               {ROLE_LABEL[card.role]}{card.country ? ` · ${card.country}` : ''}{card.status ? ` · ${card.status}` : ''}
             </p>
             <p className="text-sm font-semibold text-fg-2">Rating <b className="text-white">{Math.round(card.rating)}</b></p>
+            <p className="text-[13px] font-semibold leading-tight text-muted">{basisNote(card)}</p>
           </div>
           <IconButton onClick={onClose} aria-label="Close player card" className="text-2xl leading-none">×</IconButton>
         </header>
@@ -119,26 +123,80 @@ function Sheet({ data, id, onClose }: { data: SeasonData; id: PlayerId; onClose:
               {card.ex.map(t => <span key={t} style={{ color: teamInk(teamMeta(data, t).colors.primary) }}>{t}</span>)}
             </p>
           )}
-          {card.headline ? <StatLine stats={card.headline} className="mb-4" /> : <p className="copy mb-4 text-sm text-fg-2">{card.empty}</p>}
-          {card.sections.map(s => (
-            <section key={s.title} className="mb-4">
-              <BTable cols="minmax(0,1fr) auto" head={[s.title, s.note ?? '']}>
-                <dl className="grid grid-cols-2">
-                  {s.rows.map(r => (
-                    <div key={r.label} className="brow min-h-9 text-[15px] odd:border-r odd:border-r-rule">
-                      <dt className="truncate font-semibold text-muted">{r.label}</dt>
-                      <dd className="font-bold">{r.value}</dd>
-                    </div>
-                  ))}
-                  {s.rows.length % 2 === 1 && <div className="brow min-h-9" aria-hidden="true" />}
-                </dl>
-              </BTable>
-            </section>
-          ))}
-          <p className="copy text-[13px] text-muted">IPL matches before the {data.season} auction only.</p>
+          <div className="mb-3 flex gap-5" role="tablist" aria-label="Record">
+            {(['ipl', 't20'] as const).map(k => (
+              <button key={k} role="tab" aria-selected={tab === k} onClick={() => setTab(k)}
+                className={cx('min-h-11 border-b-2 text-[20px] font-bold leading-none transition-colors', tab === k ? 'border-cyan text-white' : 'border-transparent text-muted hover:text-white')}>
+                {k === 'ipl' ? 'IPL' : 'All T20s'}
+              </button>
+            ))}
+          </div>
+          <div role="tabpanel">
+            {tab === 'ipl' ? <IplRecord card={card} /> : <AllT20s season={data.season} id={id} />}
+          </div>
+          <p className="copy text-[13px] text-muted">Matches before the {data.season} auction only.</p>
         </div>
       </motion.div>
     </div>
+  );
+}
+
+function IplRecord({ card }: { card: CardData }) {
+  return (
+    <>
+      {card.headline ? <StatLine stats={card.headline} className="mb-4" /> : <p className="copy mb-4 text-sm text-fg-2">{card.empty}</p>}
+      {card.sections.map(s => (
+        <section key={s.title} className="mb-4">
+          <BTable cols="minmax(0,1fr) auto" head={[s.title, s.note ?? '']}>
+            <dl className="grid grid-cols-2">
+              {s.rows.map(r => (
+                <div key={r.label} className="brow min-h-9 text-[15px] odd:border-r odd:border-r-rule">
+                  <dt className="truncate font-semibold text-muted">{r.label}</dt>
+                  <dd className="font-bold">{r.value}</dd>
+                </div>
+              ))}
+              {s.rows.length % 2 === 1 && <div className="brow min-h-9" aria-hidden="true" />}
+            </dl>
+          </BTable>
+        </section>
+      ))}
+    </>
+  );
+}
+
+/** Every T20 competition he played before the auction (loads t20.json for the season on first use). */
+function AllT20s({ season, id }: { season: number; id: PlayerId }) {
+  const [lines, setLines] = useState<CompLine[] | null | undefined>(undefined);
+  useEffect(() => {
+    let live = true;
+    loadT20(season).then(f => { if (live) setLines(f[id] ?? null); }, () => { if (live) setLines(null); });
+    return () => { live = false; };
+  }, [season, id]);
+  if (lines === undefined) return <p className="copy mb-4 text-sm text-muted">Loading…</p>;
+  const t = t20Rows(lines ?? undefined);
+  if (!t) return <p className="copy mb-4 text-sm text-fg-2">No T20 matches in our records before this auction.</p>;
+  const cell = 'text-right tabular-nums';
+  const line = (r: typeof t.total, total = false) => (
+    <div key={r.code} className={cx('brow min-h-10 text-[15px]', total && 'border-t border-t-frame font-bold')}>
+      <span className="truncate font-bold" title={r.label}>{r.code}</span>
+      <span className={cell}>{r.m}</span>
+      <span className={cell}>{r.runs}</span>
+      <span className={cell}>{r.sr}</span>
+      <span className={cell}>{r.wkts}</span>
+      <span className={cell}>{r.econ}</span>
+    </div>
+  );
+  return (
+    <section className="mb-4">
+      <BTable cols="minmax(0,1fr) 34px 52px 50px 40px 46px" head={['Comp.', 'M', 'Runs', 'SR', 'Wkts', 'Econ']} label="T20 record by competition">
+        {t.rows.map(r => line(r))}
+        {t.rows.length > 1 && line(t.total, true)}
+      </BTable>
+      <p className="copy mt-2 text-[13px] text-muted">
+        {t.rows.map(r => `${r.code}: ${r.label}`).filter((_, i) => t.rows[i]!.code !== t.rows[i]!.label).join(' · ')}
+      </p>
+      <p className="copy mt-1 text-[13px] text-muted">The rating weighs every competition by its strength against the IPL and its scoring rate, and recent seasons most.</p>
+    </section>
   );
 }
 

@@ -8,13 +8,14 @@
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import type { PoolPlayer, RealResult, Role, Rules, Status, TeamSeason } from '../../src/engine/types';
-import { franchiseOf, matchPerson, norm, readCricsheet, readCsv, slug, type Cricsheet, type CsPerson } from './sources';
-import { phaseBowlType, ratingFromSkills, skillsFor, type StatLine } from './skills';
+import { franchiseOf, matchPerson, nameScore, norm, readCricsheet, readCsv, slug, type Cricsheet, type CsPerson } from './sources';
+import { phaseBowlType, ratingFromSkills, REGISTER_MID, skillsFor, t20Skills, type StatLine } from './skills';
+import { COMPS, leagueFactors, readT20, recordAt, teamsBefore, type Factor, type T20 } from './t20';
 import { priorRating } from '../../src/engine/rating';
 import { REPLACEMENTS_FROM_UNSOLD, UNSOLD, unsoldSources } from './unsold';
 import { FULL_NAMES } from './names';
 import { fillCountries } from './countries';
-import { unifyPlayers } from './identity';
+import { CANON, unifyPlayers } from './identity';
 
 const SRC = process.argv[2];
 if (!SRC) { console.error('usage: tsx scripts/data/build-seasons.ts <sources-dir>'); process.exit(1); }
@@ -385,6 +386,7 @@ const DISPLAY: Record<string, string> = {
   'thissara perera': 'Thisara Perera', 'ranganath vinay kumar': 'Vinay Kumar', 'r vinay kumar': 'Vinay Kumar', 'mujeeb rahman': 'Mujeeb Ur Rahman', 'mujeeb zadran': 'Mujeeb Ur Rahman', 'rasikh dar': 'Rasikh Salam', 'ks bharat': 'Srikar Bharat',
 };
 const CS_ALIAS: Record<string, string> = {
+  'mayank agarawal': 'MA Agarwal', // the 2025 list's spelling
   'varun chakaravarthy': 'CV Varun', 'varun chakravarthy': 'CV Varun', 'sai sudharsan': 'B Sai Sudharsan', 'shahrukh khan': 'M Shahrukh Khan',
   'ms dhoni': 'MS Dhoni', 'ravichandran ashwin': 'R Ashwin', 'm siddharth': 'M Siddharth', 'harpreet brar': 'Harpreet Brar',
   'mohammed shami': 'Mohammed Shami', 'mohammed siraj': 'Mohammed Siraj', 'abhishek porel': 'Abishek Porel', 'rasikh salam': 'Rasikh Salam',
@@ -519,10 +521,111 @@ for (const r of readCsv(P('vinayak1998_IPL_stats/Project/ipl-data-till-2017/Play
 }
 const csOverseas = (cp: CsPerson | null) => (cp ? csBio.get(cp.id)?.overseas : undefined);
 
+// ---------- all T20 cricket (Cricsheet, see t20.ts) ----------
+
+console.log('reading Cricsheet T20s (all competitions)…');
+const t20: T20 = readT20(P('t20'));
+console.log(`  ${t20.people.size} people; matches per competition: ${COMPS.map((c, i) => `${c.code} ${t20.matches[i]}`).join(', ')}`);
+const factorCache = new Map<string, Factor[]>();
+const factorsAt = (date: string) => { let f = factorCache.get(date); if (!f) factorCache.set(date, (f = leagueFactors(t20, date))); return f; };
+const auctionDateOf = (S: number): string => {
+  const c = [...CONFIGS, ...LEDGER_CONFIGS].find(x => x.season === S);
+  if (c) return c.auctionDate;
+  return (JSON.parse(readFileSync(join(OUT, String(S), 'season.json'), 'utf8')) as { auctionDate: string }).auctionDate;
+};
+const T20_TEAM: Record<string, string> = { USA: 'United States of America', UAE: 'United Arab Emirates' };
+/**
+ * Cricsheet registry ids for players whose scorecard initials don't start with the name they're known by
+ * (Gus = Angus, Wiaan = Peter Willem Adriaan) or who share a surname and country with another player. Each
+ * was checked against the player's T20I side and franchises on Cricsheet.
+ */
+const T20_ID: Record<string, string> = {
+  'gus atkinson': '70d57519', 'kusal mendis': '5d1e7582', 'kamindu mendis': '08548b13', 'charith asalanka': '732c038e',
+  'dushan hemantha': '58431ca0', 'wiaan mulder': 'c96f6ac5', 'lahiru kumara': '4751caa3', 'junior dala': '1cb14aa4',
+  'allah ghazanfar': '9ca68676', 'leus du plooy': '6e6fb538', 'matthew fisher': '8f2dfebf', 'akila dhananjaya': '5b16a806', 'zahir khan pakteen': '786b7fe8', 'zahir khan': '786b7fe8',
+};
+const t20Unmatched: string[] = [];
+
+/**
+ * The Cricsheet person for a player with no IPL record: name agreement, then context from before the
+ * auction (T20Is for his country, the Mushtaq Ali Trophy for an Indian, recent matches). Null when no
+ * one fits well enough or two fit equally well.
+ */
+function findT20(fullName: string, country: string | undefined, overseas: boolean, before: string): string | null {
+  const found = findT20As(fullName, country, overseas, before);
+  return found ?? (canonical(fullName) !== fullName ? findT20As(canonical(fullName), country, overseas, before) : null);
+}
+function findT20As(fullName: string, country: string | undefined, overseas: boolean, before: string): string | null {
+  const fixed = T20_ID[norm(fullName)];
+  if (fixed) return teamsBefore(t20, fixed, before).size ? fixed : null;
+  const alias = CS_ALIAS[norm(fullName)];
+  const F = norm(alias ?? fullName).split(' ');
+  const surname = F[F.length - 1]!;
+  // countries are filled in after the pool is built, so an overseas player may still read "Overseas" here
+  const known = country && country !== 'Overseas' ? country : undefined;
+  const nation = known ? (T20_TEAM[known] ?? known) : overseas ? undefined : 'India';
+  const scored: { id: string; s: number }[] = [];
+  const common = COMMON_SURNAMES.has(surname);
+  for (const [id, names] of t20.names) {
+    let best = 0, exact = false;
+    for (const n of names) {
+      const k = norm(n);
+      if (!k.endsWith(surname) && !k.split(' ').includes(F[0]!)) continue;
+      // "SA Yadav" could be any of a dozen Yadavs: initials alone never settle a common surname
+      if (common && /^[A-Z]{1,4}$/.test(n.trim().split(/\s+/)[0]!)) continue;
+      const sc = nameScore(F, n);
+      if (sc === 10) exact = true;
+      best = Math.max(best, sc);
+    }
+    if (!best) continue;
+    const teams = teamsBefore(t20, id, before);
+    if (!teams.size) continue;
+    // we only come here for players with no IPL record we could link: someone who has played the IPL is
+    // someone else, unless the full name is exactly his
+    if (!exact && [...teams].some(t => t.startsWith('IPL:'))) continue;
+    let ctx = 0;
+    const intl = [...teams].filter(t => t.startsWith('T20I')).map(t => t.slice(t.indexOf(':') + 1));
+    if (nation && intl.includes(nation)) ctx += 5;
+    else if (intl.length && nation && !intl.includes(nation)) continue; // played T20Is for another country
+    else if (!nation && intl.length && !intl.includes('India')) ctx += 3; // an overseas international, country not known yet
+    const smat = [...teams].some(t => t.startsWith('SMAT:'));
+    if (!overseas && smat) ctx += 4;
+    if (overseas && smat && !(nation && intl.includes(nation))) continue; // overseas, yet only Indian domestic cricket: someone else
+    const list = t20.people.get(id)!;
+    const last = list.filter(l => l.date < before).pop()!;
+    if (Date.parse(before) - Date.parse(last.date) < 3 * 365 * 86_400_000) ctx += 2;
+    scored.push({ id, s: best + ctx });
+  }
+  if (!scored.length) return null;
+  scored.sort((a, b) => b.s - a.s);
+  if (scored[1] && scored[1].s === scored[0]!.s) return null;
+  const need = COMMON_SURNAMES.has(surname) ? 11 : 8;
+  return scored[0]!.s >= need ? scored[0]!.id : null;
+}
+const COMMON_SURNAMES = new Set(['singh', 'kumar', 'sharma', 'yadav', 'khan', 'patel', 'ahmed', 'ali', 'mishra', 'pandey', 'gupta', 'chahar', 'pandya', 'thakur', 'nair', 'reddy', 'chaudhary', 'rana', 'iyer', 'jadhav', 'malik', 'shah', 'raj', 'verma', 'tiwari', 'jain']);
+
+/**
+ * A player's stat line for season S: the IPL sheet (what the card's IPL tab shows) with the skills taken
+ * from all his T20 cricket before the auction. `x` carries the per-competition breakdown until
+ * splitT20() moves it to t20.json.
+ */
+function rate(name: string, country: string | undefined, overseas: boolean, cp: CsPerson | null, S: number, role: Role, rating: number, styleType?: 'pace' | 'spin'): StatLine | null {
+  const ipl = skillsFor(cs, cp, S, role, rating, styleType);
+  const before = auctionDateOf(S);
+  const id = cp && t20.people.has(cp.id) ? cp.id : findT20(name, country, overseas, before);
+  const rec = id ? recordAt(t20, id, before, factorsAt(before)) : null;
+  if (!rec) { if (ipl) t20Unmatched.push(`${S} ${name} (IPL record, no T20 match)`); return ipl; }
+  const sk = t20Skills(rec, role, rating, styleType ?? (ipl ? ipl.bowlType : undefined));
+  const base: StatLine = ipl ?? { m: 0, r: 0, bf: 0, o: 0, w: 0, bb: 0, rc: 0, last: 0, bat: 0, bowl: 0, bowlType: 'pace' };
+  const out: StatLine & { x?: number[][] } = { ...base, ...sk, ...(base.keeper || sk.keeper ? { keeper: true } : {}), x: rec.comps };
+  return out;
+}
+
 const unmatched: string[] = [];
+/** A source's spelling replaced by the player's canonical name (identity.ts), for matching to Cricsheet. */
+const canonical = (name: string) => CANON.get(slug(name))?.name ?? name;
 function person(name: string, year: number, franchise?: string, prevFranchise?: string): CsPerson | null {
-  const p = matchPerson(cs, name, { year, franchise: franchise && franchiseOf(franchise), prevFranchise: prevFranchise && franchiseOf(prevFranchise) }, CS_ALIAS);
-  return p;
+  return matchPerson(cs, name, { year, franchise: franchise && franchiseOf(franchise), prevFranchise: prevFranchise && franchiseOf(prevFranchise) }, CS_ALIAS);
 }
 /** Season team ids a player turned out for before this auction, most recent last (for loyalty and "ex-" chips). */
 function formerTeams(cp: CsPerson | null, S: number, teams: string[]): string[] {
@@ -551,7 +654,8 @@ const playedFor = (p: CsPerson | null, year: number, franchise: string) => !!p?.
  * that still calls him uncapped. Never from what he sold for: results feed only the AI's realism.
  */
 function preAuction(name: string, S: number, role: Role, overseas: boolean, slabs: number[], cp: CsPerson | null, base?: number): { base: number; status: Status; fame: number } {
-  const sk = cp ? skillsFor(cs, cp, S, role, 55) : null;
+  // IPL record only, with the midpoints these estimates were first made with, so the register stays put
+  const sk = cp ? skillsFor(cs, cp, S, role, 55, undefined, REGISTER_MID) : null;
   const rec = sk ? ratingFromSkills(role, sk) : null;
   let b = base;
   if (!b) {
@@ -659,7 +763,7 @@ function finishSeason(cfg: Config, drafts: { p: Draft; set: string }[], retained
       const tier = ordered ? [88, 84, 80, 76, 72, 70][Math.min(r.order, 5)]! : 62;
       // Retention prices are announced before the auction, so they may inform the rating.
       let rating = r.priceLakh ? Math.round(Math.max(45, Math.min(95, 60 + 9.5 * Math.log(1 + r.priceLakh / 100)))) : tier;
-      const sk = withTeams(skillsFor(cs, cp, S, role, rating, st), cp, S, cfg.teams);
+      const sk = withTeams(rate(k.name, k.overseas ? undefined : 'India', k.overseas ?? csOverseas(cp) ?? false, cp, S, role, rating, st), cp, S, cfg.teams);
       if (sk) { stats[pid] = sk; if (!r.priceLakh) rating = ordered ? Math.round((ratingFromSkills(role, sk) + tier) / 2) : ratingFromSkills(role, sk); }
       else if (!cp) unmatched.push(`${S} retained ${k.name} (${id})`);
       return { id: pid, name: k.name, role, overseas: k.overseas ?? csOverseas(cp) ?? false, ratingEstimate: rating };
@@ -681,7 +785,7 @@ function finishSeason(cfg: Config, drafts: { p: Draft; set: string }[], retained
     if ((role === 'PACE' || role === 'SPIN') && st) role = st === 'spin' ? 'SPIN' : 'PACE';
     // The stats prior: pre-auction facts only (results.json must never reach a rating).
     const rating = priorRating({ basePriceLakh: p.base, status: p.status, role, set }, cfg.rules.minPlayerPriceLakh);
-    const sk = withTeams(skillsFor(cs, cp, S, role, rating, st), cp, S, cfg.teams);
+    const sk = withTeams(rate(p.name, p.country, p.overseas, cp, S, role, rating, st), cp, S, cfg.teams);
     if (sk) stats[id] = sk;
     else if (!cp && (real?.priceLakh ?? 0) >= 100) unmatched.push(`${S} ${p.name} (${real?.team} ${real?.priceLakh})`);
     const out: PoolPlayer & { prevTeam?: string } = {
@@ -1098,14 +1202,14 @@ function stats2027() {
   const stats: Record<string, StatLine> = {};
   for (const t of teams) for (const r of t.retained) {
     const cp = person(display(r.name), 2027, t.id, t.id);
-    const sk = withTeams(skillsFor(cs, cp, 2027, r.role, r.ratingEstimate, info(r.name).styleType ?? phaseBowlType(cp, 2027)), cp, 2027, teams.map(t => t.id));
+    const sk = withTeams(rate(display(r.name), r.overseas ? undefined : 'India', r.overseas, cp, 2027, r.role, r.ratingEstimate, info(r.name).styleType ?? phaseBowlType(cp, 2027)), cp, 2027, teams.map(t => t.id));
     if (sk) stats[r.id] = sk; else if (!cp) unmatched.push(`2027 retained ${r.name} (${t.id})`);
   }
   for (const p of pool) {
     const real = results.find(r => r.playerId === p.id);
     const cp = person(display(p.name), 2027, real?.team);
     const rating = priorRating(p, 30); // pre-auction facts only
-    const sk = withTeams(skillsFor(cs, cp, 2027, p.role, rating, info(p.name).styleType ?? phaseBowlType(cp, 2027)), cp, 2027, teams.map(t => t.id));
+    const sk = withTeams(rate(display(p.name), p.country, p.overseas, cp, 2027, p.role, rating, info(p.name).styleType ?? phaseBowlType(cp, 2027)), cp, 2027, teams.map(t => t.id));
     if (sk) stats[p.id] = sk; else if (!cp && (real?.priceLakh ?? 0) >= 100) unmatched.push(`2027 ${p.name}`);
   }
   writeStats(2027, stats);
@@ -1137,7 +1241,51 @@ fullNames2027();
 for (const line of unifyPlayers(OUT, ALL.map(c => c.season))) console.log(`  ${line}`);
 reportCountries(fillCountries(OUT, ALL.map(c => c.season)));
 stats2027();
+splitT20([...ALL.map(c => c.season), 2027]);
+writeFactors([...ALL.map(c => c.season), 2027]);
 writeCatalog();
+
+/**
+ * Moves each player's per-competition breakdown out of stats.json into t20.json, which the player card
+ * loads on its own when the "All T20s" tab opens. Seasons not rebuilt this run (no `x` in stats) are left alone.
+ */
+function splitT20(seasons: number[]) {
+  for (const y of seasons) {
+    const path = join(OUT, String(y), 'stats.json');
+    const stats = JSON.parse(readFileSync(path, 'utf8')) as Record<string, StatLine & { x?: number[][] }>;
+    if (!Object.values(stats).some(v => v.x)) continue;
+    const t: Record<string, number[][]> = {};
+    for (const [id, v] of Object.entries(stats)) { if (v.x) t[id] = v.x; delete v.x; }
+    writeFileSync(path, JSON.stringify(stats) + '\n');
+    writeFileSync(join(OUT, String(y), 't20.json'), JSON.stringify(t) + '\n');
+    const n = Object.keys(stats).length, noIpl = Object.values(stats).filter(v => !v.m).length;
+    console.log(`  ${y}: T20 records for ${Object.keys(t).length} of ${n} rated players (${noIpl} with no IPL match)`);
+  }
+}
+
+/** Every season's league factors, with how they were measured, for checking (data/league-factors.json). */
+function writeFactors(seasons: number[]) {
+  const out = {
+    about: [
+      'League strength against the IPL, one set per auction, measured from matches before that auction only (scripts/data/t20.ts).',
+      'Units: impact per ball, relative to an average player in the same competition, season and phase, as a share of that environment\'s runs per ball (a wicket is worth 7.5, 6 and 3 runs in the powerplay, middle and death overs).',
+      'delta: how much better an IPL-average player looks in that competition, per ball. factor = 1 − delta: what an average ball there is worth in IPL terms. Ratings subtract delta from every ball outside the IPL.',
+      'Pairs: a player\'s IPL season Y against his matches in the competition from 1 March of Y to the end of February of Y+1, both sides with at least ' + 60 + ' balls; weighted by 1 / (1/IPL balls + 1/other balls). raw is the weighted mean gap; delta shrinks it towards a prior worth 2500 balls (prior in t20.ts PRIOR).',
+      'Source: Cricsheet ball-by-ball JSON (cricsheet.org/downloads), Open Data Commons Attribution License.',
+    ],
+    competitions: COMPS.map(c => ({ code: c.code, label: c.label, cricsheet: `${c.dir}_male_json.zip` })),
+    matches: Object.fromEntries(COMPS.map((c, i) => [c.code, t20.matches[i]])),
+    seasons: Object.fromEntries(seasons.map(y => {
+      const d = auctionDateOf(y);
+      return [y, { auctionDate: d, factors: factorsAt(d).filter(f => f.code !== 'IPL').map(f => ({
+        code: f.code, bat: round3(1 - f.bat), bowl: round3(1 - f.bowl), delta: { bat: f.bat, bowl: f.bowl }, raw: f.raw,
+        pairs: f.pairs, players: f.players, harmonicBalls: f.balls,
+      })) }];
+    })),
+  };
+  writeFileSync(join(OUT, '..', 'league-factors.json'), JSON.stringify(out, null, 1) + '\n');
+}
+function round3(x: number) { return Math.round(x * 1000) / 1000; }
 
 function reportCountries(left: Record<number, string[]>) {
   for (const [y, ids] of Object.entries(left)) console.warn(`  ${y}: no country for ${ids.join(', ')}`);
@@ -1183,4 +1331,5 @@ function writeCatalog() {
   }
   writeFileSync(join(OUT, 'index.json'), JSON.stringify(out, null, 2) + '\n');
 }
+if (t20Unmatched.length) console.log(`\n${t20Unmatched.length} players with an IPL record but no T20 match found:\n  ${t20Unmatched.slice(0, 20).join('\n  ')}`);
 if (unmatched.length) console.log(`\nNo Cricsheet record found for ${unmatched.length} notable players:\n  ${unmatched.join('\n  ')}`);

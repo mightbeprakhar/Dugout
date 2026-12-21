@@ -298,7 +298,7 @@ export function matchPerson(cs: Cricsheet, fullName: string, ctx: MatchContext, 
   return top.s >= need ? top.p : null;
 }
 
-function nameScore(F: string[], csName: string): number {
+export function nameScore(F: string[], csName: string): number {
   const fn = F.join(' ');
   const n = norm(csName);
   if (n === fn) return 10;

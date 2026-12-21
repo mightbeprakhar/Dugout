@@ -113,7 +113,7 @@ function pickBowler(rng: Rng, side: Side, v: Venue, home: boolean, ph: number, c
   for (let i = 0; i < n; i++) {
     if (i === last || overCount[i]! >= cap) continue;
     const b = side.bowlers[i]!;
-    const s = effBowl(b, v, home) * fit(b, ph) * (0.92 + 0.16 * next(rng));
+    const s = (effBowl(b, v, home) + (b.ph?.[3 + ph] ?? 0)) * fit(b, ph) * (0.92 + 0.16 * next(rng));
     if (s > bestScore) { bestScore = s; best = i; }
   }
   if (best >= 0) return best;
@@ -144,7 +144,7 @@ export function innings(
     overCount[bi]!++;
     last = bi;
     const b = bowl.bowlers[bi]!;
-    const eb = effBowl(b, v, homeBowl);
+    const eb = effBowl(b, v, homeBowl) + (b.ph?.[3 + ph] ?? 0);
     let legal = 0;
     while (legal < 6) {
       if (balls >= stopAtBall) return done(true);
@@ -167,7 +167,7 @@ export function innings(
         agg = ph === 2 ? (wk <= 6 ? 0.35 : 0.1) : 0.05;
       }
       if (wk >= 7 && ph < 2) agg -= 0.3;
-      const r = ball(rng, s.bat * homeBat - eb + form + (v.shift ?? 0), ph, agg, faced[striker]! < 6, v.runs);
+      const r = ball(rng, (s.bat + (s.ph?.[ph] ?? 0)) * homeBat - eb + form + (v.shift ?? 0), ph, agg, faced[striker]! < 6, v.runs);
       faced[striker]!++;
       if (stats) { stats.balls[s.idx]! += 1; stats.bowled[b.idx]! += 1; }
       if (r < 0) {

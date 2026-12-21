@@ -179,7 +179,7 @@ export const CANON = new Map<string, { id: string; name: string }>();
 for (const [id, name, also] of GROUPS) for (const v of [id, ...also]) CANON.set(v, { id, name });
 
 type Named = { id: string; name: string; role?: string };
-type Stat = { m?: number };
+type Stat = { m?: number; n?: number };
 
 export function unifyPlayers(outDir: string, seasons: number[]): string[] {
   const log: string[] = [];
@@ -232,7 +232,7 @@ export function unifyPlayers(outDir: string, seasons: number[]): string[] {
     const merged: Record<string, Stat> = {};
     for (const [k, v] of Object.entries(stats)) {
       const id = rename.get(k) ?? CANON.get(k)?.id ?? k, had = merged[id];
-      if (!had || (v.m ?? 0) > (had.m ?? 0)) merged[id] = v;
+      if (!had || (v.m ?? 0) > (had.m ?? 0) || ((v.m ?? 0) === (had.m ?? 0) && (v.n ?? 0) > (had.n ?? 0))) merged[id] = v;
     }
     save('pool.json', poolRaw, pool);
     save('teams.json', teamsRaw, teams);

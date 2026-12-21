@@ -1,5 +1,6 @@
-// What a player's card shows: his rating, a role-aware headline of numbers and the full stat sheet,
-// all as of the auction date (stats.json only holds matches before the auction).
+// What a player's card shows: his rating, a role-aware headline of numbers and the full IPL stat sheet,
+// all as of the auction date (stats.json only holds matches before the auction). The "All T20s" tab
+// reads t20.json through t20Rows() below.
 //
 // Pure, so the lot card, the full-card sheet and the hindsight test all read the same thing.
 // It never reads results.json: what really happened at the auction is not part of a player's card.
@@ -9,6 +10,7 @@ import { franchiseOf } from '../engine/personality';
 import { squadRating } from '../engine/retention';
 import type { PlayerId, Role, SeasonData, Status, TeamId } from '../engine/types';
 import type { PlayerStats } from '../sim/model';
+import { COMPS, type CompLine } from '../data/comps';
 
 export type Stat = { label: string; value: string };
 export type Section = { title: string; note?: string; rows: Stat[] };
@@ -21,6 +23,8 @@ export interface CardData {
   country?: string;
   overseas: boolean;
   rating: number;
+  /** T20 matches (every competition) the rating is based on; null when he has none and the rating is the prior. */
+  basis: number | null;
   /** Franchises (in this season's names) he played for before, most recent last. */
   ex: TeamId[];
   /** 3–4 numbers that matter for the role, or null when he has no IPL matches yet. */
@@ -159,10 +163,32 @@ export function cardFor(data: SeasonData, stats: Record<string, PlayerStats>, id
     country: (pool ?? kept)!.country,
     overseas: (pool ?? kept)!.overseas,
     rating: pool ? estimateRating(data, pool) : kept!.ratingEstimate,
+    basis: st?.n ?? null,
     ex,
     headline: st && st.m > 0 ? headline(role, st) : null,
     record: st && st.m > 0 ? recordFor(role, st) : null,
     empty: st && st.m > 0 ? null : `No IPL matches before this auction${status ? ` · ${STATUS[status]}` : ''}`,
     sections: st ? sections(st) : [],
   };
+}
+
+/** How the rating was reached, for the small note under it. */
+export function basisNote(c: Pick<CardData, 'basis'>): string {
+  if (c.basis === null) return 'No T20 record yet: from base price and status';
+  return `Based on ${c.basis.toLocaleString('en-IN')} T20 match${c.basis === 1 ? '' : 'es'}`;
+}
+
+export interface T20Row { code: string; label: string; m: string; runs: string; sr: string; avg: string; wkts: string; econ: string; last: string }
+
+/** The "All T20s" table: one row per competition, most matches first, then the total. */
+export function t20Rows(lines: CompLine[] | undefined): { rows: T20Row[]; total: T20Row } | null {
+  if (!lines?.length) return null;
+  const row = (code: string, label: string, l: number[], last: string): T20Row => ({
+    code, label, m: n(l[1]!), runs: n(l[2]!), sr: sr(l[2]!, l[3]!), avg: avg(l[2]!, l[4]!),
+    wkts: l[6]! > 0 ? n(l[5]!) : '–', econ: econ(l[7]!, l[6]!), last,
+  });
+  const yy = (d: number) => `’${String(Math.floor(d / 10000)).padStart(2, '0')}`;
+  const rows = lines.map(l => { const c = COMPS[l[0]]!; return row(c.code === 'T20IA' ? 'T20I+' : c.code, c.label, l, yy(l[9])); });
+  const sum = lines.reduce<number[]>((a, l) => a.map((x, i) => x + l[i]!), [0, 0, 0, 0, 0, 0, 0, 0, 0, 0]);
+  return { rows, total: row('All', 'All T20s', sum, '') };
 }

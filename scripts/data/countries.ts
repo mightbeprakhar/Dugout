@@ -263,8 +263,9 @@ export function fillCountries(outDir: string, seasons: number[]): Record<number,
         const overseas = fix.country !== 'India';
         Object.assign(p, { country: fix.country, overseas, status: fix.status ?? (overseas ? 'capped' : 'uncapped') });
       }
-      const other = known.get(p.id);
-      if (p.country === 'India' && other && other !== 'India') Object.assign(p, { country: other, overseas: true });
+      // a source that says India loses to another nation from any season or from the sourced table above
+      const other = [known.get(p.id), countryOf(p.id)].find(c => c && c !== 'India');
+      if (p.country === 'India' && other) Object.assign(p, { country: other, overseas: true });
       if (p.country !== 'Overseas') continue;
       const c = known.get(p.id) ?? countryOf(p.id);
       if (c) p.country = c; else (left[y] ??= []).push(p.id);

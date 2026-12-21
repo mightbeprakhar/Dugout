@@ -1,8 +1,9 @@
 // Inputs to the season simulator: player profiles, venues and the season format.
 //
-// Player skills come from each player's IPL record before the auction (data/seasons/<year>/stats.json,
-// built from Cricsheet by scripts/data/build-seasons.ts). Players with no IPL record fall back to a
-// profile from role and rating. Everything downstream only reads SimPlayer.
+// Player skills come from each player's T20 record before the auction, every competition, adjusted for
+// league strength and run environment (data/seasons/<year>/stats.json, built from Cricsheet by
+// scripts/data/build-seasons.ts and t20.ts). Players with no T20 record fall back to a profile from role
+// and rating. Everything downstream only reads SimPlayer.
 
 import type { Role, SquadEntry, TeamId } from '../engine/types';
 
@@ -20,6 +21,8 @@ export interface SimPlayer {
   /** 0-1: how well he bowls. Part-timers sit near 0.1. */
   bowl: number;
   bowlType: BowlType;
+  /** Phase adjustments from his T20 record: batting [powerplay, middle, death], then bowling (see PlayerStats.ph). */
+  ph?: number[];
   /** Index into the season's stat arrays, set by the simulator. */
   idx: number;
 }
@@ -44,12 +47,20 @@ export type SeasonFormat =
   | { kind: 'groups'; groups: [TeamId[], TeamId[]]; description: string }
   | { kind: 'roundRobin'; description: string };
 
-/** A player's IPL record before the auction and the skills the simulator uses (see scripts/data/skills.ts). */
+/**
+ * A player's record before the auction. The counting fields (m, r, bf, …, the stat sheet) are his IPL
+ * record, all 0 for a player who has not played the IPL yet. The skills (bat, bowl, ph) come from all his
+ * T20 cricket before the auction, league- and era-adjusted (scripts/data/t20.ts, skills.ts).
+ */
 export interface PlayerStats {
   m: number; r: number; bf: number; o: number; w: number; bb: number; rc: number;
   last: number;
   bat: number; bowl: number;
   bowlType: BowlType;
+  /** T20 matches (every competition) the skills are based on. */
+  n?: number;
+  /** Phase adjustments added to bat/bowl: batting [powerplay, middle, death], then bowling. */
+  ph?: number[];
   keeper?: boolean;
   /** Teams of this season he played for in earlier IPL seasons, most recent last. */
   teams?: string[];
@@ -110,12 +121,13 @@ function hash(s: string): number {
 
 const clamp01 = (x: number) => Math.max(0, Math.min(1, x));
 
-/** Profile from the player's IPL record when we have one, else from role and rating. */
+/** Profile from the player's T20 record when we have one, else from role and rating. */
 export function profileFor(p: SquadEntry, team: TeamId, st?: PlayerStats): SimPlayer {
   if (st) {
     return {
       id: p.playerId, name: p.name, team, role: p.role, overseas: p.overseas, keeper: p.role === 'WK' || !!st.keeper,
       bat: st.bat, bowl: p.role === 'WK' ? Math.min(st.bowl, 0.08) : st.bowl, bowlType: st.bowlType, idx: -1,
+      ...(st.ph ? { ph: st.ph } : {}),
     };
   }
   const q = clamp01((p.rating - 45) / 50);

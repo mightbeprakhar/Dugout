@@ -129,7 +129,7 @@ describe('team personalities', () => {
   it('shapes free-market squads: bowling-first franchises put more money on bowlers', () => {
     const d22 = getSeason(2022);
     const share: Record<string, [number, number]> = {};
-    for (let seed = 0; seed < 8; seed++) {
+    for (let seed = 0; seed < 24; seed++) { // 8 seeds left the margin to noise
       const s = createAuction(d22, { realism: 0, humans: [] }, seed);
       simulateUntil(d22, s, () => false);
       for (const [id, v] of Object.entries(s.sold)) {

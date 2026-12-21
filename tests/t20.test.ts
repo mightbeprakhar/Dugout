@@ -1,0 +1,170 @@
+// All-T20 ratings: nothing after the auction date is ever used, and the league factors stay sane.
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { describe, expect, it } from 'vitest';
+import { availableSeasons, getSeason, getSeasonModel } from '../src/data/all';
+import { COMPS } from '../src/data/comps';
+import { buildT20, leagueFactors, recordAt, type CsMatch } from '../scripts/data/t20';
+import { t20Skills } from '../scripts/data/skills';
+import { profileFor } from '../src/sim/model';
+
+const DIR = join(import.meta.dirname, '../data/seasons');
+const json = <T>(p: string): T => JSON.parse(readFileSync(p, 'utf8')) as T;
+
+// ---------- the pipeline, on made-up matches ----------
+
+let seq = 0;
+/** A 20-over match where `bat` faces every ball of the first innings and `bowl` bowls it; the rest is filler. */
+function match(date: string, teams: [string, string], bat: string, bowl: string, runsPerBall: number, wickets: number): CsMatch {
+  const reg: Record<string, string> = { [bat]: `id-${bat}`, [bowl]: `id-${bowl}`, Partner: 'id-partner', Other: 'id-other' };
+  const overs = [];
+  let w = 0;
+  for (let o = 0; o < 20; o++) {
+    const deliveries = [];
+    for (let b = 0; b < 6; b++) {
+      const out = w < wickets && b === 5 && o % 4 === 3;
+      if (out) w++;
+      deliveries.push({ batter: bat, bowler: bowl, non_striker: 'Partner', runs: { batter: out ? 0 : runsPerBall, extras: 0, total: out ? 0 : runsPerBall }, ...(out ? { wickets: [{ kind: 'bowled', player_out: bat }] } : {}) });
+    }
+    overs.push({ over: o, deliveries });
+  }
+  // second innings: filler players at an even 1.3 a ball, so every environment has an average
+  const filler = [];
+  for (let o = 0; o < 20; o++) filler.push({ over: o, deliveries: Array.from({ length: 6 }, (_, b) => ({ batter: 'Other', bowler: 'Partner', runs: { batter: b % 3 === 0 ? 4 : 0, extras: 0, total: b % 3 === 0 ? 4 : 0 }, ...(b === 5 && o % 5 === 4 ? { wickets: [{ kind: 'caught', player_out: 'Other' }] } : {}) })) });
+  seq++;
+  return {
+    info: { dates: [date], season: date.slice(0, 4), teams, players: { [teams[0]]: [bat, 'Partner'], [teams[1]]: [bowl, 'Other'] }, registry: { people: reg }, gender: 'male', overs: 20 },
+    innings: [{ team: teams[0], overs }, { team: teams[1], overs: filler }],
+  };
+}
+
+const D = '2024-11-24';
+const before = [
+  { dir: 'ipl', m: match('2023-04-10', ['Mumbai Indians', 'Chennai Super Kings'], 'Ace', 'Spinner', 2, 2) },
+  { dir: 'ipl', m: match('2024-04-12', ['Mumbai Indians', 'Chennai Super Kings'], 'Ace', 'Spinner', 1, 3) },
+  { dir: 'bbl', m: match('2024-01-05', ['Perth Scorchers', 'Sydney Sixers'], 'Ace', 'Quick', 2, 1) },
+  { dir: 'sma', m: match('2023-10-20', ['Mumbai', 'Delhi'], 'Rookie', 'Spinner', 2, 1) },
+];
+const after = [
+  { dir: 'ipl', m: match('2025-04-01', ['Mumbai Indians', 'Chennai Super Kings'], 'Ace', 'Spinner', 0, 10) },
+  { dir: 'bbl', m: match('2024-12-20', ['Perth Scorchers', 'Sydney Sixers'], 'Rookie', 'Quick', 6, 0) },
+  { dir: 'sma', m: match('2024-11-24', ['Mumbai', 'Delhi'], 'Rookie', 'Spinner', 6, 0) }, // on the auction day: not before it
+];
+
+describe('all-T20 ratings use matches before the auction only', () => {
+  it('adding matches on or after the auction date changes no record, factor or skill', () => {
+    const a = buildT20(before), b = buildT20([...before, ...after]);
+    expect(leagueFactors(b, D)).toEqual(leagueFactors(a, D));
+    for (const id of ['id-Ace', 'id-Rookie', 'id-Spinner', 'id-Quick']) {
+      const ra = recordAt(a, id, D, leagueFactors(a, D)), rb = recordAt(b, id, D, leagueFactors(b, D));
+      expect(rb, id).toEqual(ra);
+      if (ra) expect(t20Skills(rb!, 'BAT', 60)).toEqual(t20Skills(ra, 'BAT', 60));
+    }
+  });
+
+  it('counts every competition and keeps their records apart', () => {
+    const t = buildT20([...before, ...after]);
+    const ace = recordAt(t, 'id-Ace', D, leagueFactors(t, D))!;
+    expect(ace.n).toBe(3);
+    expect(ace.comps.map(c => COMPS[c[0]!]!.code)).toEqual(['IPL', 'BBL']);
+    expect(ace.comps[0]![1]).toBe(2); // two IPL matches before the date, not the 2025 one
+    // a player with matches only after the date has no record yet
+    expect(recordAt(buildT20(after), 'id-Rookie', D, leagueFactors(buildT20(after), D))).toBeNull();
+  });
+
+  it('a better record in the same league gives better skills; a weaker league counts for less', () => {
+    const t = buildT20([
+      { dir: 'ipl', m: match('2024-04-10', ['Mumbai Indians', 'Chennai Super Kings'], 'Good', 'X', 2, 1) },
+      { dir: 'ipl', m: match('2024-04-11', ['Mumbai Indians', 'Chennai Super Kings'], 'Poor', 'Y', 1, 4) },
+      { dir: 'sma', m: match('2024-04-10', ['Mumbai', 'Delhi'], 'Dom', 'Z', 2, 1) },
+      { dir: 'sma', m: match('2024-04-11', ['Mumbai', 'Delhi'], 'W', 'V', 1, 4) },
+    ]);
+    const f = leagueFactors(t, D);
+    const bat = (id: string) => t20Skills(recordAt(t, id, D, f)!, 'BAT', 60).bat;
+    expect(bat('id-Good')).toBeGreaterThan(bat('id-Poor'));
+    expect(bat('id-Good')).toBeGreaterThan(bat('id-Dom')); // the same numbers in the Mushtaq Ali Trophy are worth less
+  });
+});
+
+// ---------- the data ----------
+
+const auctionDay = (y: number) => Number(json<{ auctionDate: string }>(join(DIR, String(y), 'season.json')).auctionDate.slice(2).replace(/-/g, ''));
+
+describe('season T20 files', () => {
+  for (const y of availableSeasons) {
+    it(`${y}: every competition line ends before the auction and matches the rating's match count`, () => {
+      const t20 = json<Record<string, number[][]>>(join(DIR, String(y), 't20.json'));
+      const stats = getSeasonModel(y).stats;
+      const day = auctionDay(y);
+      for (const [id, lines] of Object.entries(t20)) {
+        for (const l of lines) {
+          expect(l[9]!, `${id} ${COMPS[l[0]!]!.code}`).toBeLessThan(day);
+          expect(l[0]).toBeGreaterThanOrEqual(0);
+          expect(l[0]).toBeLessThan(COMPS.length);
+        }
+        expect(stats[id], id).toBeDefined();
+        expect(lines.reduce((a, l) => a + l[1]!, 0), id).toBe(stats[id]!.n);
+        // the IPL line never shows more matches than the IPL sheet
+        const ipl = lines.find(l => l[0] === 0);
+        if (stats[id]!.m) expect(ipl?.[1] ?? 0, id).toBeGreaterThanOrEqual(stats[id]!.m - 1);
+      }
+    });
+  }
+
+  it('the 2027 ratings use matches up to 15 Dec 2026, not the auction day', () => {
+    const t20 = json<Record<string, number[][]>>(join(DIR, '2027', 't20.json'));
+    const last = Math.max(...Object.values(t20).flat().map(l => l[9]!));
+    expect(last).toBeLessThanOrEqual(261215);
+  });
+
+  it('every player the sim sees with a T20 record gets phase-aware skills within bounds', () => {
+    for (const y of [2018, 2025, 2027]) {
+      const data = getSeason(y), stats = getSeasonModel(y).stats;
+      for (const p of data.pool) {
+        const st = stats[p.id];
+        if (!st) continue;
+        const prof = profileFor({ playerId: p.id, name: p.name, role: p.role, overseas: p.overseas, rating: 60, priceLakh: 100 }, 'X', st);
+        expect(prof.bat).toBe(st.bat);
+        for (const x of st.ph ?? []) expect(Math.abs(x), p.id).toBeLessThanOrEqual(0.08);
+        expect(st.bat).toBeGreaterThan(0);
+        expect(st.bat).toBeLessThanOrEqual(1.05);
+        expect(st.bowl).toBeLessThanOrEqual(1.05);
+      }
+    }
+  });
+});
+
+describe('league factors', () => {
+  const file = json<{ seasons: Record<string, { auctionDate: string; factors: { code: string; bat: number; bowl: number; raw: { bat: number | null; bowl: number | null }; pairs: { bat: number; bowl: number } }[] }> }>(join(DIR, '..', 'league-factors.json'));
+
+  it('has one set per season, every competition but the IPL, all within sane bounds', () => {
+    expect(Object.keys(file.seasons).map(Number).sort()).toEqual(availableSeasons.slice().sort());
+    for (const [y, s] of Object.entries(file.seasons)) {
+      expect(s.factors.map(f => f.code)).toEqual(COMPS.slice(1).map(c => c.code));
+      for (const f of s.factors) {
+        // no competition is much stronger than the IPL, none is worth less than half of it
+        expect(f.bat, `${y} ${f.code} bat`).toBeGreaterThanOrEqual(0.55);
+        expect(f.bat, `${y} ${f.code} bat`).toBeLessThanOrEqual(1.08);
+        expect(f.bowl, `${y} ${f.code} bowl`).toBeGreaterThanOrEqual(0.55);
+        expect(f.bowl, `${y} ${f.code} bowl`).toBeLessThanOrEqual(1.08);
+      }
+    }
+  });
+
+  it('the well-measured competitions rank sensibly in the latest season', () => {
+    const f = Object.fromEntries(file.seasons['2027']!.factors.map(x => [x.code, x]));
+    for (const c of ['T20I', 'SMAT', 'BBL', 'CPL', 'BLAST']) expect(f[c]!.pairs.bat, c).toBeGreaterThan(30);
+    // full internationals are closest to the IPL; associate T20Is and the domestic Indian competition furthest
+    expect(f.T20I!.bat).toBeGreaterThan(f.SMAT!.bat);
+    expect(f.T20I!.bat).toBeGreaterThan(f.T20IA!.bat);
+    expect(f.BBL!.bat).toBeGreaterThan(f.SMAT!.bat);
+  });
+
+  it('each season only uses pairs from before its auction: earlier seasons never have more pairs', () => {
+    const years = Object.keys(file.seasons).map(Number).sort();
+    for (let i = 1; i < years.length; i++) {
+      const a = file.seasons[years[i - 1]!]!.factors, b = file.seasons[years[i]!]!.factors;
+      for (let j = 0; j < a.length; j++) expect(a[j]!.pairs.bat, `${years[i]} ${a[j]!.code}`).toBeLessThanOrEqual(b[j]!.pairs.bat);
+    }
+  });
+});

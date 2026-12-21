@@ -1,0 +1,5473 @@
+{
+ "about": [
+  "League strength against the IPL, one set per auction, measured from matches before that auction only (scripts/data/t20.ts).",
+  "Units: impact per ball, relative to an average player in the same competition, season and phase, as a share of that environment's runs per ball (a wicket is worth 7.5, 6 and 3 runs in the powerplay, middle and death overs).",
+  "delta: how much better an IPL-average player looks in that competition, per ball. factor = 1 − delta: what an average ball there is worth in IPL terms. Ratings subtract delta from every ball outside the IPL.",
+  "Pairs: a player's IPL season Y against his matches in the competition from 1 March of Y to the end of February of Y+1, both sides with at least 60 balls; weighted by 1 / (1/IPL balls + 1/other balls). raw is the weighted mean gap; delta shrinks it towards a prior worth 2500 balls (prior in t20.ts PRIOR).",
+  "Source: Cricsheet ball-by-ball JSON (cricsheet.org/downloads), Open Data Commons Attribution License."
+ ],
+ "competitions": [
+  {
+   "code": "IPL",
+   "label": "IPL",
+   "cricsheet": "ipl_male_json.zip"
+  },
+  {
+   "code": "T20I",
+   "label": "T20 internationals",
+   "cricsheet": "t20s_male_json.zip"
+  },
+  {
+   "code": "T20IA",
+   "label": "T20Is, associate sides",
+   "cricsheet": "t20s_male_json.zip"
+  },
+  {
+   "code": "SMAT",
+   "label": "Syed Mushtaq Ali Trophy",
+   "cricsheet": "sma_male_json.zip"
+  },
+  {
+   "code": "BBL",
+   "label": "Big Bash League",
+   "cricsheet": "bbl_male_json.zip"
+  },
+  {
+   "code": "PSL",
+   "label": "Pakistan Super League",
+   "cricsheet": "psl_male_json.zip"
+  },
+  {
+   "code": "CPL",
+   "label": "Caribbean Premier League",
+   "cricsheet": "cpl_male_json.zip"
+  },
+  {
+   "code": "SA20",
+   "label": "SA20",
+   "cricsheet": "sat_male_json.zip"
+  },
+  {
+   "code": "ILT20",
+   "label": "International League T20",
+   "cricsheet": "ilt_male_json.zip"
+  },
+  {
+   "code": "MLC",
+   "label": "Major League Cricket",
+   "cricsheet": "mlc_male_json.zip"
+  },
+  {
+   "code": "BLAST",
+   "label": "T20 Blast",
+   "cricsheet": "ntb_male_json.zip"
+  },
+  {
+   "code": "LPL",
+   "label": "Lanka Premier League",
+   "cricsheet": "lpl_male_json.zip"
+  },
+  {
+   "code": "BPL",
+   "label": "Bangladesh Premier League",
+   "cricsheet": "bpl_male_json.zip"
+  }
+ ],
+ "matches": {
+  "IPL": 1243,
+  "T20I": 1146,
+  "T20IA": 2537,
+  "SMAT": 828,
+  "BBL": 668,
+  "PSL": 357,
+  "CPL": 445,
+  "SA20": 130,
+  "ILT20": 167,
+  "MLC": 109,
+  "BLAST": 1570,
+  "LPL": 143,
+  "BPL": 469
+ },
+ "seasons": {
+  "2008": {
+   "auctionDate": "2008-02-20",
+   "factors": [
+    {
+     "code": "T20I",
+     "bat": 0.98,
+     "bowl": 0.98,
+     "delta": {
+      "bat": 0.02,
+      "bowl": 0.02
+     },
+     "raw": {
+      "bat": null,
+      "bowl": null
+     },
+     "pairs": {
+      "bat": 0,
+      "bowl": 0
+     },
+     "players": 0,
+     "harmonicBalls": {
+      "bat": 0,
+      "bowl": 0
+     }
+    },
+    {
+     "code": "T20IA",
+     "bat": 0.65,
+     "bowl": 0.65,
+     "delta": {
+      "bat": 0.35,
+      "bowl": 0.35
+     },
+     "raw": {
+      "bat": null,
+      "bowl": null
+     },
+     "pairs": {
+      "bat": 0,
+      "bowl": 0
+     },
+     "players": 0,
+     "harmonicBalls": {
+      "bat": 0,
+      "bowl": 0
+     }
+    },
+    {
+     "code": "SMAT",
+     "bat": 0.88,
+     "bowl": 0.88,
+     "delta": {
+      "bat": 0.12,
+      "bowl": 0.12
+     },
+     "raw": {
+      "bat": null,
+      "bowl": null
+     },
+     "pairs": {
+      "bat": 0,
+      "bowl": 0
+     },
+     "players": 0,
+     "harmonicBalls": {
+      "bat": 0,
+      "bowl": 0
+     }
+    },
+    {
+     "code": "BBL",
+     "bat": 0.94,
+     "bowl": 0.94,
+     "delta": {
+      "bat": 0.06,
+      "bowl": 0.06
+     },
+     "raw": {
+      "bat": null,
+      "bowl": null
+     },
+     "pairs": {
+      "bat": 0,
+      "bowl": 0
+     },
+     "players": 0,
+     "harmonicBalls": {
+      "bat": 0,
+      "bowl": 0
+     }
+    },
+    {
+     "code": "PSL",
+     "bat": 0.94,
+     "bowl": 0.94,
+     "delta": {
+      "bat": 0.06,
+      "bowl": 0.06
+     },
+     "raw": {
+      "bat": null,
+      "bowl": null
+     },
+     "pairs": {
+      "bat": 0,
+      "bowl": 0
+     },
+     "players": 0,
+     "harmonicBalls": {
+      "bat": 0,
+      "bowl": 0
+     }
+    },
+    {
+     "code": "CPL",
+     "bat": 0.92,
+     "bowl": 0.92,
+     "delta": {
+      "bat": 0.08,
+      "bowl": 0.08
+     },
+     "raw": {
+      "bat": null,
+      "bowl": null
+     },
+     "pairs": {
+      "bat": 0,
+      "bowl": 0
+     },
+     "players": 0,
+     "harmonicBalls": {
+      "bat": 0,
+      "bowl": 0
+     }
+    },
+    {
+     "code": "SA20",
+     "bat": 0.95,
+     "bowl": 0.95,
+     "delta": {
+      "bat": 0.05,
+      "bowl": 0.05
+     },
+     "raw": {
+      "bat": null,
+      "bowl": null
+     },
+     "pairs": {
+      "bat": 0,
+      "bowl": 0
+     },
+     "players": 0,
+     "harmonicBalls": {
+      "bat": 0,
+      "bowl": 0
+     }
+    },
+    {
+     "code": "ILT20",
+     "bat": 0.93,
+     "bowl": 0.93,
+     "delta": {
+      "bat": 0.07,
+      "bowl": 0.07
+     },
+     "raw": {
+      "bat": null,
+      "bowl": null
+     },
+     "pairs": {
+      "bat": 0,
+      "bowl": 0
+     },
+     "players": 0,
+     "harmonicBalls": {
+      "bat": 0,
+      "bowl": 0
+     }
+    },
+    {
+     "code": "MLC",
+     "bat": 0.93,
+     "bowl": 0.93,
+     "delta": {
+      "bat": 0.07,
+      "bowl": 0.07
+     },
+     "raw": {
+      "bat": null,
+      "bowl": null
+     },
+     "pairs": {
+      "bat": 0,
+      "bowl": 0
+     },
+     "players": 0,
+     "harmonicBalls": {
+      "bat": 0,
+      "bowl": 0
+     }
+    },
+    {
+     "code": "BLAST",
+     "bat": 0.92,
+     "bowl": 0.92,
+     "delta": {
+      "bat": 0.08,
+      "bowl": 0.08
+     },
+     "raw": {
+      "bat": null,
+      "bowl": null
+     },
+     "pairs": {
+      "bat": 0,
+      "bowl": 0
+     },
+     "players": 0,
+     "harmonicBalls": {
+      "bat": 0,
+      "bowl": 0
+     }
+    },
+    {
+     "code": "LPL",
+     "bat": 0.88,
+     "bowl": 0.88,
+     "delta": {
+      "bat": 0.12,
+      "bowl": 0.12
+     },
+     "raw": {
+      "bat": null,
+      "bowl": null
+     },
+     "pairs": {
+      "bat": 0,
+      "bowl": 0
+     },
+     "players": 0,
+     "harmonicBalls": {
+      "bat": 0,
+      "bowl": 0
+     }
+    },
+    {
+     "code": "BPL",
+     "bat": 0.88,
+     "bowl": 0.88,
+     "delta": {
+      "bat": 0.12,
+      "bowl": 0.12
+     },
+     "raw": {
+      "bat": null,
+      "bowl": null
+     },
+     "pairs": {
+      "bat": 0,
+      "bowl": 0
+     },
+     "players": 0,
+     "harmonicBalls": {
+      "bat": 0,
+      "bowl": 0
+     }
+    }
+   ]
+  },
+  "2009": {
+   "auctionDate": "2009-02-06",
+   "factors": [
+    {
+     "code": "T20I",
+     "bat": 0.985,
+     "bowl": 0.973,
+     "delta": {
+      "bat": 0.0155,
+      "bowl": 0.0268
+     },
+     "raw": {
+      "bat": -0.0775,
+      "bowl": 0.146
+     },
+     "pairs": {
+      "bat": 3,
+      "bowl": 3
+     },
+     "players": 6,
+     "harmonicBalls": {
+      "bat": 121,
+      "bowl": 143
+     }
+    },
+    {
+     "code": "T20IA",
+     "bat": 0.65,
+     "bowl": 0.65,
+     "delta": {
+      "bat": 0.35,
+      "bowl": 0.35
+     },
+     "raw": {
+      "bat": null,
+      "bowl": null
+     },
+     "pairs": {
+      "bat": 0,
+      "bowl": 0
+     },
+     "players": 0,
+     "harmonicBalls": {
+      "bat": 0,
+      "bowl": 0
+     }
+    },
+    {
+     "code": "SMAT",
+     "bat": 0.88,
+     "bowl": 0.88,
+     "delta": {
+      "bat": 0.12,
+      "bowl": 0.12
+     },
+     "raw": {
+      "bat": null,
+      "bowl": null
+     },
+     "pairs": {
+      "bat": 0,
+      "bowl": 0
+     },
+     "players": 0,
+     "harmonicBalls": {
+      "bat": 0,
+      "bowl": 0
+     }
+    },
+    {
+     "code": "BBL",
+     "bat": 0.94,
+     "bowl": 0.94,
+     "delta": {
+      "bat": 0.06,
+      "bowl": 0.06
+     },
+     "raw": {
+      "bat": null,
+      "bowl": null
+     },
+     "pairs": {
+      "bat": 0,
+      "bowl": 0
+     },
+     "players": 0,
+     "harmonicBalls": {
+      "bat": 0,
+      "bowl": 0
+     }
+    },
+    {
+     "code": "PSL",
+     "bat": 0.94,
+     "bowl": 0.94,
+     "delta": {
+      "bat": 0.06,
+      "bowl": 0.06
+     },
+     "raw": {
+      "bat": null,
+      "bowl": null
+     },
+     "pairs": {
+      "bat": 0,
+      "bowl": 0
+     },
+     "players": 0,
+     "harmonicBalls": {
+      "bat": 0,
+      "bowl": 0
+     }
+    },
+    {
+     "code": "CPL",
+     "bat": 0.92,
+     "bowl": 0.92,
+     "delta": {
+      "bat": 0.08,
+      "bowl": 0.08
+     },
+     "raw": {
+      "bat": null,
+      "bowl": null
+     },
+     "pairs": {
+      "bat": 0,
+      "bowl": 0
+     },
+     "players": 0,
+     "harmonicBalls": {
+      "bat": 0,
+      "bowl": 0
+     }
+    },
+    {
+     "code": "SA20",
+     "bat": 0.95,
+     "bowl": 0.95,
+     "delta": {
+      "bat": 0.05,
+      "bowl": 0.05
+     },
+     "raw": {
+      "bat": null,
+      "bowl": null
+     },
+     "pairs": {
+      "bat": 0,
+      "bowl": 0
+     },
+     "players": 0,
+     "harmonicBalls": {
+      "bat": 0,
+      "bowl": 0
+     }
+    },
+    {
+     "code": "ILT20",
+     "bat": 0.93,
+     "bowl": 0.93,
+     "delta": {
+      "bat": 0.07,
+      "bowl": 0.07
+     },
+     "raw": {
+      "bat": null,
+      "bowl": null
+     },
+     "pairs": {
+      "bat": 0,
+      "bowl": 0
+     },
+     "players": 0,
+     "harmonicBalls": {
+      "bat": 0,
+      "bowl": 0
+     }
+    },
+    {
+     "code": "MLC",
+     "bat": 0.93,
+     "bowl": 0.93,
+     "delta": {
+      "bat": 0.07,
+      "bowl": 0.07
+     },
+     "raw": {
+      "bat": null,
+      "bowl": null
+     },
+     "pairs": {
+      "bat": 0,
+      "bowl": 0
+     },
+     "players": 0,
+     "harmonicBalls": {
+      "bat": 0,
+      "bowl": 0
+     }
+    },
+    {
+     "code": "BLAST",
+     "bat": 0.92,
+     "bowl": 0.92,
+     "delta": {
+      "bat": 0.08,
+      "bowl": 0.08
+     },
+     "raw": {
+      "bat": null,
+      "bowl": null
+     },
+     "pairs": {
+      "bat": 0,
+      "bowl": 0
+     },
+     "players": 0,
+     "harmonicBalls": {
+      "bat": 0,
+      "bowl": 0
+     }
+    },
+    {
+     "code": "LPL",
+     "bat": 0.88,
+     "bowl": 0.88,
+     "delta": {
+      "bat": 0.12,
+      "bowl": 0.12
+     },
+     "raw": {
+      "bat": null,
+      "bowl": null
+     },
+     "pairs": {
+      "bat": 0,
+      "bowl": 0
+     },
+     "players": 0,
+     "harmonicBalls": {
+      "bat": 0,
+      "bowl": 0
+     }
+    },
+    {
+     "code": "BPL",
+     "bat": 0.88,
+     "bowl": 0.88,
+     "delta": {
+      "bat": 0.12,
+      "bowl": 0.12
+     },
+     "raw": {
+      "bat": null,
+      "bowl": null
+     },
+     "pairs": {
+      "bat": 0,
+      "bowl": 0
+     },
+     "players": 0,
+     "harmonicBalls": {
+      "bat": 0,
+      "bowl": 0
+     }
+    }
+   ]
+  },
+  "2010": {
+   "auctionDate": "2010-01-19",
+   "factors": [
+    {
+     "code": "T20I",
+     "bat": 0.969,
+     "bowl": 1.008,
+     "delta": {
+      "bat": 0.0307,
+      "bowl": -0.0082
+     },
+     "raw": {
+      "bat": 0.043,
+      "bowl": -0.0459
+     },
+     "pairs": {
+      "bat": 27,
+      "bowl": 30
+     },
+     "players": 46,
+     "harmonicBalls": {
+      "bat": 2183,
+      "bowl": 1870
+     }
+    },
+    {
+     "code": "T20IA",
+     "bat": 0.65,
+     "bowl": 0.65,
+     "delta": {
+      "bat": 0.35,
+      "bowl": 0.35
+     },
+     "raw": {
+      "bat": null,
+      "bowl": null
+     },
+     "pairs": {
+      "bat": 0,
+      "bowl": 0
+     },
+     "players": 0,
+     "harmonicBalls": {
+      "bat": 0,
+      "bowl": 0
+     }
+    },
+    {
+     "code": "SMAT",
+     "bat": 0.88,
+     "bowl": 0.88,
+     "delta": {
+      "bat": 0.12,
+      "bowl": 0.12
+     },
+     "raw": {
+      "bat": null,
+      "bowl": null
+     },
+     "pairs": {
+      "bat": 0,
+      "bowl": 0
+     },
+     "players": 0,
+     "harmonicBalls": {
+      "bat": 0,
+      "bowl": 0
+     }
+    },
+    {
+     "code": "BBL",
+     "bat": 0.94,
+     "bowl": 0.94,
+     "delta": {
+      "bat": 0.06,
+      "bowl": 0.06
+     },
+     "raw": {
+      "bat": null,
+      "bowl": null
+     },
+     "pairs": {
+      "bat": 0,
+      "bowl": 0
+     },
+     "players": 0,
+     "harmonicBalls": {
+      "bat": 0,
+      "bowl": 0
+     }
+    },
+    {
+     "code": "PSL",
+     "bat": 0.94,
+     "bowl": 0.94,
+     "delta": {
+      "bat": 0.06,
+      "bowl": 0.06
+     },
+     "raw": {
+      "bat": null,
+      "bowl": null
+     },
+     "pairs": {
+      "bat": 0,
+      "bowl": 0
+     },
+     "players": 0,
+     "harmonicBalls": {
+      "bat": 0,
+      "bowl": 0
+     }
+    },
+    {
+     "code": "CPL",
+     "bat": 0.92,
+     "bowl": 0.92,
+     "delta": {
+      "bat": 0.08,
+      "bowl": 0.08
+     },
+     "raw": {
+      "bat": null,
+      "bowl": null
+     },
+     "pairs": {
+      "bat": 0,
+      "bowl": 0
+     },
+     "players": 0,
+     "harmonicBalls": {
+      "bat": 0,
+      "bowl": 0
+     }
+    },
+    {
+     "code": "SA20",
+     "bat": 0.95,
+     "bowl": 0.95,
+     "delta": {
+      "bat": 0.05,
+      "bowl": 0.05
+     },
+     "raw": {
+      "bat": null,
+      "bowl": null
+     },
+     "pairs": {
+      "bat": 0,
+      "bowl": 0
+     },
+     "players": 0,
+     "harmonicBalls": {
+      "bat": 0,
+      "bowl": 0
+     }
+    },
+    {
+     "code": "ILT20",
+     "bat": 0.93,
+     "bowl": 0.93,
+     "delta": {
+      "bat": 0.07,
+      "bowl": 0.07
+     },
+     "raw": {
+      "bat": null,
+      "bowl": null
+     },
+     "pairs": {
+      "bat": 0,
+      "bowl": 0
+     },
+     "players": 0,
+     "harmonicBalls": {
+      "bat": 0,
+      "bowl": 0
+     }
+    },
+    {
+     "code": "MLC",
+     "bat": 0.93,
+     "bowl": 0.93,
+     "delta": {
+      "bat": 0.07,
+      "bowl": 0.07
+     },
+     "raw": {
+      "bat": null,
+      "bowl": null
+     },
+     "pairs": {
+      "bat": 0,
+      "bowl": 0
+     },
+     "players": 0,
+     "harmonicBalls": {
+      "bat": 0,
+      "bowl": 0
+     }
+    },
+    {
+     "code": "BLAST",
+     "bat": 0.92,
+     "bowl": 0.92,
+     "delta": {
+      "bat": 0.08,
+      "bowl": 0.08
+     },
+     "raw": {
+      "bat": null,
+      "bowl": null
+     },
+     "pairs": {
+      "bat": 0,
+      "bowl": 0
+     },
+     "players": 0,
+     "harmonicBalls": {
+      "bat": 0,
+      "bowl": 0
+     }
+    },
+    {
+     "code": "LPL",
+     "bat": 0.88,
+     "bowl": 0.88,
+     "delta": {
+      "bat": 0.12,
+      "bowl": 0.12
+     },
+     "raw": {
+      "bat": null,
+      "bowl": null
+     },
+     "pairs": {
+      "bat": 0,
+      "bowl": 0
+     },
+     "players": 0,
+     "harmonicBalls": {
+      "bat": 0,
+      "bowl": 0
+     }
+    },
+    {
+     "code": "BPL",
+     "bat": 0.88,
+     "bowl": 0.88,
+     "delta": {
+      "bat": 0.12,
+      "bowl": 0.12
+     },
+     "raw": {
+      "bat": null,
+      "bowl": null
+     },
+     "pairs": {
+      "bat": 0,
+      "bowl": 0
+     },
+     "players": 0,
+     "harmonicBalls": {
+      "bat": 0,
+      "bowl": 0
+     }
+    }
+   ]
+  },
+  "2011": {
+   "auctionDate": "2011-01-08",
+   "factors": [
+    {
+     "code": "T20I",
+     "bat": 0.953,
+     "bowl": 1.023,
+     "delta": {
+      "bat": 0.0473,
+      "bowl": -0.0229
+     },
+     "raw": {
+      "bat": 0.0656,
+      "bowl": -0.0541
+     },
+     "pairs": {
+      "bat": 47,
+      "bowl": 53
+     },
+     "players": 61,
+     "harmonicBalls": {
+      "bat": 3738,
+      "bowl": 3450
+     }
+    },
+    {
+     "code": "T20IA",
+     "bat": 0.65,
+     "bowl": 0.65,
+     "delta": {
+      "bat": 0.35,
+      "bowl": 0.35
+     },
+     "raw": {
+      "bat": null,
+      "bowl": null
+     },
+     "pairs": {
+      "bat": 0,
+      "bowl": 0
+     },
+     "players": 0,
+     "harmonicBalls": {
+      "bat": 0,
+      "bowl": 0
+     }
+    },
+    {
+     "code": "SMAT",
+     "bat": 0.88,
+     "bowl": 0.88,
+     "delta": {
+      "bat": 0.12,
+      "bowl": 0.12
+     },
+     "raw": {
+      "bat": null,
+      "bowl": null
+     },
+     "pairs": {
+      "bat": 0,
+      "bowl": 0
+     },
+     "players": 0,
+     "harmonicBalls": {
+      "bat": 0,
+      "bowl": 0
+     }
+    },
+    {
+     "code": "BBL",
+     "bat": 0.94,
+     "bowl": 0.94,
+     "delta": {
+      "bat": 0.06,
+      "bowl": 0.06
+     },
+     "raw": {
+      "bat": null,
+      "bowl": null
+     },
+     "pairs": {
+      "bat": 0,
+      "bowl": 0
+     },
+     "players": 0,
+     "harmonicBalls": {
+      "bat": 0,
+      "bowl": 0
+     }
+    },
+    {
+     "code": "PSL",
+     "bat": 0.94,
+     "bowl": 0.94,
+     "delta": {
+      "bat": 0.06,
+      "bowl": 0.06
+     },
+     "raw": {
+      "bat": null,
+      "bowl": null
+     },
+     "pairs": {
+      "bat": 0,
+      "bowl": 0
+     },
+     "players": 0,
+     "harmonicBalls": {
+      "bat": 0,
+      "bowl": 0
+     }
+    },
+    {
+     "code": "CPL",
+     "bat": 0.92,
+     "bowl": 0.92,
+     "delta": {
+      "bat": 0.08,
+      "bowl": 0.08
+     },
+     "raw": {
+      "bat": null,
+      "bowl": null
+     },
+     "pairs": {
+      "bat": 0,
+      "bowl": 0
+     },
+     "players": 0,
+     "harmonicBalls": {
+      "bat": 0,
+      "bowl": 0
+     }
+    },
+    {
+     "code": "SA20",
+     "bat": 0.95,
+     "bowl": 0.95,
+     "delta": {
+      "bat": 0.05,
+      "bowl": 0.05
+     },
+     "raw": {
+      "bat": null,
+      "bowl": null
+     },
+     "pairs": {
+      "bat": 0,
+      "bowl": 0
+     },
+     "players": 0,
+     "harmonicBalls": {
+      "bat": 0,
+      "bowl": 0
+     }
+    },
+    {
+     "code": "ILT20",
+     "bat": 0.93,
+     "bowl": 0.93,
+     "delta": {
+      "bat": 0.07,
+      "bowl": 0.07
+     },
+     "raw": {
+      "bat": null,
+      "bowl": null
+     },
+     "pairs": {
+      "bat": 0,
+      "bowl": 0
+     },
+     "players": 0,
+     "harmonicBalls": {
+      "bat": 0,
+      "bowl": 0
+     }
+    },
+    {
+     "code": "MLC",
+     "bat": 0.93,
+     "bowl": 0.93,
+     "delta": {
+      "bat": 0.07,
+      "bowl": 0.07
+     },
+     "raw": {
+      "bat": null,
+      "bowl": null
+     },
+     "pairs": {
+      "bat": 0,
+      "bowl": 0
+     },
+     "players": 0,
+     "harmonicBalls": {
+      "bat": 0,
+      "bowl": 0
+     }
+    },
+    {
+     "code": "BLAST",
+     "bat": 0.92,
+     "bowl": 0.92,
+     "delta": {
+      "bat": 0.08,
+      "bowl": 0.08
+     },
+     "raw": {
+      "bat": null,
+      "bowl": null
+     },
+     "pairs": {
+      "bat": 0,
+      "bowl": 0
+     },
+     "players": 0,
+     "harmonicBalls": {
+      "bat": 0,
+      "bowl": 0
+     }
+    },
+    {
+     "code": "LPL",
+     "bat": 0.88,
+     "bowl": 0.88,
+     "delta": {
+      "bat": 0.12,
+      "bowl": 0.12
+     },
+     "raw": {
+      "bat": null,
+      "bowl": null
+     },
+     "pairs": {
+      "bat": 0,
+      "bowl": 0
+     },
+     "players": 0,
+     "harmonicBalls": {
+      "bat": 0,
+      "bowl": 0
+     }
+    },
+    {
+     "code": "BPL",
+     "bat": 0.88,
+     "bowl": 0.88,
+     "delta": {
+      "bat": 0.12,
+      "bowl": 0.12
+     },
+     "raw": {
+      "bat": null,
+      "bowl": null
+     },
+     "pairs": {
+      "bat": 0,
+      "bowl": 0
+     },
+     "players": 0,
+     "harmonicBalls": {
+      "bat": 0,
+      "bowl": 0
+     }
+    }
+   ]
+  },
+  "2012": {
+   "auctionDate": "2012-02-04",
+   "factors": [
+    {
+     "code": "T20I",
+     "bat": 0.944,
+     "bowl": 1.032,
+     "delta": {
+      "bat": 0.0559,
+      "bowl": -0.0319
+     },
+     "raw": {
+      "bat": 0.0752,
+      "bowl": -0.0656
+     },
+     "pairs": {
+      "bat": 61,
+      "bowl": 58
+     },
+     "players": 65,
+     "harmonicBalls": {
+      "bat": 4649,
+      "bowl": 3847
+     }
+    },
+    {
+     "code": "T20IA",
+     "bat": 0.65,
+     "bowl": 0.65,
+     "delta": {
+      "bat": 0.35,
+      "bowl": 0.35
+     },
+     "raw": {
+      "bat": null,
+      "bowl": null
+     },
+     "pairs": {
+      "bat": 0,
+      "bowl": 0
+     },
+     "players": 0,
+     "harmonicBalls": {
+      "bat": 0,
+      "bowl": 0
+     }
+    },
+    {
+     "code": "SMAT",
+     "bat": 0.88,
+     "bowl": 0.88,
+     "delta": {
+      "bat": 0.12,
+      "bowl": 0.12
+     },
+     "raw": {
+      "bat": null,
+      "bowl": null
+     },
+     "pairs": {
+      "bat": 0,
+      "bowl": 0
+     },
+     "players": 0,
+     "harmonicBalls": {
+      "bat": 0,
+      "bowl": 0
+     }
+    },
+    {
+     "code": "BBL",
+     "bat": 0.939,
+     "bowl": 0.949,
+     "delta": {
+      "bat": 0.0608,
+      "bowl": 0.0513
+     },
+     "raw": {
+      "bat": 0.0647,
+      "bowl": 0.014
+     },
+     "pairs": {
+      "bat": 8,
+      "bowl": 8
+     },
+     "players": 14,
+     "harmonicBalls": {
+      "bat": 477,
+      "bowl": 582
+     }
+    },
+    {
+     "code": "PSL",
+     "bat": 0.94,
+     "bowl": 0.94,
+     "delta": {
+      "bat": 0.06,
+      "bowl": 0.06
+     },
+     "raw": {
+      "bat": null,
+      "bowl": null
+     },
+     "pairs": {
+      "bat": 0,
+      "bowl": 0
+     },
+     "players": 0,
+     "harmonicBalls": {
+      "bat": 0,
+      "bowl": 0
+     }
+    },
+    {
+     "code": "CPL",
+     "bat": 0.92,
+     "bowl": 0.92,
+     "delta": {
+      "bat": 0.08,
+      "bowl": 0.08
+     },
+     "raw": {
+      "bat": null,
+      "bowl": null
+     },
+     "pairs": {
+      "bat": 0,
+      "bowl": 0
+     },
+     "players": 0,
+     "harmonicBalls": {
+      "bat": 0,
+      "bowl": 0
+     }
+    },
+    {
+     "code": "SA20",
+     "bat": 0.95,
+     "bowl": 0.95,
+     "delta": {
+      "bat": 0.05,
+      "bowl": 0.05
+     },
+     "raw": {
+      "bat": null,
+      "bowl": null
+     },
+     "pairs": {
+      "bat": 0,
+      "bowl": 0
+     },
+     "players": 0,
+     "harmonicBalls": {
+      "bat": 0,
+      "bowl": 0
+     }
+    },
+    {
+     "code": "ILT20",
+     "bat": 0.93,
+     "bowl": 0.93,
+     "delta": {
+      "bat": 0.07,
+      "bowl": 0.07
+     },
+     "raw": {
+      "bat": null,
+      "bowl": null
+     },
+     "pairs": {
+      "bat": 0,
+      "bowl": 0
+     },
+     "players": 0,
+     "harmonicBalls": {
+      "bat": 0,
+      "bowl": 0
+     }
+    },
+    {
+     "code": "MLC",
+     "bat": 0.93,
+     "bowl": 0.93,
+     "delta": {
+      "bat": 0.07,
+      "bowl": 0.07
+     },
+     "raw": {
+      "bat": null,
+      "bowl": null
+     },
+     "pairs": {
+      "bat": 0,
+      "bowl": 0
+     },
+     "players": 0,
+     "harmonicBalls": {
+      "bat": 0,
+      "bowl": 0
+     }
+    },
+    {
+     "code": "BLAST",
+     "bat": 0.92,
+     "bowl": 0.92,
+     "delta": {
+      "bat": 0.08,
+      "bowl": 0.08
+     },
+     "raw": {
+      "bat": null,
+      "bowl": null
+     },
+     "pairs": {
+      "bat": 0,
+      "bowl": 0
+     },
+     "players": 0,
+     "harmonicBalls": {
+      "bat": 0,
+      "bowl": 0
+     }
+    },
+    {
+     "code": "LPL",
+     "bat": 0.88,
+     "bowl": 0.88,
+     "delta": {
+      "bat": 0.12,
+      "bowl": 0.12
+     },
+     "raw": {
+      "bat": null,
+      "bowl": null
+     },
+     "pairs": {
+      "bat": 0,
+      "bowl": 0
+     },
+     "players": 0,
+     "harmonicBalls": {
+      "bat": 0,
+      "bowl": 0
+     }
+    },
+    {
+     "code": "BPL",
+     "bat": 0.88,
+     "bowl": 0.88,
+     "delta": {
+      "bat": 0.12,
+      "bowl": 0.12
+     },
+     "raw": {
+      "bat": null,
+      "bowl": null
+     },
+     "pairs": {
+      "bat": 0,
+      "bowl": 0
+     },
+     "players": 0,
+     "harmonicBalls": {
+      "bat": 0,
+      "bowl": 0
+     }
+    }
+   ]
+  },
+  "2013": {
+   "auctionDate": "2013-02-03",
+   "factors": [
+    {
+     "code": "T20I",
+     "bat": 0.951,
+     "bowl": 1.031,
+     "delta": {
+      "bat": 0.0489,
+      "bowl": -0.0308
+     },
+     "raw": {
+      "bat": 0.0584,
+      "bowl": -0.052
+     },
+     "pairs": {
+      "bat": 93,
+      "bowl": 84
+     },
+     "players": 83,
+     "harmonicBalls": {
+      "bat": 7540,
+      "bowl": 5989
+     }
+    },
+    {
+     "code": "T20IA",
+     "bat": 0.65,
+     "bowl": 0.65,
+     "delta": {
+      "bat": 0.35,
+      "bowl": 0.35
+     },
+     "raw": {
+      "bat": null,
+      "bowl": null
+     },
+     "pairs": {
+      "bat": 0,
+      "bowl": 0
+     },
+     "players": 0,
+     "harmonicBalls": {
+      "bat": 0,
+      "bowl": 0
+     }
+    },
+    {
+     "code": "SMAT",
+     "bat": 0.88,
+     "bowl": 0.88,
+     "delta": {
+      "bat": 0.12,
+      "bowl": 0.12
+     },
+     "raw": {
+      "bat": null,
+      "bowl": null
+     },
+     "pairs": {
+      "bat": 0,
+      "bowl": 0
+     },
+     "players": 0,
+     "harmonicBalls": {
+      "bat": 0,
+      "bowl": 0
+     }
+    },
+    {
+     "code": "BBL",
+     "bat": 0.945,
+     "bowl": 0.962,
+     "delta": {
+      "bat": 0.0549,
+      "bowl": 0.0381
+     },
+     "raw": {
+      "bat": 0.0456,
+      "bowl": 0.0015
+     },
+     "pairs": {
+      "bat": 20,
+      "bowl": 20
+     },
+     "players": 25,
+     "harmonicBalls": {
+      "bat": 1369,
+      "bowl": 1492
+     }
+    },
+    {
+     "code": "PSL",
+     "bat": 0.94,
+     "bowl": 0.94,
+     "delta": {
+      "bat": 0.06,
+      "bowl": 0.06
+     },
+     "raw": {
+      "bat": null,
+      "bowl": null
+     },
+     "pairs": {
+      "bat": 0,
+      "bowl": 0
+     },
+     "players": 0,
+     "harmonicBalls": {
+      "bat": 0,
+      "bowl": 0
+     }
+    },
+    {
+     "code": "CPL",
+     "bat": 0.92,
+     "bowl": 0.92,
+     "delta": {
+      "bat": 0.08,
+      "bowl": 0.08
+     },
+     "raw": {
+      "bat": null,
+      "bowl": null
+     },
+     "pairs": {
+      "bat": 0,
+      "bowl": 0
+     },
+     "players": 0,
+     "harmonicBalls": {
+      "bat": 0,
+      "bowl": 0
+     }
+    },
+    {
+     "code": "SA20",
+     "bat": 0.95,
+     "bowl": 0.95,
+     "delta": {
+      "bat": 0.05,
+      "bowl": 0.05
+     },
+     "raw": {
+      "bat": null,
+      "bowl": null
+     },
+     "pairs": {
+      "bat": 0,
+      "bowl": 0
+     },
+     "players": 0,
+     "harmonicBalls": {
+      "bat": 0,
+      "bowl": 0
+     }
+    },
+    {
+     "code": "ILT20",
+     "bat": 0.93,
+     "bowl": 0.93,
+     "delta": {
+      "bat": 0.07,
+      "bowl": 0.07
+     },
+     "raw": {
+      "bat": null,
+      "bowl": null
+     },
+     "pairs": {
+      "bat": 0,
+      "bowl": 0
+     },
+     "players": 0,
+     "harmonicBalls": {
+      "bat": 0,
+      "bowl": 0
+     }
+    },
+    {
+     "code": "MLC",
+     "bat": 0.93,
+     "bowl": 0.93,
+     "delta": {
+      "bat": 0.07,
+      "bowl": 0.07
+     },
+     "raw": {
+      "bat": null,
+      "bowl": null
+     },
+     "pairs": {
+      "bat": 0,
+      "bowl": 0
+     },
+     "players": 0,
+     "harmonicBalls": {
+      "bat": 0,
+      "bowl": 0
+     }
+    },
+    {
+     "code": "BLAST",
+     "bat": 0.92,
+     "bowl": 0.92,
+     "delta": {
+      "bat": 0.08,
+      "bowl": 0.08
+     },
+     "raw": {
+      "bat": null,
+      "bowl": null
+     },
+     "pairs": {
+      "bat": 0,
+      "bowl": 0
+     },
+     "players": 0,
+     "harmonicBalls": {
+      "bat": 0,
+      "bowl": 0
+     }
+    },
+    {
+     "code": "LPL",
+     "bat": 0.88,
+     "bowl": 0.88,
+     "delta": {
+      "bat": 0.12,
+      "bowl": 0.12
+     },
+     "raw": {
+      "bat": null,
+      "bowl": null
+     },
+     "pairs": {
+      "bat": 0,
+      "bowl": 0
+     },
+     "players": 0,
+     "harmonicBalls": {
+      "bat": 0,
+      "bowl": 0
+     }
+    },
+    {
+     "code": "BPL",
+     "bat": 0.888,
+     "bowl": 0.901,
+     "delta": {
+      "bat": 0.1121,
+      "bowl": 0.0991
+     },
+     "raw": {
+      "bat": 0.0686,
+      "bowl": -0.0181
+     },
+     "pairs": {
+      "bat": 6,
+      "bowl": 8
+     },
+     "players": 10,
+     "harmonicBalls": {
+      "bat": 456,
+      "bowl": 447
+     }
+    }
+   ]
+  },
+  "2014": {
+   "auctionDate": "2014-02-12",
+   "factors": [
+    {
+     "code": "T20I",
+     "bat": 0.949,
+     "bowl": 1.024,
+     "delta": {
+      "bat": 0.0514,
+      "bowl": -0.0236
+     },
+     "raw": {
+      "bat": 0.0608,
+      "bowl": -0.0393
+     },
+     "pairs": {
+      "bat": 105,
+      "bowl": 97
+     },
+     "players": 92,
+     "harmonicBalls": {
+      "bat": 8330,
+      "bowl": 6896
+     }
+    },
+    {
+     "code": "T20IA",
+     "bat": 0.65,
+     "bowl": 0.65,
+     "delta": {
+      "bat": 0.35,
+      "bowl": 0.35
+     },
+     "raw": {
+      "bat": null,
+      "bowl": null
+     },
+     "pairs": {
+      "bat": 0,
+      "bowl": 0
+     },
+     "players": 0,
+     "harmonicBalls": {
+      "bat": 0,
+      "bowl": 0
+     }
+    },
+    {
+     "code": "SMAT",
+     "bat": 0.88,
+     "bowl": 0.88,
+     "delta": {
+      "bat": 0.12,
+      "bowl": 0.12
+     },
+     "raw": {
+      "bat": null,
+      "bowl": null
+     },
+     "pairs": {
+      "bat": 0,
+      "bowl": 0
+     },
+     "players": 0,
+     "harmonicBalls": {
+      "bat": 0,
+      "bowl": 0
+     }
+    },
+    {
+     "code": "BBL",
+     "bat": 0.945,
+     "bowl": 0.952,
+     "delta": {
+      "bat": 0.0552,
+      "bowl": 0.0481
+     },
+     "raw": {
+      "bat": 0.0502,
+      "bowl": 0.0342
+     },
+     "pairs": {
+      "bat": 33,
+      "bowl": 31
+     },
+     "players": 36,
+     "harmonicBalls": {
+      "bat": 2394,
+      "bowl": 2144
+     }
+    },
+    {
+     "code": "PSL",
+     "bat": 0.94,
+     "bowl": 0.94,
+     "delta": {
+      "bat": 0.06,
+      "bowl": 0.06
+     },
+     "raw": {
+      "bat": null,
+      "bowl": null
+     },
+     "pairs": {
+      "bat": 0,
+      "bowl": 0
+     },
+     "players": 0,
+     "harmonicBalls": {
+      "bat": 0,
+      "bowl": 0
+     }
+    },
+    {
+     "code": "CPL",
+     "bat": 0.943,
+     "bowl": 0.935,
+     "delta": {
+      "bat": 0.0567,
+      "bowl": 0.0653
+     },
+     "raw": {
+      "bat": -0.0495,
+      "bowl": 0.0109
+     },
+     "pairs": {
+      "bat": 8,
+      "bowl": 8
+     },
+     "players": 13,
+     "harmonicBalls": {
+      "bat": 549,
+      "bowl": 676
+     }
+    },
+    {
+     "code": "SA20",
+     "bat": 0.95,
+     "bowl": 0.95,
+     "delta": {
+      "bat": 0.05,
+      "bowl": 0.05
+     },
+     "raw": {
+      "bat": null,
+      "bowl": null
+     },
+     "pairs": {
+      "bat": 0,
+      "bowl": 0
+     },
+     "players": 0,
+     "harmonicBalls": {
+      "bat": 0,
+      "bowl": 0
+     }
+    },
+    {
+     "code": "ILT20",
+     "bat": 0.93,
+     "bowl": 0.93,
+     "delta": {
+      "bat": 0.07,
+      "bowl": 0.07
+     },
+     "raw": {
+      "bat": null,
+      "bowl": null
+     },
+     "pairs": {
+      "bat": 0,
+      "bowl": 0
+     },
+     "players": 0,
+     "harmonicBalls": {
+      "bat": 0,
+      "bowl": 0
+     }
+    },
+    {
+     "code": "MLC",
+     "bat": 0.93,
+     "bowl": 0.93,
+     "delta": {
+      "bat": 0.07,
+      "bowl": 0.07
+     },
+     "raw": {
+      "bat": null,
+      "bowl": null
+     },
+     "pairs": {
+      "bat": 0,
+      "bowl": 0
+     },
+     "players": 0,
+     "harmonicBalls": {
+      "bat": 0,
+      "bowl": 0
+     }
+    },
+    {
+     "code": "BLAST",
+     "bat": 0.92,
+     "bowl": 0.92,
+     "delta": {
+      "bat": 0.08,
+      "bowl": 0.08
+     },
+     "raw": {
+      "bat": null,
+      "bowl": null
+     },
+     "pairs": {
+      "bat": 0,
+      "bowl": 0
+     },
+     "players": 0,
+     "harmonicBalls": {
+      "bat": 0,
+      "bowl": 0
+     }
+    },
+    {
+     "code": "LPL",
+     "bat": 0.88,
+     "bowl": 0.88,
+     "delta": {
+      "bat": 0.12,
+      "bowl": 0.12
+     },
+     "raw": {
+      "bat": null,
+      "bowl": null
+     },
+     "pairs": {
+      "bat": 0,
+      "bowl": 0
+     },
+     "players": 0,
+     "harmonicBalls": {
+      "bat": 0,
+      "bowl": 0
+     }
+    },
+    {
+     "code": "BPL",
+     "bat": 0.897,
+     "bowl": 0.898,
+     "delta": {
+      "bat": 0.1032,
+      "bowl": 0.1024
+     },
+     "raw": {
+      "bat": 0.0421,
+      "bowl": 0.0329
+     },
+     "pairs": {
+      "bat": 9,
+      "bowl": 9
+     },
+     "players": 13,
+     "harmonicBalls": {
+      "bat": 689,
+      "bowl": 632
+     }
+    }
+   ]
+  },
+  "2015": {
+   "auctionDate": "2015-02-16",
+   "factors": [
+    {
+     "code": "T20I",
+     "bat": 0.95,
+     "bowl": 1.011,
+     "delta": {
+      "bat": 0.0505,
+      "bowl": -0.0111
+     },
+     "raw": {
+      "bat": 0.0578,
+      "bowl": -0.02
+     },
+     "pairs": {
+      "bat": 130,
+      "bowl": 121
+     },
+     "players": 106,
+     "harmonicBalls": {
+      "bat": 10360,
+      "bowl": 8692
+     }
+    },
+    {
+     "code": "T20IA",
+     "bat": 0.65,
+     "bowl": 0.65,
+     "delta": {
+      "bat": 0.35,
+      "bowl": 0.35
+     },
+     "raw": {
+      "bat": null,
+      "bowl": null
+     },
+     "pairs": {
+      "bat": 0,
+      "bowl": 0
+     },
+     "players": 0,
+     "harmonicBalls": {
+      "bat": 0,
+      "bowl": 0
+     }
+    },
+    {
+     "code": "SMAT",
+     "bat": 0.88,
+     "bowl": 0.88,
+     "delta": {
+      "bat": 0.12,
+      "bowl": 0.12
+     },
+     "raw": {
+      "bat": null,
+      "bowl": null
+     },
+     "pairs": {
+      "bat": 0,
+      "bowl": 0
+     },
+     "players": 0,
+     "harmonicBalls": {
+      "bat": 0,
+      "bowl": 0
+     }
+    },
+    {
+     "code": "BBL",
+     "bat": 0.948,
+     "bowl": 0.949,
+     "delta": {
+      "bat": 0.0524,
+      "bowl": 0.0507
+     },
+     "raw": {
+      "bat": 0.0459,
+      "bowl": 0.0418
+     },
+     "pairs": {
+      "bat": 40,
+      "bowl": 39
+     },
+     "players": 43,
+     "harmonicBalls": {
+      "bat": 2905,
+      "bowl": 2617
+     }
+    },
+    {
+     "code": "PSL",
+     "bat": 0.94,
+     "bowl": 0.94,
+     "delta": {
+      "bat": 0.06,
+      "bowl": 0.06
+     },
+     "raw": {
+      "bat": null,
+      "bowl": null
+     },
+     "pairs": {
+      "bat": 0,
+      "bowl": 0
+     },
+     "players": 0,
+     "harmonicBalls": {
+      "bat": 0,
+      "bowl": 0
+     }
+    },
+    {
+     "code": "CPL",
+     "bat": 0.943,
+     "bowl": 0.921,
+     "delta": {
+      "bat": 0.0571,
+      "bowl": 0.079
+     },
+     "raw": {
+      "bat": 0.0067,
+      "bowl": 0.0764
+     },
+     "pairs": {
+      "bat": 14,
+      "bowl": 13
+     },
+     "players": 16,
+     "harmonicBalls": {
+      "bat": 1134,
+      "bowl": 1023
+     }
+    },
+    {
+     "code": "SA20",
+     "bat": 0.95,
+     "bowl": 0.95,
+     "delta": {
+      "bat": 0.05,
+      "bowl": 0.05
+     },
+     "raw": {
+      "bat": null,
+      "bowl": null
+     },
+     "pairs": {
+      "bat": 0,
+      "bowl": 0
+     },
+     "players": 0,
+     "harmonicBalls": {
+      "bat": 0,
+      "bowl": 0
+     }
+    },
+    {
+     "code": "ILT20",
+     "bat": 0.93,
+     "bowl": 0.93,
+     "delta": {
+      "bat": 0.07,
+      "bowl": 0.07
+     },
+     "raw": {
+      "bat": null,
+      "bowl": null
+     },
+     "pairs": {
+      "bat": 0,
+      "bowl": 0
+     },
+     "players": 0,
+     "harmonicBalls": {
+      "bat": 0,
+      "bowl": 0
+     }
+    },
+    {
+     "code": "MLC",
+     "bat": 0.93,
+     "bowl": 0.93,
+     "delta": {
+      "bat": 0.07,
+      "bowl": 0.07
+     },
+     "raw": {
+      "bat": null,
+      "bowl": null
+     },
+     "pairs": {
+      "bat": 0,
+      "bowl": 0
+     },
+     "players": 0,
+     "harmonicBalls": {
+      "bat": 0,
+      "bowl": 0
+     }
+    },
+    {
+     "code": "BLAST",
+     "bat": 0.954,
+     "bowl": 0.917,
+     "delta": {
+      "bat": 0.0456,
+      "bowl": 0.0831
+     },
+     "raw": {
+      "bat": -0.2387,
+      "bowl": 0.233
+     },
+     "pairs": {
+      "bat": 3,
+      "bowl": 1
+     },
+     "players": 4,
+     "harmonicBalls": {
+      "bat": 303,
+      "bowl": 52
+     }
+    },
+    {
+     "code": "LPL",
+     "bat": 0.88,
+     "bowl": 0.88,
+     "delta": {
+      "bat": 0.12,
+      "bowl": 0.12
+     },
+     "raw": {
+      "bat": null,
+      "bowl": null
+     },
+     "pairs": {
+      "bat": 0,
+      "bowl": 0
+     },
+     "players": 0,
+     "harmonicBalls": {
+      "bat": 0,
+      "bowl": 0
+     }
+    },
+    {
+     "code": "BPL",
+     "bat": 0.897,
+     "bowl": 0.898,
+     "delta": {
+      "bat": 0.1032,
+      "bowl": 0.1024
+     },
+     "raw": {
+      "bat": 0.0421,
+      "bowl": 0.0329
+     },
+     "pairs": {
+      "bat": 9,
+      "bowl": 9
+     },
+     "players": 13,
+     "harmonicBalls": {
+      "bat": 689,
+      "bowl": 632
+     }
+    }
+   ]
+  },
+  "2016": {
+   "auctionDate": "2016-02-06",
+   "factors": [
+    {
+     "code": "T20I",
+     "bat": 0.946,
+     "bowl": 1.008,
+     "delta": {
+      "bat": 0.054,
+      "bowl": -0.0082
+     },
+     "raw": {
+      "bat": 0.0615,
+      "bowl": -0.0156
+     },
+     "pairs": {
+      "bat": 143,
+      "bowl": 134
+     },
+     "players": 113,
+     "harmonicBalls": {
+      "bat": 11281,
+      "bowl": 9525
+     }
+    },
+    {
+     "code": "T20IA",
+     "bat": 0.65,
+     "bowl": 0.65,
+     "delta": {
+      "bat": 0.35,
+      "bowl": 0.35
+     },
+     "raw": {
+      "bat": null,
+      "bowl": null
+     },
+     "pairs": {
+      "bat": 0,
+      "bowl": 0
+     },
+     "players": 0,
+     "harmonicBalls": {
+      "bat": 0,
+      "bowl": 0
+     }
+    },
+    {
+     "code": "SMAT",
+     "bat": 0.835,
+     "bowl": 0.904,
+     "delta": {
+      "bat": 0.1652,
+      "bowl": 0.0958
+     },
+     "raw": {
+      "bat": 0.2557,
+      "bowl": 0.0512
+     },
+     "pairs": {
+      "bat": 19,
+      "bowl": 19
+     },
+     "players": 35,
+     "harmonicBalls": {
+      "bat": 1250,
+      "bowl": 1355
+     }
+    },
+    {
+     "code": "BBL",
+     "bat": 0.944,
+     "bowl": 0.958,
+     "delta": {
+      "bat": 0.0564,
+      "bowl": 0.0419
+     },
+     "raw": {
+      "bat": 0.0539,
+      "bowl": 0.027
+     },
+     "pairs": {
+      "bat": 49,
+      "bowl": 44
+     },
+     "players": 46,
+     "harmonicBalls": {
+      "bat": 3591,
+      "bowl": 3032
+     }
+    },
+    {
+     "code": "PSL",
+     "bat": 0.94,
+     "bowl": 0.94,
+     "delta": {
+      "bat": 0.06,
+      "bowl": 0.06
+     },
+     "raw": {
+      "bat": null,
+      "bowl": null
+     },
+     "pairs": {
+      "bat": 0,
+      "bowl": 0
+     },
+     "players": 0,
+     "harmonicBalls": {
+      "bat": 0,
+      "bowl": 0
+     }
+    },
+    {
+     "code": "CPL",
+     "bat": 0.944,
+     "bowl": 0.921,
+     "delta": {
+      "bat": 0.0556,
+      "bowl": 0.0789
+     },
+     "raw": {
+      "bat": 0.0228,
+      "bowl": 0.0771
+     },
+     "pairs": {
+      "bat": 20,
+      "bowl": 19
+     },
+     "players": 19,
+     "harmonicBalls": {
+      "bat": 1855,
+      "bowl": 1548
+     }
+    },
+    {
+     "code": "SA20",
+     "bat": 0.95,
+     "bowl": 0.95,
+     "delta": {
+      "bat": 0.05,
+      "bowl": 0.05
+     },
+     "raw": {
+      "bat": null,
+      "bowl": null
+     },
+     "pairs": {
+      "bat": 0,
+      "bowl": 0
+     },
+     "players": 0,
+     "harmonicBalls": {
+      "bat": 0,
+      "bowl": 0
+     }
+    },
+    {
+     "code": "ILT20",
+     "bat": 0.93,
+     "bowl": 0.93,
+     "delta": {
+      "bat": 0.07,
+      "bowl": 0.07
+     },
+     "raw": {
+      "bat": null,
+      "bowl": null
+     },
+     "pairs": {
+      "bat": 0,
+      "bowl": 0
+     },
+     "players": 0,
+     "harmonicBalls": {
+      "bat": 0,
+      "bowl": 0
+     }
+    },
+    {
+     "code": "MLC",
+     "bat": 0.93,
+     "bowl": 0.93,
+     "delta": {
+      "bat": 0.07,
+      "bowl": 0.07
+     },
+     "raw": {
+      "bat": null,
+      "bowl": null
+     },
+     "pairs": {
+      "bat": 0,
+      "bowl": 0
+     },
+     "players": 0,
+     "harmonicBalls": {
+      "bat": 0,
+      "bowl": 0
+     }
+    },
+    {
+     "code": "BLAST",
+     "bat": 0.927,
+     "bowl": 0.886,
+     "delta": {
+      "bat": 0.0727,
+      "bowl": 0.1136
+     },
+     "raw": {
+      "bat": 0.0513,
+      "bowl": 0.3047
+     },
+     "pairs": {
+      "bat": 10,
+      "bowl": 6
+     },
+     "players": 11,
+     "harmonicBalls": {
+      "bat": 862,
+      "bowl": 440
+     }
+    },
+    {
+     "code": "LPL",
+     "bat": 0.88,
+     "bowl": 0.88,
+     "delta": {
+      "bat": 0.12,
+      "bowl": 0.12
+     },
+     "raw": {
+      "bat": null,
+      "bowl": null
+     },
+     "pairs": {
+      "bat": 0,
+      "bowl": 0
+     },
+     "players": 0,
+     "harmonicBalls": {
+      "bat": 0,
+      "bowl": 0
+     }
+    },
+    {
+     "code": "BPL",
+     "bat": 0.89,
+     "bowl": 0.897,
+     "delta": {
+      "bat": 0.1096,
+      "bowl": 0.1029
+     },
+     "raw": {
+      "bat": 0.0823,
+      "bowl": 0.0513
+     },
+     "pairs": {
+      "bat": 12,
+      "bowl": 12
+     },
+     "players": 16,
+     "harmonicBalls": {
+      "bat": 954,
+      "bowl": 825
+     }
+    }
+   ]
+  },
+  "2017": {
+   "auctionDate": "2017-02-20",
+   "factors": [
+    {
+     "code": "T20I",
+     "bat": 0.949,
+     "bowl": 1.003,
+     "delta": {
+      "bat": 0.0515,
+      "bowl": -0.0034
+     },
+     "raw": {
+      "bat": 0.0572,
+      "bowl": -0.0083
+     },
+     "pairs": {
+      "bat": 173,
+      "bowl": 163
+     },
+     "players": 129,
+     "harmonicBalls": {
+      "bat": 13849,
+      "bowl": 11903
+     }
+    },
+    {
+     "code": "T20IA",
+     "bat": 0.65,
+     "bowl": 0.65,
+     "delta": {
+      "bat": 0.35,
+      "bowl": 0.35
+     },
+     "raw": {
+      "bat": null,
+      "bowl": null
+     },
+     "pairs": {
+      "bat": 0,
+      "bowl": 0
+     },
+     "players": 0,
+     "harmonicBalls": {
+      "bat": 0,
+      "bowl": 0
+     }
+    },
+    {
+     "code": "SMAT",
+     "bat": 0.835,
+     "bowl": 0.904,
+     "delta": {
+      "bat": 0.1652,
+      "bowl": 0.0958
+     },
+     "raw": {
+      "bat": 0.2557,
+      "bowl": 0.0512
+     },
+     "pairs": {
+      "bat": 19,
+      "bowl": 19
+     },
+     "players": 35,
+     "harmonicBalls": {
+      "bat": 1250,
+      "bowl": 1355
+     }
+    },
+    {
+     "code": "BBL",
+     "bat": 0.929,
+     "bowl": 0.957,
+     "delta": {
+      "bat": 0.0709,
+      "bowl": 0.0426
+     },
+     "raw": {
+      "bat": 0.0771,
+      "bowl": 0.0312
+     },
+     "pairs": {
+      "bat": 61,
+      "bowl": 56
+     },
+     "players": 55,
+     "harmonicBalls": {
+      "bat": 4385,
+      "bowl": 3783
+     }
+    },
+    {
+     "code": "PSL",
+     "bat": 0.95,
+     "bowl": 0.969,
+     "delta": {
+      "bat": 0.0505,
+      "bowl": 0.0314
+     },
+     "raw": {
+      "bat": 0.0201,
+      "bowl": -0.0896
+     },
+     "pairs": {
+      "bat": 11,
+      "bowl": 8
+     },
+     "players": 12,
+     "harmonicBalls": {
+      "bat": 786,
+      "bowl": 592
+     }
+    },
+    {
+     "code": "CPL",
+     "bat": 0.945,
+     "bowl": 0.926,
+     "delta": {
+      "bat": 0.0548,
+      "bowl": 0.0736
+     },
+     "raw": {
+      "bat": 0.0319,
+      "bowl": 0.0671
+     },
+     "pairs": {
+      "bat": 32,
+      "bowl": 30
+     },
+     "players": 31,
+     "harmonicBalls": {
+      "bat": 2758,
+      "bowl": 2489
+     }
+    },
+    {
+     "code": "SA20",
+     "bat": 0.95,
+     "bowl": 0.95,
+     "delta": {
+      "bat": 0.05,
+      "bowl": 0.05
+     },
+     "raw": {
+      "bat": null,
+      "bowl": null
+     },
+     "pairs": {
+      "bat": 0,
+      "bowl": 0
+     },
+     "players": 0,
+     "harmonicBalls": {
+      "bat": 0,
+      "bowl": 0
+     }
+    },
+    {
+     "code": "ILT20",
+     "bat": 0.93,
+     "bowl": 0.93,
+     "delta": {
+      "bat": 0.07,
+      "bowl": 0.07
+     },
+     "raw": {
+      "bat": null,
+      "bowl": null
+     },
+     "pairs": {
+      "bat": 0,
+      "bowl": 0
+     },
+     "players": 0,
+     "harmonicBalls": {
+      "bat": 0,
+      "bowl": 0
+     }
+    },
+    {
+     "code": "MLC",
+     "bat": 0.93,
+     "bowl": 0.93,
+     "delta": {
+      "bat": 0.07,
+      "bowl": 0.07
+     },
+     "raw": {
+      "bat": null,
+      "bowl": null
+     },
+     "pairs": {
+      "bat": 0,
+      "bowl": 0
+     },
+     "players": 0,
+     "harmonicBalls": {
+      "bat": 0,
+      "bowl": 0
+     }
+    },
+    {
+     "code": "BLAST",
+     "bat": 0.913,
+     "bowl": 0.897,
+     "delta": {
+      "bat": 0.0875,
+      "bowl": 0.1033
+     },
+     "raw": {
+      "bat": 0.1,
+      "bowl": 0.175
+     },
+     "pairs": {
+      "bat": 20,
+      "bowl": 11
+     },
+     "players": 20,
+     "harmonicBalls": {
+      "bat": 1492,
+      "bowl": 814
+     }
+    },
+    {
+     "code": "LPL",
+     "bat": 0.88,
+     "bowl": 0.88,
+     "delta": {
+      "bat": 0.12,
+      "bowl": 0.12
+     },
+     "raw": {
+      "bat": null,
+      "bowl": null
+     },
+     "pairs": {
+      "bat": 0,
+      "bowl": 0
+     },
+     "players": 0,
+     "harmonicBalls": {
+      "bat": 0,
+      "bowl": 0
+     }
+    },
+    {
+     "code": "BPL",
+     "bat": 0.893,
+     "bowl": 0.905,
+     "delta": {
+      "bat": 0.1068,
+      "bowl": 0.0948
+     },
+     "raw": {
+      "bat": 0.0813,
+      "bowl": 0.0447
+     },
+     "pairs": {
+      "bat": 18,
+      "bowl": 16
+     },
+     "players": 18,
+     "harmonicBalls": {
+      "bat": 1295,
+      "bowl": 1256
+     }
+    }
+   ]
+  },
+  "2018": {
+   "auctionDate": "2018-01-27",
+   "factors": [
+    {
+     "code": "T20I",
+     "bat": 0.943,
+     "bowl": 1.003,
+     "delta": {
+      "bat": 0.0568,
+      "bowl": -0.0032
+     },
+     "raw": {
+      "bat": 0.0631,
+      "bowl": -0.0078
+     },
+     "pairs": {
+      "bat": 183,
+      "bowl": 175
+     },
+     "players": 133,
+     "harmonicBalls": {
+      "bat": 14565,
+      "bowl": 12826
+     }
+    },
+    {
+     "code": "T20IA",
+     "bat": 0.661,
+     "bowl": 0.666,
+     "delta": {
+      "bat": 0.3388,
+      "bowl": 0.3341
+     },
+     "raw": {
+      "bat": -0.093,
+      "bowl": -0.1462
+     },
+     "pairs": {
+      "bat": 1,
+      "bowl": 2
+     },
+     "players": 3,
+     "harmonicBalls": {
+      "bat": 65,
+      "bowl": 83
+     }
+    },
+    {
+     "code": "SMAT",
+     "bat": 0.842,
+     "bowl": 0.94,
+     "delta": {
+      "bat": 0.1581,
+      "bowl": 0.0602
+     },
+     "raw": {
+      "bat": 0.1925,
+      "bowl": 0.0111
+     },
+     "pairs": {
+      "bat": 40,
+      "bowl": 43
+     },
+     "players": 62,
+     "harmonicBalls": {
+      "bat": 2768,
+      "bowl": 3044
+     }
+    },
+    {
+     "code": "BBL",
+     "bat": 0.93,
+     "bowl": 0.967,
+     "delta": {
+      "bat": 0.0702,
+      "bowl": 0.0332
+     },
+     "raw": {
+      "bat": 0.0754,
+      "bowl": 0.0188
+     },
+     "pairs": {
+      "bat": 69,
+      "bowl": 68
+     },
+     "players": 63,
+     "harmonicBalls": {
+      "bat": 4942,
+      "bowl": 4669
+     }
+    },
+    {
+     "code": "PSL",
+     "bat": 0.953,
+     "bowl": 0.964,
+     "delta": {
+      "bat": 0.0475,
+      "bowl": 0.0359
+     },
+     "raw": {
+      "bat": 0.0169,
+      "bowl": -0.045
+     },
+     "pairs": {
+      "bat": 15,
+      "bowl": 10
+     },
+     "players": 16,
+     "harmonicBalls": {
+      "bat": 1025,
+      "bowl": 746
+     }
+    },
+    {
+     "code": "CPL",
+     "bat": 0.943,
+     "bowl": 0.934,
+     "delta": {
+      "bat": 0.0568,
+      "bowl": 0.0659
+     },
+     "raw": {
+      "bat": 0.0402,
+      "bowl": 0.0543
+     },
+     "pairs": {
+      "bat": 41,
+      "bowl": 35
+     },
+     "players": 36,
+     "harmonicBalls": {
+      "bat": 3501,
+      "bowl": 3022
+     }
+    },
+    {
+     "code": "SA20",
+     "bat": 0.95,
+     "bowl": 0.95,
+     "delta": {
+      "bat": 0.05,
+      "bowl": 0.05
+     },
+     "raw": {
+      "bat": null,
+      "bowl": null
+     },
+     "pairs": {
+      "bat": 0,
+      "bowl": 0
+     },
+     "players": 0,
+     "harmonicBalls": {
+      "bat": 0,
+      "bowl": 0
+     }
+    },
+    {
+     "code": "ILT20",
+     "bat": 0.93,
+     "bowl": 0.93,
+     "delta": {
+      "bat": 0.07,
+      "bowl": 0.07
+     },
+     "raw": {
+      "bat": null,
+      "bowl": null
+     },
+     "pairs": {
+      "bat": 0,
+      "bowl": 0
+     },
+     "players": 0,
+     "harmonicBalls": {
+      "bat": 0,
+      "bowl": 0
+     }
+    },
+    {
+     "code": "MLC",
+     "bat": 0.93,
+     "bowl": 0.93,
+     "delta": {
+      "bat": 0.07,
+      "bowl": 0.07
+     },
+     "raw": {
+      "bat": null,
+      "bowl": null
+     },
+     "pairs": {
+      "bat": 0,
+      "bowl": 0
+     },
+     "players": 0,
+     "harmonicBalls": {
+      "bat": 0,
+      "bowl": 0
+     }
+    },
+    {
+     "code": "BLAST",
+     "bat": 0.909,
+     "bowl": 0.903,
+     "delta": {
+      "bat": 0.0913,
+      "bowl": 0.0975
+     },
+     "raw": {
+      "bat": 0.1036,
+      "bowl": 0.1319
+     },
+     "pairs": {
+      "bat": 30,
+      "bowl": 17
+     },
+     "players": 28,
+     "harmonicBalls": {
+      "bat": 2271,
+      "bowl": 1276
+     }
+    },
+    {
+     "code": "LPL",
+     "bat": 0.88,
+     "bowl": 0.88,
+     "delta": {
+      "bat": 0.12,
+      "bowl": 0.12
+     },
+     "raw": {
+      "bat": null,
+      "bowl": null
+     },
+     "pairs": {
+      "bat": 0,
+      "bowl": 0
+     },
+     "players": 0,
+     "harmonicBalls": {
+      "bat": 0,
+      "bowl": 0
+     }
+    },
+    {
+     "code": "BPL",
+     "bat": 0.892,
+     "bowl": 0.903,
+     "delta": {
+      "bat": 0.1082,
+      "bowl": 0.0968
+     },
+     "raw": {
+      "bat": 0.0921,
+      "bowl": 0.0621
+     },
+     "pairs": {
+      "bat": 24,
+      "bowl": 20
+     },
+     "players": 23,
+     "harmonicBalls": {
+      "bat": 1816,
+      "bowl": 1666
+     }
+    }
+   ]
+  },
+  "2019": {
+   "auctionDate": "2018-12-18",
+   "factors": [
+    {
+     "code": "T20I",
+     "bat": 0.945,
+     "bowl": 1.003,
+     "delta": {
+      "bat": 0.0551,
+      "bowl": -0.0028
+     },
+     "raw": {
+      "bat": 0.0603,
+      "bowl": -0.0065
+     },
+     "pairs": {
+      "bat": 211,
+      "bowl": 204
+     },
+     "players": 154,
+     "harmonicBalls": {
+      "bat": 16875,
+      "bowl": 15040
+     }
+    },
+    {
+     "code": "T20IA",
+     "bat": 0.661,
+     "bowl": 0.666,
+     "delta": {
+      "bat": 0.3388,
+      "bowl": 0.3341
+     },
+     "raw": {
+      "bat": -0.093,
+      "bowl": -0.1462
+     },
+     "pairs": {
+      "bat": 1,
+      "bowl": 2
+     },
+     "players": 3,
+     "harmonicBalls": {
+      "bat": 65,
+      "bowl": 83
+     }
+    },
+    {
+     "code": "SMAT",
+     "bat": 0.842,
+     "bowl": 0.94,
+     "delta": {
+      "bat": 0.1581,
+      "bowl": 0.0602
+     },
+     "raw": {
+      "bat": 0.1925,
+      "bowl": 0.0111
+     },
+     "pairs": {
+      "bat": 40,
+      "bowl": 43
+     },
+     "players": 62,
+     "harmonicBalls": {
+      "bat": 2768,
+      "bowl": 3044
+     }
+    },
+    {
+     "code": "BBL",
+     "bat": 0.932,
+     "bowl": 0.966,
+     "delta": {
+      "bat": 0.0685,
+      "bowl": 0.0344
+     },
+     "raw": {
+      "bat": 0.0729,
+      "bowl": 0.0208
+     },
+     "pairs": {
+      "bat": 69,
+      "bowl": 68
+     },
+     "players": 63,
+     "harmonicBalls": {
+      "bat": 4959,
+      "bowl": 4714
+     }
+    },
+    {
+     "code": "PSL",
+     "bat": 0.947,
+     "bowl": 0.963,
+     "delta": {
+      "bat": 0.0534,
+      "bowl": 0.0373
+     },
+     "raw": {
+      "bat": 0.042,
+      "bowl": -0.0059
+     },
+     "pairs": {
+      "bat": 22,
+      "bowl": 19
+     },
+     "players": 21,
+     "harmonicBalls": {
+      "bat": 1436,
+      "bowl": 1310
+     }
+    },
+    {
+     "code": "CPL",
+     "bat": 0.956,
+     "bowl": 0.937,
+     "delta": {
+      "bat": 0.0441,
+      "bowl": 0.0634
+     },
+     "raw": {
+      "bat": 0.0222,
+      "bowl": 0.0524
+     },
+     "pairs": {
+      "bat": 50,
+      "bowl": 43
+     },
+     "players": 41,
+     "harmonicBalls": {
+      "bat": 4100,
+      "bowl": 3773
+     }
+    },
+    {
+     "code": "SA20",
+     "bat": 0.95,
+     "bowl": 0.95,
+     "delta": {
+      "bat": 0.05,
+      "bowl": 0.05
+     },
+     "raw": {
+      "bat": null,
+      "bowl": null
+     },
+     "pairs": {
+      "bat": 0,
+      "bowl": 0
+     },
+     "players": 0,
+     "harmonicBalls": {
+      "bat": 0,
+      "bowl": 0
+     }
+    },
+    {
+     "code": "ILT20",
+     "bat": 0.93,
+     "bowl": 0.93,
+     "delta": {
+      "bat": 0.07,
+      "bowl": 0.07
+     },
+     "raw": {
+      "bat": null,
+      "bowl": null
+     },
+     "pairs": {
+      "bat": 0,
+      "bowl": 0
+     },
+     "players": 0,
+     "harmonicBalls": {
+      "bat": 0,
+      "bowl": 0
+     }
+    },
+    {
+     "code": "MLC",
+     "bat": 0.93,
+     "bowl": 0.93,
+     "delta": {
+      "bat": 0.07,
+      "bowl": 0.07
+     },
+     "raw": {
+      "bat": null,
+      "bowl": null
+     },
+     "pairs": {
+      "bat": 0,
+      "bowl": 0
+     },
+     "players": 0,
+     "harmonicBalls": {
+      "bat": 0,
+      "bowl": 0
+     }
+    },
+    {
+     "code": "BLAST",
+     "bat": 0.897,
+     "bowl": 0.917,
+     "delta": {
+      "bat": 0.1031,
+      "bowl": 0.0829
+     },
+     "raw": {
+      "bat": 0.1233,
+      "bowl": 0.0858
+     },
+     "pairs": {
+      "bat": 39,
+      "bowl": 33
+     },
+     "players": 43,
+     "harmonicBalls": {
+      "bat": 2859,
+      "bowl": 2525
+     }
+    },
+    {
+     "code": "LPL",
+     "bat": 0.88,
+     "bowl": 0.88,
+     "delta": {
+      "bat": 0.12,
+      "bowl": 0.12
+     },
+     "raw": {
+      "bat": null,
+      "bowl": null
+     },
+     "pairs": {
+      "bat": 0,
+      "bowl": 0
+     },
+     "players": 0,
+     "harmonicBalls": {
+      "bat": 0,
+      "bowl": 0
+     }
+    },
+    {
+     "code": "BPL",
+     "bat": 0.892,
+     "bowl": 0.903,
+     "delta": {
+      "bat": 0.1082,
+      "bowl": 0.0968
+     },
+     "raw": {
+      "bat": 0.0921,
+      "bowl": 0.0621
+     },
+     "pairs": {
+      "bat": 24,
+      "bowl": 20
+     },
+     "players": 23,
+     "harmonicBalls": {
+      "bat": 1816,
+      "bowl": 1666
+     }
+    }
+   ]
+  },
+  "2020": {
+   "auctionDate": "2019-12-19",
+   "factors": [
+    {
+     "code": "T20I",
+     "bat": 0.948,
+     "bowl": 1.001,
+     "delta": {
+      "bat": 0.0521,
+      "bowl": -0.0006
+     },
+     "raw": {
+      "bat": 0.0564,
+      "bowl": -0.0037
+     },
+     "pairs": {
+      "bat": 230,
+      "bowl": 219
+     },
+     "players": 168,
+     "harmonicBalls": {
+      "bat": 18676,
+      "bowl": 16376
+     }
+    },
+    {
+     "code": "T20IA",
+     "bat": 0.661,
+     "bowl": 0.678,
+     "delta": {
+      "bat": 0.3388,
+      "bowl": 0.3217
+     },
+     "raw": {
+      "bat": -0.093,
+      "bowl": -0.0051
+     },
+     "pairs": {
+      "bat": 1,
+      "bowl": 4
+     },
+     "players": 4,
+     "harmonicBalls": {
+      "bat": 65,
+      "bowl": 217
+     }
+    },
+    {
+     "code": "SMAT",
+     "bat": 0.807,
+     "bowl": 0.905,
+     "delta": {
+      "bat": 0.1932,
+      "bowl": 0.0955
+     },
+     "raw": {
+      "bat": 0.2253,
+      "bowl": 0.0858
+     },
+     "pairs": {
+      "bat": 77,
+      "bowl": 88
+     },
+     "players": 85,
+     "harmonicBalls": {
+      "bat": 5693,
+      "bowl": 6309
+     }
+    },
+    {
+     "code": "BBL",
+     "bat": 0.929,
+     "bowl": 0.974,
+     "delta": {
+      "bat": 0.0709,
+      "bowl": 0.0262
+     },
+     "raw": {
+      "bat": 0.0756,
+      "bowl": 0.0122
+     },
+     "pairs": {
+      "bat": 78,
+      "bowl": 83
+     },
+     "players": 72,
+     "harmonicBalls": {
+      "bat": 5815,
+      "bowl": 6070
+     }
+    },
+    {
+     "code": "PSL",
+     "bat": 0.938,
+     "bowl": 0.97,
+     "delta": {
+      "bat": 0.0616,
+      "bowl": 0.0301
+     },
+     "raw": {
+      "bat": 0.0639,
+      "bowl": -0.0186
+     },
+     "pairs": {
+      "bat": 26,
+      "bowl": 23
+     },
+     "players": 25,
+     "harmonicBalls": {
+      "bat": 1828,
+      "bowl": 1540
+     }
+    },
+    {
+     "code": "CPL",
+     "bat": 0.955,
+     "bowl": 0.935,
+     "delta": {
+      "bat": 0.0447,
+      "bowl": 0.0655
+     },
+     "raw": {
+      "bat": 0.0254,
+      "bowl": 0.0574
+     },
+     "pairs": {
+      "bat": 57,
+      "bowl": 52
+     },
+     "players": 49,
+     "harmonicBalls": {
+      "bat": 4574,
+      "bowl": 4462
+     }
+    },
+    {
+     "code": "SA20",
+     "bat": 0.95,
+     "bowl": 0.95,
+     "delta": {
+      "bat": 0.05,
+      "bowl": 0.05
+     },
+     "raw": {
+      "bat": null,
+      "bowl": null
+     },
+     "pairs": {
+      "bat": 0,
+      "bowl": 0
+     },
+     "players": 0,
+     "harmonicBalls": {
+      "bat": 0,
+      "bowl": 0
+     }
+    },
+    {
+     "code": "ILT20",
+     "bat": 0.93,
+     "bowl": 0.93,
+     "delta": {
+      "bat": 0.07,
+      "bowl": 0.07
+     },
+     "raw": {
+      "bat": null,
+      "bowl": null
+     },
+     "pairs": {
+      "bat": 0,
+      "bowl": 0
+     },
+     "players": 0,
+     "harmonicBalls": {
+      "bat": 0,
+      "bowl": 0
+     }
+    },
+    {
+     "code": "MLC",
+     "bat": 0.93,
+     "bowl": 0.93,
+     "delta": {
+      "bat": 0.07,
+      "bowl": 0.07
+     },
+     "raw": {
+      "bat": null,
+      "bowl": null
+     },
+     "pairs": {
+      "bat": 0,
+      "bowl": 0
+     },
+     "players": 0,
+     "harmonicBalls": {
+      "bat": 0,
+      "bowl": 0
+     }
+    },
+    {
+     "code": "BLAST",
+     "bat": 0.887,
+     "bowl": 0.928,
+     "delta": {
+      "bat": 0.1126,
+      "bowl": 0.0719
+     },
+     "raw": {
+      "bat": 0.1376,
+      "bowl": 0.0662
+     },
+     "pairs": {
+      "bat": 45,
+      "bowl": 43
+     },
+     "players": 51,
+     "harmonicBalls": {
+      "bat": 3277,
+      "bowl": 3530
+     }
+    },
+    {
+     "code": "LPL",
+     "bat": 0.88,
+     "bowl": 0.88,
+     "delta": {
+      "bat": 0.12,
+      "bowl": 0.12
+     },
+     "raw": {
+      "bat": null,
+      "bowl": null
+     },
+     "pairs": {
+      "bat": 0,
+      "bowl": 0
+     },
+     "players": 0,
+     "harmonicBalls": {
+      "bat": 0,
+      "bowl": 0
+     }
+    },
+    {
+     "code": "BPL",
+     "bat": 0.901,
+     "bowl": 0.903,
+     "delta": {
+      "bat": 0.0995,
+      "bowl": 0.0974
+     },
+     "raw": {
+      "bat": 0.0796,
+      "bowl": 0.0744
+     },
+     "pairs": {
+      "bat": 32,
+      "bowl": 29
+     },
+     "players": 30,
+     "harmonicBalls": {
+      "bat": 2568,
+      "bowl": 2458
+     }
+    }
+   ]
+  },
+  "2021": {
+   "auctionDate": "2021-02-18",
+   "factors": [
+    {
+     "code": "T20I",
+     "bat": 0.948,
+     "bowl": 1.001,
+     "delta": {
+      "bat": 0.0516,
+      "bowl": -0.0013
+     },
+     "raw": {
+      "bat": 0.0555,
+      "bowl": -0.0043
+     },
+     "pairs": {
+      "bat": 245,
+      "bowl": 232
+     },
+     "players": 171,
+     "harmonicBalls": {
+      "bat": 20115,
+      "bowl": 17446
+     }
+    },
+    {
+     "code": "T20IA",
+     "bat": 0.661,
+     "bowl": 0.678,
+     "delta": {
+      "bat": 0.3388,
+      "bowl": 0.3217
+     },
+     "raw": {
+      "bat": -0.093,
+      "bowl": -0.0042
+     },
+     "pairs": {
+      "bat": 1,
+      "bowl": 4
+     },
+     "players": 4,
+     "harmonicBalls": {
+      "bat": 65,
+      "bowl": 217
+     }
+    },
+    {
+     "code": "SMAT",
+     "bat": 0.798,
+     "bowl": 0.909,
+     "delta": {
+      "bat": 0.2017,
+      "bowl": 0.0911
+     },
+     "raw": {
+      "bat": 0.2326,
+      "bowl": 0.0814
+     },
+     "pairs": {
+      "bat": 92,
+      "bowl": 105
+     },
+     "players": 92,
+     "harmonicBalls": {
+      "bat": 6603,
+      "bowl": 7474
+     }
+    },
+    {
+     "code": "BBL",
+     "bat": 0.925,
+     "bowl": 0.976,
+     "delta": {
+      "bat": 0.0747,
+      "bowl": 0.0243
+     },
+     "raw": {
+      "bat": 0.0802,
+      "bowl": 0.0118
+     },
+     "pairs": {
+      "bat": 89,
+      "bowl": 95
+     },
+     "players": 81,
+     "harmonicBalls": {
+      "bat": 6748,
+      "bowl": 7082
+     }
+    },
+    {
+     "code": "PSL",
+     "bat": 0.939,
+     "bowl": 0.968,
+     "delta": {
+      "bat": 0.0608,
+      "bowl": 0.0319
+     },
+     "raw": {
+      "bat": 0.0618,
+      "bowl": -0.0076
+     },
+     "pairs": {
+      "bat": 29,
+      "bowl": 27
+     },
+     "players": 28,
+     "harmonicBalls": {
+      "bat": 2024,
+      "bowl": 1773
+     }
+    },
+    {
+     "code": "CPL",
+     "bat": 0.947,
+     "bowl": 0.942,
+     "delta": {
+      "bat": 0.0531,
+      "bowl": 0.0579
+     },
+     "raw": {
+      "bat": 0.0395,
+      "bowl": 0.047
+     },
+     "pairs": {
+      "bat": 62,
+      "bowl": 60
+     },
+     "players": 50,
+     "harmonicBalls": {
+      "bat": 4911,
+      "bowl": 5067
+     }
+    },
+    {
+     "code": "SA20",
+     "bat": 0.95,
+     "bowl": 0.95,
+     "delta": {
+      "bat": 0.05,
+      "bowl": 0.05
+     },
+     "raw": {
+      "bat": null,
+      "bowl": null
+     },
+     "pairs": {
+      "bat": 0,
+      "bowl": 0
+     },
+     "players": 0,
+     "harmonicBalls": {
+      "bat": 0,
+      "bowl": 0
+     }
+    },
+    {
+     "code": "ILT20",
+     "bat": 0.93,
+     "bowl": 0.93,
+     "delta": {
+      "bat": 0.07,
+      "bowl": 0.07
+     },
+     "raw": {
+      "bat": null,
+      "bowl": null
+     },
+     "pairs": {
+      "bat": 0,
+      "bowl": 0
+     },
+     "players": 0,
+     "harmonicBalls": {
+      "bat": 0,
+      "bowl": 0
+     }
+    },
+    {
+     "code": "MLC",
+     "bat": 0.93,
+     "bowl": 0.93,
+     "delta": {
+      "bat": 0.07,
+      "bowl": 0.07
+     },
+     "raw": {
+      "bat": null,
+      "bowl": null
+     },
+     "pairs": {
+      "bat": 0,
+      "bowl": 0
+     },
+     "players": 0,
+     "harmonicBalls": {
+      "bat": 0,
+      "bowl": 0
+     }
+    },
+    {
+     "code": "BLAST",
+     "bat": 0.887,
+     "bowl": 0.928,
+     "delta": {
+      "bat": 0.1126,
+      "bowl": 0.0719
+     },
+     "raw": {
+      "bat": 0.1376,
+      "bowl": 0.0662
+     },
+     "pairs": {
+      "bat": 45,
+      "bowl": 43
+     },
+     "players": 51,
+     "harmonicBalls": {
+      "bat": 3277,
+      "bowl": 3530
+     }
+    },
+    {
+     "code": "LPL",
+     "bat": 0.874,
+     "bowl": 0.879,
+     "delta": {
+      "bat": 0.1257,
+      "bowl": 0.1214
+     },
+     "raw": {
+      "bat": 0.4632,
+      "bowl": 0.1484
+     },
+     "pairs": {
+      "bat": 1,
+      "bowl": 2
+     },
+     "players": 2,
+     "harmonicBalls": {
+      "bat": 42,
+      "bowl": 131
+     }
+    },
+    {
+     "code": "BPL",
+     "bat": 0.912,
+     "bowl": 0.903,
+     "delta": {
+      "bat": 0.0879,
+      "bowl": 0.0973
+     },
+     "raw": {
+      "bat": 0.0597,
+      "bowl": 0.0755
+     },
+     "pairs": {
+      "bat": 36,
+      "bowl": 29
+     },
+     "players": 31,
+     "harmonicBalls": {
+      "bat": 2839,
+      "bowl": 2609
+     }
+    }
+   ]
+  },
+  "2022": {
+   "auctionDate": "2022-02-12",
+   "factors": [
+    {
+     "code": "T20I",
+     "bat": 0.947,
+     "bowl": 1,
+     "delta": {
+      "bat": 0.0532,
+      "bowl": 0
+     },
+     "raw": {
+      "bat": 0.0568,
+      "bowl": -0.0024
+     },
+     "pairs": {
+      "bat": 275,
+      "bowl": 268
+     },
+     "players": 187,
+     "harmonicBalls": {
+      "bat": 22688,
+      "bowl": 20240
+     }
+    },
+    {
+     "code": "T20IA",
+     "bat": 0.661,
+     "bowl": 0.681,
+     "delta": {
+      "bat": 0.3388,
+      "bowl": 0.3193
+     },
+     "raw": {
+      "bat": -0.093,
+      "bowl": 0.0831
+     },
+     "pairs": {
+      "bat": 1,
+      "bowl": 6
+     },
+     "players": 6,
+     "harmonicBalls": {
+      "bat": 65,
+      "bowl": 325
+     }
+    },
+    {
+     "code": "SMAT",
+     "bat": 0.805,
+     "bowl": 0.917,
+     "delta": {
+      "bat": 0.1955,
+      "bowl": 0.0832
+     },
+     "raw": {
+      "bat": 0.2201,
+      "bowl": 0.0723
+     },
+     "pairs": {
+      "bat": 108,
+      "bowl": 122
+     },
+     "players": 102,
+     "harmonicBalls": {
+      "bat": 7688,
+      "bowl": 8475
+     }
+    },
+    {
+     "code": "BBL",
+     "bat": 0.924,
+     "bowl": 0.974,
+     "delta": {
+      "bat": 0.0758,
+      "bowl": 0.026
+     },
+     "raw": {
+      "bat": 0.0815,
+      "bowl": 0.0149
+     },
+     "pairs": {
+      "bat": 91,
+      "bowl": 104
+     },
+     "players": 84,
+     "harmonicBalls": {
+      "bat": 6953,
+      "bowl": 7686
+     }
+    },
+    {
+     "code": "PSL",
+     "bat": 0.933,
+     "bowl": 0.966,
+     "delta": {
+      "bat": 0.0671,
+      "bowl": 0.0344
+     },
+     "raw": {
+      "bat": 0.0754,
+      "bowl": 0.0014
+     },
+     "pairs": {
+      "bat": 32,
+      "bowl": 28
+     },
+     "players": 30,
+     "harmonicBalls": {
+      "bat": 2154,
+      "bowl": 1933
+     }
+    },
+    {
+     "code": "CPL",
+     "bat": 0.941,
+     "bowl": 0.946,
+     "delta": {
+      "bat": 0.0586,
+      "bowl": 0.0543
+     },
+     "raw": {
+      "bat": 0.0488,
+      "bowl": 0.0426
+     },
+     "pairs": {
+      "bat": 70,
+      "bowl": 65
+     },
+     "players": 51,
+     "harmonicBalls": {
+      "bat": 5491,
+      "bowl": 5498
+     }
+    },
+    {
+     "code": "SA20",
+     "bat": 0.95,
+     "bowl": 0.95,
+     "delta": {
+      "bat": 0.05,
+      "bowl": 0.05
+     },
+     "raw": {
+      "bat": null,
+      "bowl": null
+     },
+     "pairs": {
+      "bat": 0,
+      "bowl": 0
+     },
+     "players": 0,
+     "harmonicBalls": {
+      "bat": 0,
+      "bowl": 0
+     }
+    },
+    {
+     "code": "ILT20",
+     "bat": 0.93,
+     "bowl": 0.93,
+     "delta": {
+      "bat": 0.07,
+      "bowl": 0.07
+     },
+     "raw": {
+      "bat": null,
+      "bowl": null
+     },
+     "pairs": {
+      "bat": 0,
+      "bowl": 0
+     },
+     "players": 0,
+     "harmonicBalls": {
+      "bat": 0,
+      "bowl": 0
+     }
+    },
+    {
+     "code": "MLC",
+     "bat": 0.93,
+     "bowl": 0.93,
+     "delta": {
+      "bat": 0.07,
+      "bowl": 0.07
+     },
+     "raw": {
+      "bat": null,
+      "bowl": null
+     },
+     "pairs": {
+      "bat": 0,
+      "bowl": 0
+     },
+     "players": 0,
+     "harmonicBalls": {
+      "bat": 0,
+      "bowl": 0
+     }
+    },
+    {
+     "code": "BLAST",
+     "bat": 0.886,
+     "bowl": 0.931,
+     "delta": {
+      "bat": 0.1143,
+      "bowl": 0.0694
+     },
+     "raw": {
+      "bat": 0.1382,
+      "bowl": 0.0629
+     },
+     "pairs": {
+      "bat": 50,
+      "bowl": 53
+     },
+     "players": 55,
+     "harmonicBalls": {
+      "bat": 3595,
+      "bowl": 4058
+     }
+    },
+    {
+     "code": "LPL",
+     "bat": 0.874,
+     "bowl": 0.879,
+     "delta": {
+      "bat": 0.1257,
+      "bowl": 0.1214
+     },
+     "raw": {
+      "bat": 0.4632,
+      "bowl": 0.1484
+     },
+     "pairs": {
+      "bat": 1,
+      "bowl": 2
+     },
+     "players": 2,
+     "harmonicBalls": {
+      "bat": 42,
+      "bowl": 131
+     }
+    },
+    {
+     "code": "BPL",
+     "bat": 0.915,
+     "bowl": 0.903,
+     "delta": {
+      "bat": 0.0847,
+      "bowl": 0.0975
+     },
+     "raw": {
+      "bat": 0.056,
+      "bowl": 0.0792
+     },
+     "pairs": {
+      "bat": 39,
+      "bowl": 35
+     },
+     "players": 33,
+     "harmonicBalls": {
+      "bat": 3076,
+      "bowl": 3084
+     }
+    }
+   ]
+  },
+  "2023": {
+   "auctionDate": "2022-12-23",
+   "factors": [
+    {
+     "code": "T20I",
+     "bat": 0.951,
+     "bowl": 1.002,
+     "delta": {
+      "bat": 0.0492,
+      "bowl": -0.0018
+     },
+     "raw": {
+      "bat": 0.052,
+      "bowl": -0.0041
+     },
+     "pairs": {
+      "bat": 312,
+      "bowl": 308
+     },
+     "players": 211,
+     "harmonicBalls": {
+      "bat": 26558,
+      "bowl": 24381
+     }
+    },
+    {
+     "code": "T20IA",
+     "bat": 0.655,
+     "bowl": 0.692,
+     "delta": {
+      "bat": 0.3451,
+      "bowl": 0.3078
+     },
+     "raw": {
+      "bat": 0.2531,
+      "bowl": 0.0901
+     },
+     "pairs": {
+      "bat": 2,
+      "bowl": 9
+     },
+     "players": 10,
+     "harmonicBalls": {
+      "bat": 133,
+      "bowl": 485
+     }
+    },
+    {
+     "code": "SMAT",
+     "bat": 0.802,
+     "bowl": 0.919,
+     "delta": {
+      "bat": 0.1981,
+      "bowl": 0.0811
+     },
+     "raw": {
+      "bat": 0.2208,
+      "bowl": 0.0701
+     },
+     "pairs": {
+      "bat": 121,
+      "bowl": 128
+     },
+     "players": 108,
+     "harmonicBalls": {
+      "bat": 8582,
+      "bowl": 8828
+     }
+    },
+    {
+     "code": "BBL",
+     "bat": 0.922,
+     "bowl": 0.975,
+     "delta": {
+      "bat": 0.0777,
+      "bowl": 0.0254
+     },
+     "raw": {
+      "bat": 0.0839,
+      "bowl": 0.0144
+     },
+     "pairs": {
+      "bat": 94,
+      "bowl": 107
+     },
+     "players": 86,
+     "harmonicBalls": {
+      "bat": 7096,
+      "bowl": 7837
+     }
+    },
+    {
+     "code": "PSL",
+     "bat": 0.929,
+     "bowl": 0.964,
+     "delta": {
+      "bat": 0.071,
+      "bowl": 0.0362
+     },
+     "raw": {
+      "bat": 0.0835,
+      "bowl": 0.0065
+     },
+     "pairs": {
+      "bat": 33,
+      "bowl": 29
+     },
+     "players": 31,
+     "harmonicBalls": {
+      "bat": 2227,
+      "bowl": 1997
+     }
+    },
+    {
+     "code": "CPL",
+     "bat": 0.941,
+     "bowl": 0.945,
+     "delta": {
+      "bat": 0.0586,
+      "bowl": 0.0551
+     },
+     "raw": {
+      "bat": 0.0501,
+      "bowl": 0.0453
+     },
+     "pairs": {
+      "bat": 80,
+      "bowl": 74
+     },
+     "players": 59,
+     "harmonicBalls": {
+      "bat": 6290,
+      "bowl": 6307
+     }
+    },
+    {
+     "code": "SA20",
+     "bat": 0.95,
+     "bowl": 0.95,
+     "delta": {
+      "bat": 0.05,
+      "bowl": 0.05
+     },
+     "raw": {
+      "bat": null,
+      "bowl": null
+     },
+     "pairs": {
+      "bat": 0,
+      "bowl": 0
+     },
+     "players": 0,
+     "harmonicBalls": {
+      "bat": 0,
+      "bowl": 0
+     }
+    },
+    {
+     "code": "ILT20",
+     "bat": 0.93,
+     "bowl": 0.93,
+     "delta": {
+      "bat": 0.07,
+      "bowl": 0.07
+     },
+     "raw": {
+      "bat": null,
+      "bowl": null
+     },
+     "pairs": {
+      "bat": 0,
+      "bowl": 0
+     },
+     "players": 0,
+     "harmonicBalls": {
+      "bat": 0,
+      "bowl": 0
+     }
+    },
+    {
+     "code": "MLC",
+     "bat": 0.93,
+     "bowl": 0.93,
+     "delta": {
+      "bat": 0.07,
+      "bowl": 0.07
+     },
+     "raw": {
+      "bat": null,
+      "bowl": null
+     },
+     "pairs": {
+      "bat": 0,
+      "bowl": 0
+     },
+     "players": 0,
+     "harmonicBalls": {
+      "bat": 0,
+      "bowl": 0
+     }
+    },
+    {
+     "code": "BLAST",
+     "bat": 0.897,
+     "bowl": 0.93,
+     "delta": {
+      "bat": 0.1029,
+      "bowl": 0.0705
+     },
+     "raw": {
+      "bat": 0.1175,
+      "bowl": 0.0658
+     },
+     "pairs": {
+      "bat": 55,
+      "bowl": 64
+     },
+     "players": 61,
+     "harmonicBalls": {
+      "bat": 3925,
+      "bowl": 4986
+     }
+    },
+    {
+     "code": "LPL",
+     "bat": 0.884,
+     "bowl": 0.89,
+     "delta": {
+      "bat": 0.1161,
+      "bowl": 0.1105
+     },
+     "raw": {
+      "bat": 0.014,
+      "bowl": 0.0433
+     },
+     "pairs": {
+      "bat": 2,
+      "bowl": 4
+     },
+     "players": 5,
+     "harmonicBalls": {
+      "bat": 95,
+      "bowl": 352
+     }
+    },
+    {
+     "code": "BPL",
+     "bat": 0.914,
+     "bowl": 0.901,
+     "delta": {
+      "bat": 0.0864,
+      "bowl": 0.0991
+     },
+     "raw": {
+      "bat": 0.06,
+      "bowl": 0.0828
+     },
+     "pairs": {
+      "bat": 39,
+      "bowl": 35
+     },
+     "players": 33,
+     "harmonicBalls": {
+      "bat": 3172,
+      "bowl": 3200
+     }
+    }
+   ]
+  },
+  "2024": {
+   "auctionDate": "2023-12-19",
+   "factors": [
+    {
+     "code": "T20I",
+     "bat": 0.955,
+     "bowl": 0.998,
+     "delta": {
+      "bat": 0.0449,
+      "bowl": 0.0022
+     },
+     "raw": {
+      "bat": 0.047,
+      "bowl": 0.0005
+     },
+     "pairs": {
+      "bat": 339,
+      "bowl": 333
+     },
+     "players": 227,
+     "harmonicBalls": {
+      "bat": 28747,
+      "bowl": 26365
+     }
+    },
+    {
+     "code": "T20IA",
+     "bat": 0.649,
+     "bowl": 0.705,
+     "delta": {
+      "bat": 0.3509,
+      "bowl": 0.2954
+     },
+     "raw": {
+      "bat": 0.3616,
+      "bowl": 0.0847
+     },
+     "pairs": {
+      "bat": 3,
+      "bowl": 12
+     },
+     "players": 12,
+     "harmonicBalls": {
+      "bat": 207,
+      "bowl": 649
+     }
+    },
+    {
+     "code": "SMAT",
+     "bat": 0.794,
+     "bowl": 0.912,
+     "delta": {
+      "bat": 0.206,
+      "bowl": 0.0883
+     },
+     "raw": {
+      "bat": 0.229,
+      "bowl": 0.0804
+     },
+     "pairs": {
+      "bat": 133,
+      "bowl": 150
+     },
+     "players": 128,
+     "harmonicBalls": {
+      "bat": 9377,
+      "bowl": 10084
+     }
+    },
+    {
+     "code": "BBL",
+     "bat": 0.926,
+     "bowl": 0.974,
+     "delta": {
+      "bat": 0.0742,
+      "bowl": 0.0256
+     },
+     "raw": {
+      "bat": 0.0789,
+      "bowl": 0.0153
+     },
+     "pairs": {
+      "bat": 99,
+      "bowl": 112
+     },
+     "players": 90,
+     "harmonicBalls": {
+      "bat": 7488,
+      "bowl": 8358
+     }
+    },
+    {
+     "code": "PSL",
+     "bat": 0.922,
+     "bowl": 0.958,
+     "delta": {
+      "bat": 0.0778,
+      "bowl": 0.0425
+     },
+     "raw": {
+      "bat": 0.0948,
+      "bowl": 0.0241
+     },
+     "pairs": {
+      "bat": 40,
+      "bowl": 35
+     },
+     "players": 40,
+     "harmonicBalls": {
+      "bat": 2612,
+      "bowl": 2369
+     }
+    },
+    {
+     "code": "CPL",
+     "bat": 0.942,
+     "bowl": 0.939,
+     "delta": {
+      "bat": 0.0579,
+      "bowl": 0.0608
+     },
+     "raw": {
+      "bat": 0.0497,
+      "bowl": 0.0536
+     },
+     "pairs": {
+      "bat": 87,
+      "bowl": 79
+     },
+     "players": 62,
+     "harmonicBalls": {
+      "bat": 6770,
+      "bowl": 6711
+     }
+    },
+    {
+     "code": "SA20",
+     "bat": 0.955,
+     "bowl": 0.956,
+     "delta": {
+      "bat": 0.0449,
+      "bowl": 0.0442
+     },
+     "raw": {
+      "bat": 0.0289,
+      "bowl": 0.0262
+     },
+     "pairs": {
+      "bat": 6,
+      "bowl": 9
+     },
+     "players": 15,
+     "harmonicBalls": {
+      "bat": 790,
+      "bowl": 804
+     }
+    },
+    {
+     "code": "ILT20",
+     "bat": 0.912,
+     "bowl": 0.946,
+     "delta": {
+      "bat": 0.088,
+      "bowl": 0.054
+     },
+     "raw": {
+      "bat": 0.1546,
+      "bowl": -0.0046
+     },
+     "pairs": {
+      "bat": 8,
+      "bowl": 7
+     },
+     "players": 14,
+     "harmonicBalls": {
+      "bat": 677,
+      "bowl": 684
+     }
+    },
+    {
+     "code": "MLC",
+     "bat": 0.912,
+     "bowl": 0.942,
+     "delta": {
+      "bat": 0.0882,
+      "bowl": 0.0583
+     },
+     "raw": {
+      "bat": 0.1489,
+      "bowl": 0.0193
+     },
+     "pairs": {
+      "bat": 10,
+      "bowl": 11
+     },
+     "players": 19,
+     "harmonicBalls": {
+      "bat": 748,
+      "bowl": 751
+     }
+    },
+    {
+     "code": "BLAST",
+     "bat": 0.912,
+     "bowl": 0.927,
+     "delta": {
+      "bat": 0.0881,
+      "bowl": 0.0728
+     },
+     "raw": {
+      "bat": 0.0926,
+      "bowl": 0.0698
+     },
+     "pairs": {
+      "bat": 61,
+      "bowl": 75
+     },
+     "players": 67,
+     "harmonicBalls": {
+      "bat": 4479,
+      "bowl": 5940
+     }
+    },
+    {
+     "code": "LPL",
+     "bat": 0.895,
+     "bowl": 0.9,
+     "delta": {
+      "bat": 0.1047,
+      "bowl": 0.1002
+     },
+     "raw": {
+      "bat": -0.0407,
+      "bowl": 0.0382
+     },
+     "pairs": {
+      "bat": 5,
+      "bowl": 8
+     },
+     "players": 9,
+     "harmonicBalls": {
+      "bat": 264,
+      "bowl": 796
+     }
+    },
+    {
+     "code": "BPL",
+     "bat": 0.914,
+     "bowl": 0.906,
+     "delta": {
+      "bat": 0.0864,
+      "bowl": 0.0941
+     },
+     "raw": {
+      "bat": 0.06,
+      "bowl": 0.0751
+     },
+     "pairs": {
+      "bat": 39,
+      "bowl": 38
+     },
+     "players": 33,
+     "harmonicBalls": {
+      "bat": 3172,
+      "bowl": 3421
+     }
+    }
+   ]
+  },
+  "2025": {
+   "auctionDate": "2024-11-24",
+   "factors": [
+    {
+     "code": "T20I",
+     "bat": 0.948,
+     "bowl": 0.994,
+     "delta": {
+      "bat": 0.0516,
+      "bowl": 0.006
+     },
+     "raw": {
+      "bat": 0.0541,
+      "bowl": 0.0047
+     },
+     "pairs": {
+      "bat": 375,
+      "bowl": 364
+     },
+     "players": 241,
+     "harmonicBalls": {
+      "bat": 31875,
+      "bowl": 28888
+     }
+    },
+    {
+     "code": "T20IA",
+     "bat": 0.643,
+     "bowl": 0.701,
+     "delta": {
+      "bat": 0.357,
+      "bowl": 0.2986
+     },
+     "raw": {
+      "bat": 0.3895,
+      "bowl": 0.1547
+     },
+     "pairs": {
+      "bat": 9,
+      "bowl": 17
+     },
+     "players": 21,
+     "harmonicBalls": {
+      "bat": 542,
+      "bowl": 892
+     }
+    },
+    {
+     "code": "SMAT",
+     "bat": 0.794,
+     "bowl": 0.912,
+     "delta": {
+      "bat": 0.206,
+      "bowl": 0.0883
+     },
+     "raw": {
+      "bat": 0.229,
+      "bowl": 0.0804
+     },
+     "pairs": {
+      "bat": 133,
+      "bowl": 150
+     },
+     "players": 128,
+     "harmonicBalls": {
+      "bat": 9377,
+      "bowl": 10084
+     }
+    },
+    {
+     "code": "BBL",
+     "bat": 0.927,
+     "bowl": 0.975,
+     "delta": {
+      "bat": 0.0726,
+      "bowl": 0.025
+     },
+     "raw": {
+      "bat": 0.0766,
+      "bowl": 0.0152
+     },
+     "pairs": {
+      "bat": 104,
+      "bowl": 119
+     },
+     "players": 93,
+     "harmonicBalls": {
+      "bat": 7832,
+      "bowl": 8883
+     }
+    },
+    {
+     "code": "PSL",
+     "bat": 0.927,
+     "bowl": 0.961,
+     "delta": {
+      "bat": 0.0733,
+      "bowl": 0.0388
+     },
+     "raw": {
+      "bat": 0.0855,
+      "bowl": 0.0179
+     },
+     "pairs": {
+      "bat": 41,
+      "bowl": 38
+     },
+     "players": 42,
+     "harmonicBalls": {
+      "bat": 2722,
+      "bowl": 2527
+     }
+    },
+    {
+     "code": "CPL",
+     "bat": 0.933,
+     "bowl": 0.934,
+     "delta": {
+      "bat": 0.0667,
+      "bowl": 0.0663
+     },
+     "raw": {
+      "bat": 0.0624,
+      "bowl": 0.0616
+     },
+     "pairs": {
+      "bat": 98,
+      "bowl": 86
+     },
+     "players": 70,
+     "harmonicBalls": {
+      "bat": 7623,
+      "bowl": 7311
+     }
+    },
+    {
+     "code": "SA20",
+     "bat": 0.977,
+     "bowl": 0.954,
+     "delta": {
+      "bat": 0.0229,
+      "bowl": 0.0461
+     },
+     "raw": {
+      "bat": -0.0131,
+      "bowl": 0.0393
+     },
+     "pairs": {
+      "bat": 19,
+      "bowl": 17
+     },
+     "players": 26,
+     "harmonicBalls": {
+      "bat": 1879,
+      "bowl": 1463
+     }
+    },
+    {
+     "code": "ILT20",
+     "bat": 0.905,
+     "bowl": 0.955,
+     "delta": {
+      "bat": 0.0952,
+      "bowl": 0.0455
+     },
+     "raw": {
+      "bat": 0.1454,
+      "bowl": 0.0098
+     },
+     "pairs": {
+      "bat": 16,
+      "bowl": 19
+     },
+     "players": 24,
+     "harmonicBalls": {
+      "bat": 1256,
+      "bowl": 1709
+     }
+    },
+    {
+     "code": "MLC",
+     "bat": 0.934,
+     "bowl": 0.957,
+     "delta": {
+      "bat": 0.0661,
+      "bowl": 0.043
+     },
+     "raw": {
+      "bat": 0.0596,
+      "bowl": 0.0036
+     },
+     "pairs": {
+      "bat": 21,
+      "bowl": 25
+     },
+     "players": 31,
+     "harmonicBalls": {
+      "bat": 1512,
+      "bowl": 1713
+     }
+    },
+    {
+     "code": "BLAST",
+     "bat": 0.904,
+     "bowl": 0.927,
+     "delta": {
+      "bat": 0.0961,
+      "bowl": 0.073
+     },
+     "raw": {
+      "bat": 0.1046,
+      "bowl": 0.0701
+     },
+     "pairs": {
+      "bat": 65,
+      "bowl": 77
+     },
+     "players": 69,
+     "harmonicBalls": {
+      "bat": 4716,
+      "bowl": 6058
+     }
+    },
+    {
+     "code": "LPL",
+     "bat": 0.895,
+     "bowl": 0.922,
+     "delta": {
+      "bat": 0.1051,
+      "bowl": 0.0781
+     },
+     "raw": {
+      "bat": -0.0041,
+      "bowl": -0.0057
+     },
+     "pairs": {
+      "bat": 6,
+      "bowl": 15
+     },
+     "players": 15,
+     "harmonicBalls": {
+      "bat": 340,
+      "bowl": 1251
+     }
+    },
+    {
+     "code": "BPL",
+     "bat": 0.907,
+     "bowl": 0.907,
+     "delta": {
+      "bat": 0.0928,
+      "bowl": 0.0927
+     },
+     "raw": {
+      "bat": 0.0721,
+      "bowl": 0.0741
+     },
+     "pairs": {
+      "bat": 41,
+      "bowl": 42
+     },
+     "players": 35,
+     "harmonicBalls": {
+      "bat": 3295,
+      "bowl": 3650
+     }
+    }
+   ]
+  },
+  "2026": {
+   "auctionDate": "2025-12-16",
+   "factors": [
+    {
+     "code": "T20I",
+     "bat": 0.948,
+     "bowl": 0.996,
+     "delta": {
+      "bat": 0.0522,
+      "bowl": 0.0044
+     },
+     "raw": {
+      "bat": 0.0545,
+      "bowl": 0.0031
+     },
+     "pairs": {
+      "bat": 402,
+      "bowl": 387
+     },
+     "players": 254,
+     "harmonicBalls": {
+      "bat": 34202,
+      "bowl": 30811
+     }
+    },
+    {
+     "code": "T20IA",
+     "bat": 0.643,
+     "bowl": 0.703,
+     "delta": {
+      "bat": 0.357,
+      "bowl": 0.2971
+     },
+     "raw": {
+      "bat": 0.3895,
+      "bowl": 0.1551
+     },
+     "pairs": {
+      "bat": 9,
+      "bowl": 18
+     },
+     "players": 21,
+     "harmonicBalls": {
+      "bat": 542,
+      "bowl": 931
+     }
+    },
+    {
+     "code": "SMAT",
+     "bat": 0.79,
+     "bowl": 0.914,
+     "delta": {
+      "bat": 0.2097,
+      "bowl": 0.0864
+     },
+     "raw": {
+      "bat": 0.2333,
+      "bowl": 0.0781
+     },
+     "pairs": {
+      "bat": 135,
+      "bowl": 152
+     },
+     "players": 128,
+     "harmonicBalls": {
+      "bat": 9518,
+      "bowl": 10184
+     }
+    },
+    {
+     "code": "BBL",
+     "bat": 0.929,
+     "bowl": 0.973,
+     "delta": {
+      "bat": 0.0713,
+      "bowl": 0.0272
+     },
+     "raw": {
+      "bat": 0.0747,
+      "bowl": 0.0181
+     },
+     "pairs": {
+      "bat": 109,
+      "bowl": 122
+     },
+     "players": 97,
+     "harmonicBalls": {
+      "bat": 8241,
+      "bowl": 9070
+     }
+    },
+    {
+     "code": "PSL",
+     "bat": 0.927,
+     "bowl": 0.961,
+     "delta": {
+      "bat": 0.0733,
+      "bowl": 0.0388
+     },
+     "raw": {
+      "bat": 0.0855,
+      "bowl": 0.0179
+     },
+     "pairs": {
+      "bat": 41,
+      "bowl": 38
+     },
+     "players": 42,
+     "harmonicBalls": {
+      "bat": 2722,
+      "bowl": 2527
+     }
+    },
+    {
+     "code": "CPL",
+     "bat": 0.938,
+     "bowl": 0.934,
+     "delta": {
+      "bat": 0.062,
+      "bowl": 0.0661
+     },
+     "raw": {
+      "bat": 0.0564,
+      "bowl": 0.0615
+     },
+     "pairs": {
+      "bat": 103,
+      "bowl": 91
+     },
+     "players": 72,
+     "harmonicBalls": {
+      "bat": 8051,
+      "bowl": 7685
+     }
+    },
+    {
+     "code": "SA20",
+     "bat": 0.979,
+     "bowl": 0.964,
+     "delta": {
+      "bat": 0.0208,
+      "bowl": 0.0364
+     },
+     "raw": {
+      "bat": -0.0063,
+      "bowl": 0.021
+     },
+     "pairs": {
+      "bat": 28,
+      "bowl": 26
+     },
+     "players": 33,
+     "harmonicBalls": {
+      "bat": 2684,
+      "bowl": 2198
+     }
+    },
+    {
+     "code": "ILT20",
+     "bat": 0.918,
+     "bowl": 0.958,
+     "delta": {
+      "bat": 0.0818,
+      "bowl": 0.0423
+     },
+     "raw": {
+      "bat": 0.0952,
+      "bowl": 0.0165
+     },
+     "pairs": {
+      "bat": 31,
+      "bowl": 34
+     },
+     "players": 35,
+     "harmonicBalls": {
+      "bat": 2187,
+      "bowl": 2678
+     }
+    },
+    {
+     "code": "MLC",
+     "bat": 0.93,
+     "bowl": 0.955,
+     "delta": {
+      "bat": 0.0697,
+      "bowl": 0.0448
+     },
+     "raw": {
+      "bat": 0.0693,
+      "bowl": 0.0187
+     },
+     "pairs": {
+      "bat": 31,
+      "bowl": 34
+     },
+     "players": 35,
+     "harmonicBalls": {
+      "bat": 2289,
+      "bowl": 2413
+     }
+    },
+    {
+     "code": "BLAST",
+     "bat": 0.9,
+     "bowl": 0.925,
+     "delta": {
+      "bat": 0.1003,
+      "bowl": 0.0752
+     },
+     "raw": {
+      "bat": 0.11,
+      "bowl": 0.0733
+     },
+     "pairs": {
+      "bat": 71,
+      "bowl": 82
+     },
+     "players": 71,
+     "harmonicBalls": {
+      "bat": 5204,
+      "bowl": 6354
+     }
+    },
+    {
+     "code": "LPL",
+     "bat": 0.895,
+     "bowl": 0.922,
+     "delta": {
+      "bat": 0.1051,
+      "bowl": 0.0781
+     },
+     "raw": {
+      "bat": -0.0041,
+      "bowl": -0.0057
+     },
+     "pairs": {
+      "bat": 6,
+      "bowl": 15
+     },
+     "players": 15,
+     "harmonicBalls": {
+      "bat": 340,
+      "bowl": 1251
+     }
+    },
+    {
+     "code": "BPL",
+     "bat": 0.907,
+     "bowl": 0.909,
+     "delta": {
+      "bat": 0.0928,
+      "bowl": 0.0913
+     },
+     "raw": {
+      "bat": 0.0721,
+      "bowl": 0.0728
+     },
+     "pairs": {
+      "bat": 41,
+      "bowl": 45
+     },
+     "players": 36,
+     "harmonicBalls": {
+      "bat": 3295,
+      "bowl": 3880
+     }
+    }
+   ]
+  },
+  "2027": {
+   "auctionDate": "2026-12-16",
+   "factors": [
+    {
+     "code": "T20I",
+     "bat": 0.942,
+     "bowl": 1.002,
+     "delta": {
+      "bat": 0.0583,
+      "bowl": -0.0018
+     },
+     "raw": {
+      "bat": 0.0609,
+      "bowl": -0.0035
+     },
+     "pairs": {
+      "bat": 429,
+      "bowl": 414
+     },
+     "players": 266,
+     "harmonicBalls": {
+      "bat": 37150,
+      "bowl": 33367
+     }
+    },
+    {
+     "code": "T20IA",
+     "bat": 0.64,
+     "bowl": 0.731,
+     "delta": {
+      "bat": 0.3598,
+      "bowl": 0.2686
+     },
+     "raw": {
+      "bat": 0.3932,
+      "bowl": 0.1131
+     },
+     "pairs": {
+      "bat": 12,
+      "bowl": 25
+     },
+     "players": 31,
+     "harmonicBalls": {
+      "bat": 729,
+      "bowl": 1309
+     }
+    },
+    {
+     "code": "SMAT",
+     "bat": 0.778,
+     "bowl": 0.913,
+     "delta": {
+      "bat": 0.2217,
+      "bowl": 0.0871
+     },
+     "raw": {
+      "bat": 0.2446,
+      "bowl": 0.0805
+     },
+     "pairs": {
+      "bat": 160,
+      "bowl": 182
+     },
+     "players": 156,
+     "harmonicBalls": {
+      "bat": 11092,
+      "bowl": 12393
+     }
+    },
+    {
+     "code": "BBL",
+     "bat": 0.933,
+     "bowl": 0.969,
+     "delta": {
+      "bat": 0.0666,
+      "bowl": 0.0311
+     },
+     "raw": {
+      "bat": 0.0685,
+      "bowl": 0.0234
+     },
+     "pairs": {
+      "bat": 113,
+      "bowl": 127
+     },
+     "players": 101,
+     "harmonicBalls": {
+      "bat": 8554,
+      "bowl": 9333
+     }
+    },
+    {
+     "code": "PSL",
+     "bat": 0.927,
+     "bowl": 0.961,
+     "delta": {
+      "bat": 0.0733,
+      "bowl": 0.0388
+     },
+     "raw": {
+      "bat": 0.0855,
+      "bowl": 0.0179
+     },
+     "pairs": {
+      "bat": 41,
+      "bowl": 38
+     },
+     "players": 42,
+     "harmonicBalls": {
+      "bat": 2722,
+      "bowl": 2527
+     }
+    },
+    {
+     "code": "CPL",
+     "bat": 0.929,
+     "bowl": 0.94,
+     "delta": {
+      "bat": 0.0711,
+      "bowl": 0.0598
+     },
+     "raw": {
+      "bat": 0.0685,
+      "bowl": 0.0536
+     },
+     "pairs": {
+      "bat": 108,
+      "bowl": 96
+     },
+     "players": 74,
+     "harmonicBalls": {
+      "bat": 8382,
+      "bowl": 8131
+     }
+    },
+    {
+     "code": "SA20",
+     "bat": 0.96,
+     "bowl": 0.971,
+     "delta": {
+      "bat": 0.0402,
+      "bowl": 0.0286
+     },
+     "raw": {
+      "bat": 0.0335,
+      "bowl": 0.0097
+     },
+     "pairs": {
+      "bat": 40,
+      "bowl": 33
+     },
+     "players": 39,
+     "harmonicBalls": {
+      "bat": 3667,
+      "bowl": 2824
+     }
+    },
+    {
+     "code": "ILT20",
+     "bat": 0.91,
+     "bowl": 0.969,
+     "delta": {
+      "bat": 0.0905,
+      "bowl": 0.0312
+     },
+     "raw": {
+      "bat": 0.1073,
+      "bowl": 0.0046
+     },
+     "pairs": {
+      "bat": 40,
+      "bowl": 42
+     },
+     "players": 41,
+     "harmonicBalls": {
+      "bat": 3063,
+      "bowl": 3657
+     }
+    },
+    {
+     "code": "MLC",
+     "bat": 0.936,
+     "bowl": 0.945,
+     "delta": {
+      "bat": 0.064,
+      "bowl": 0.0554
+     },
+     "raw": {
+      "bat": 0.0586,
+      "bowl": 0.0439
+     },
+     "pairs": {
+      "bat": 39,
+      "bowl": 43
+     },
+     "players": 41,
+     "harmonicBalls": {
+      "bat": 2808,
+      "bowl": 3177
+     }
+    },
+    {
+     "code": "BLAST",
+     "bat": 0.899,
+     "bowl": 0.925,
+     "delta": {
+      "bat": 0.101,
+      "bowl": 0.0752
+     },
+     "raw": {
+      "bat": 0.1108,
+      "bowl": 0.0733
+     },
+     "pairs": {
+      "bat": 73,
+      "bowl": 82
+     },
+     "players": 72,
+     "harmonicBalls": {
+      "bat": 5358,
+      "bowl": 6354
+     }
+    },
+    {
+     "code": "LPL",
+     "bat": 0.895,
+     "bowl": 0.924,
+     "delta": {
+      "bat": 0.1051,
+      "bowl": 0.0762
+     },
+     "raw": {
+      "bat": -0.0041,
+      "bowl": -0.0032
+     },
+     "pairs": {
+      "bat": 6,
+      "bowl": 16
+     },
+     "players": 16,
+     "harmonicBalls": {
+      "bat": 340,
+      "bowl": 1379
+     }
+    },
+    {
+     "code": "BPL",
+     "bat": 0.907,
+     "bowl": 0.913,
+     "delta": {
+      "bat": 0.0928,
+      "bowl": 0.0872
+     },
+     "raw": {
+      "bat": 0.0721,
+      "bowl": 0.0669
+     },
+     "pairs": {
+      "bat": 41,
+      "bowl": 48
+     },
+     "players": 37,
+     "harmonicBalls": {
+      "bat": 3295,
+      "bowl": 4051
+     }
+    }
+   ]
+  }
+ }
+}
