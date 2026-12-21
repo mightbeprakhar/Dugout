@@ -379,6 +379,20 @@ async function main() {
     else misses.push(`${id}: no Wikidata match`);
   }
 
+  // One Wikidata entry is one person: when two players matched the same one (two Amit Mishras, Karan and
+  // Karn Sharma), keep it only for the single notable one, else for neither. Overrides decide the rest.
+  const byQid = new Map<string, string[]>();
+  for (const [id, m] of match) if (!overrides[id]?.qid) byQid.set(m.e.id, [...(byQid.get(m.e.id) ?? []), id]);
+  for (const [qid, ids] of byQid) {
+    if (ids.length < 2) continue;
+    const notable = ids.filter(id => list.find(p => p.id === id)?.notable);
+    for (const id of ids) {
+      if (notable.length === 1 && id === notable[0]) continue;
+      match.delete(id);
+      misses.push(`${id}: ${qid} also matched ${ids.filter(x => x !== id).join(', ')}`);
+    }
+  }
+
   // 3. Licences, in batches.
   const fileOf = new Map<string, string>();
   for (const p of list) {

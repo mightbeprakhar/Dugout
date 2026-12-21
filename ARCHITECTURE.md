@@ -94,7 +94,7 @@ Next.js (App Router) + TypeScript + Tailwind + Framer Motion; Canvas/WebGL for b
 
 ## Hard constraints
 
-- **Player photos only from Wikimedia Commons under free licences** (CC0, CC BY, CC BY-SA, public domain, GODL-India), fetched by `npm run data:photos` (`scripts/data/photos.ts`) into `public/players/<id>.webp`, with every photographer and licence in `data/photos/credits.json`, listed on `/credits`. Never agency, IPL or BCCI photos. Players without a free photo keep our illustrated card (`Portrait.tsx`). A test checks every photo is credited and freely licensed.
+- **Player photos only from Wikimedia Commons under free licences** (CC0, CC BY, CC BY-SA, public domain, GODL-India), fetched by `npm run data:photos` (`scripts/data/photos.ts`) into `public/players/<id>.webp`, with every photographer and licence in `data/photos/credits.json`, listed on `/credits`. Never agency photos, and IPL, franchise or BCCI photos only where the owner released them under a free licence (KKR's and Sunrisers' own CC BY uploads, say). `overrides.json` skips wrong matches and unusable crops; the script never gives one Wikidata entry to two players unless exactly one of them is notable. Players without a free photo keep our illustrated card (`Portrait.tsx`). A test checks every photo is credited and freely licensed.
 - **No team logos**: they're the franchises' trademarks. Team colours + short names instead.
 - Must be smooth on a mid-range Android phone: 60 fps animations, first screen < 2 s on mobile data, respect `prefers-reduced-motion`.
 - Big touch targets on phones; keyboard shortcuts on desktop (Space = bid, P = pass, S = sim set, I = full player card, Esc = pause / close the card or dialog).
