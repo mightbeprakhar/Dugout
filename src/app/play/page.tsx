@@ -7,15 +7,15 @@ import { Backdrop } from '../../components/Backdrop';
 import { Game, Loading } from '../../components/Game';
 import { TeamTile } from '../../components/TeamTile';
 import { BottomBar, Button, FramePanel, HeaderBar, SectionTitle, Wordmark } from '../../components/ui';
-import { RealismSlider, RetentionChoice, SpeedChoice } from '../../components/SettingsFields';
+import { CantBidChoice, RealismSlider, RetentionChoice, SpeedChoice } from '../../components/SettingsFields';
 import { clearLocalSave, hasLocalSave, localSaveSeason, useLocalRoom, type LocalSetup } from '../../client/useLocalRoom';
 import type { Control } from '../../client/types';
 import { useSeason } from '../../client/useSeason';
 import { availableSeasons, getSeasonMeta, latestSeason } from '../../data/load';
 import { SeasonPicker } from '../../components/SeasonPicker';
 import type { TeamId } from '../../engine/types';
-import type { RetentionMode, Speed } from '../../room/protocol';
-import { savedName } from '../../lib/identity';
+import type { CantBidMode, RetentionMode, Speed } from '../../room/protocol';
+import { savedCantBid, saveCantBid, savedName } from '../../lib/identity';
 import { unlockAudio } from '../../lib/sound';
 
 const KEYS = ['1', '2', '3'];
@@ -66,9 +66,10 @@ function Setup({ shared, initialSeason, onStart }: { shared: boolean; initialSea
   const [realism, setRealism] = useState(0.7);
   const [speed, setSpeed] = useState<Speed>('normal');
   const [retentions, setRetentions] = useState<RetentionMode>('real');
+  const [cantBid, setCantBid] = useState<CantBidMode>('speed');
   const max = shared ? 3 : 1;
 
-  useEffect(() => { const n = savedName(); if (n) setNames(x => [n, x[1]!, x[2]!]); }, []);
+  useEffect(() => { const n = savedName(); if (n) setNames(x => [n, x[1]!, x[2]!]); setCantBid(savedCantBid()); }, []);
 
   const toggle = (id: TeamId) => {
     setPicked(p => p.includes(id) ? p.filter(x => x !== id) : max === 1 ? [id] : p.length < max ? [...p, id] : p);
@@ -77,6 +78,7 @@ function Setup({ shared, initialSeason, onStart }: { shared: boolean; initialSea
   const start = () => onStart({
     players: picked.map((team, i) => ({ team, name: names[i]?.trim() || (shared ? `Player ${i + 1}` : 'You') })),
     settings: { season, realism, speed, retentions },
+    cantBid,
   });
 
   return (
@@ -128,6 +130,7 @@ function Setup({ shared, initialSeason, onStart }: { shared: boolean; initialSea
           <RealismSlider value={realism} onChange={setRealism} />
           <SpeedChoice value={speed} onChange={setSpeed} />
           <div className="sm:col-span-2"><RetentionChoice season={season} value={retentions} onChange={setRetentions} /></div>
+          <div className="sm:col-span-2"><CantBidChoice value={cantBid} note={shared ? 'For everyone at this screen' : undefined} onChange={m => { setCantBid(m); saveCantBid(m); }} /></div>
         </FramePanel>
       </main>
 

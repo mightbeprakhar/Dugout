@@ -7,7 +7,8 @@ import { useSeason } from '../client/useSeason';
 import { getSeasonMeta } from '../data/load';
 import { Backdrop } from './Backdrop';
 import { SeasonPicker } from './SeasonPicker';
-import { RealismSlider, RetentionChoice, SpeedChoice } from './SettingsFields';
+import { CantBidChoice, RealismSlider, RetentionChoice, SpeedChoice } from './SettingsFields';
+import { saveCantBid } from '../lib/identity';
 import { TeamTile } from './TeamTile';
 import { BRow, BTable, BottomBar, Button, FramePanel, HeaderBar, SectionTitle, Wordmark, cx } from './ui';
 import { teamInk } from '../lib/teamInk';
@@ -85,6 +86,9 @@ export function Lobby({ client, code, onExit }: { client: RoomClient; code: stri
           <SpeedChoice value={view.settings.speed} disabled={!isHost} onChange={speed => client.send({ t: 'settings', settings: { speed } })} />
           <div className="sm:col-span-2">
             <RetentionChoice season={view.settings.season} value={view.settings.retentions ?? 'real'} disabled={!isHost} onChange={retentions => client.send({ t: 'settings', settings: { retentions } })} />
+          </div>
+          <div className="sm:col-span-2">
+            <CantBidChoice value={me?.cantBid ?? 'speed'} note="Your own choice, not the host’s" onChange={mode => { saveCantBid(mode); client.send({ t: 'cantBid', mode }); }} />
           </div>
         </FramePanel>
       </main>

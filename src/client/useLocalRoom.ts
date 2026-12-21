@@ -3,7 +3,7 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { RoomCore, type Snapshot } from '../room/core';
-import type { ClientMsg, PublicAuction, RoomSettings, RoomView } from '../room/protocol';
+import type { CantBidMode, ClientMsg, PublicAuction, RoomSettings, RoomView } from '../room/protocol';
 import type { TeamId } from '../engine/types';
 import type { RoomClient } from './types';
 
@@ -12,6 +12,8 @@ export const LOCAL_SAVE_KEY = 'dugout:local-save';
 export interface LocalSetup {
   players: { name: string; team: TeamId }[];
   settings: RoomSettings;
+  /** Lots nobody here can bid on: speed through them (default) or watch them. */
+  cantBid?: CantBidMode;
 }
 
 export function hasLocalSave(): boolean {
@@ -66,6 +68,7 @@ export function useLocalRoom(setup: LocalSetup | null): RoomClient {
         c.connect(`p${i + 1}`, p.name);
         c.handle(`p${i + 1}`, { t: 'claim', team: p.team });
       });
+      if (setup.cantBid === 'watch') c.handle('p1', { t: 'cantBid', mode: 'watch' });
       c.start();
     } else {
       try {

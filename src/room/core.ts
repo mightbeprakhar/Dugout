@@ -10,8 +10,8 @@ import { aiRetention, checkRetention, choosable, hasRetentionRound, realKeep, sq
 import { next, seedFrom } from '../engine/rng';
 import { personalityOf, reaction } from '../engine/personality';
 import { availableSeasons, getSeason, getSeasonMeta, latestSeason } from '../data/load';
-import { AWAY_LOTS, HAMMER_MS, RETENTION_ADD_MS, RETENTION_MAX_MS, RETENTION_MS, REVEAL_MS, RTM_MS } from './protocol';
-import type { ClientMsg, GameEvent, Member, PublicAuction, PublicLot, RetentionView, RoomSettings, RoomView, Speed, Stage } from './protocol';
+import { AWAY_LOTS, HAMMER_MS, RETENTION_ADD_MS, RETENTION_MAX_MS, RETENTION_MS, QUICK_REVEAL_MS, REVEAL_MS, RTM_MS } from './protocol';
+import type { BlockReason, ClientMsg, GameEvent, Member, PublicAuction, PublicLot, RetentionView, RoomSettings, RoomView, Speed, Stage } from './protocol';
 
 export interface Scheduler {
   now(): number;
@@ -152,6 +152,7 @@ export class RoomCore {
       case 'pass': return m.team === msg.team ? this.acting(m, this.pass(msg.team)) : 'That is not your franchise';
       case 'rtm': return m.team === msg.team ? this.acting(m, this.humanRtm(msg.team, msg)) : 'That is not your franchise';
       case 'autopass': return m.team === msg.team ? this.setAutoPass(m, msg.on) : 'That is not your franchise';
+      case 'cantBid': return this.setCantBid(m, msg.mode);
       case 'stars': this.stars.set(m.id, new Set(msg.ids.slice(0, 300))); return null;
       case 'sim': return isHost ? this.sim(msg.until) : 'Only the host can skip ahead';
       case 'pause': return isHost ? this.pause() : 'Only the host can pause';
@@ -176,6 +177,16 @@ export class RoomCore {
     if (on) m.autoPass = 'on'; else delete m.autoPass;
     this.idle.set(m.id, 0);
     if (on) this.applyAutoPass(m);
+    this.changed(false);
+    this.checkFastResolve();
+    return null;
+  }
+
+  private setCantBid(m: Member, mode: unknown): string | null {
+    if (mode !== 'speed' && mode !== 'watch') return 'Unknown setting';
+    for (const x of this.local ? this.members : [m]) {
+      if (mode === 'watch') x.cantBid = 'watch'; else delete x.cantBid;
+    }
     this.changed(false);
     this.checkFastResolve();
     return null;
@@ -356,6 +367,7 @@ export class RoomCore {
     if (s.phase === 'finished' || !s.lot) return this.toResults();
     this.passed.clear();
     this.acted.clear();
+    this.quick = null;
     for (const m of this.members) this.applyAutoPass(m);
     this.totalMs = this.hammerMs();
     if (!keepEvent) this.emit({ kind: 'lot', playerId: s.lot.playerId });
@@ -436,16 +448,39 @@ export class RoomCore {
       .filter(t => canBid(this.data, s, t).ok);
   }
 
-  /** If no human is in the running and no human leads, settle the lot among the AI teams at once. */
+  /** Human franchises that can't bid on the open lot whatever they do, and why. */
+  blockedHumans(): Partial<Record<TeamId, BlockReason>> {
+    const s = this.state;
+    const out: Partial<Record<TeamId, BlockReason>> = {};
+    if (!s?.lot || s.lot.status !== 'open') return out;
+    for (const m of this.members) {
+      if (!m.team || !s.teams[m.team]?.human || s.lot.leader === m.team) continue;
+      const r = canBid(this.data, s, m.team);
+      if (!r.ok && isBlock(r.reason)) out[m.team] = r.reason;
+    }
+    return out;
+  }
+
+  /**
+   * If no human is in the running and no human leads, settle the lot among the AI teams at once,
+   * unless someone who can't bid on it chose to watch such lots (and hasn't passed on this one).
+   */
   private checkFastResolve(): void {
     const s = this.state;
     if (!s || this.stage !== 'bidding' || !s.lot || s.lot.status !== 'open') return;
     if (this.activeHumans().length) return;
     if (s.lot.leader && s.teams[s.lot.leader]?.human) return;
+    const blocked = this.blockedHumans();
+    const watching = this.members.some(m => m.team && m.online && m.cantBid === 'watch' && blocked[m.team] && !this.passed.has(m.team));
+    if (watching) return;
     const anyHumanCould = this.members.some(m => m.team && canBid(this.data, s, m.team).ok);
+    this.quick = Object.keys(blocked).length ? blocked : null;
     simulateLot(this.data, s, false);
-    this.afterHammer(anyHumanCould ? 0.6 : 0.35);
+    this.afterHammer(anyHumanCould ? 0.6 : 0.35, this.quick ? QUICK_REVEAL_MS[this.settings.speed] : 0);
   }
+
+  /** The human franchises that couldn't bid on the lot being settled at once, for the reveal. */
+  private quick: Partial<Record<TeamId, BlockReason>> | null = null;
 
   private hammer(): void {
     const s = this.state;
@@ -456,20 +491,22 @@ export class RoomCore {
   }
 
   /** After the hammer: an RTM decision if one is due, else SOLD / UNSOLD. */
-  private afterHammer(scale: number): void {
+  private afterHammer(scale: number, minMs = 0): void {
     const s = this.state!;
-    if (s.lot?.status !== 'rtm') return this.reveal(scale);
     this.rtmScale = scale;
+    this.rtmMinMs = minMs;
+    if (s.lot?.status !== 'rtm') return this.reveal(scale, minMs);
     this.rtmStep();
   }
 
   private rtmScale = 1;
+  private rtmMinMs = 0;
 
   /** Run the pending RTM step: the AI decides after a beat, a human gets RTM_MS (an offline human counts as no). */
   private rtmStep(): void {
     const s = this.state!;
     const lot = s.lot!;
-    if (lot.status !== 'rtm') return this.reveal(this.rtmScale);
+    if (lot.status !== 'rtm') return this.reveal(this.rtmScale, this.rtmMinMs);
     this.clearTimers();
     this.stage = 'rtm';
     this.auctionRev++;
@@ -506,17 +543,18 @@ export class RoomCore {
     return null;
   }
 
-  private reveal(scale: number): void {
+  private reveal(scale: number, minMs = 0): void {
     const s = this.state!;
     const lot = s.lot!;
     this.clearTimers();
     this.stage = 'hammer';
     this.auctionRev++;
     const last = s.log[s.log.length - 1];
+    const quick = this.quick ? { quick: this.quick } : {};
     this.emit(lot.status === 'sold'
-      ? { kind: 'sold', playerId: lot.playerId, team: lot.leader!, priceLakh: lot.bidLakh!, ...(last?.kind === 'sold' && last.rtm ? { rtm: true } : {}) }
-      : { kind: 'unsold', playerId: lot.playerId });
-    this.timers.next = this.sched.set(() => this.advance(), Math.round(REVEAL_MS[this.settings.speed] * scale));
+      ? { kind: 'sold', playerId: lot.playerId, team: lot.leader!, priceLakh: lot.bidLakh!, ...(last?.kind === 'sold' && last.rtm ? { rtm: true } : {}), ...quick }
+      : { kind: 'unsold', playerId: lot.playerId, ...quick });
+    this.timers.next = this.sched.set(() => this.advance(), Math.max(minMs, Math.round(REVEAL_MS[this.settings.speed] * scale)));
     this.changed(true);
   }
 
@@ -705,6 +743,8 @@ export function publicAuction(s: AuctionState): PublicAuction {
 }
 
 /** The no-decision default when an RTM clock runs out: don't use it, don't raise. */
+const isBlock = (r: string | undefined): r is BlockReason => r === 'overseas-full' || r === 'squad-full' || r === 'purse';
+
 function defaultRtm(s: AuctionState): RtmAction {
   const stage = s.lot!.rtm!.stage;
   return stage === 'raise' ? { kind: 'raise', toLakh: null } : { kind: stage, use: false };

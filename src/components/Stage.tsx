@@ -10,6 +10,7 @@ import { money, ROLE_LABEL, setLabel } from '../lib/format';
 import { teamMeta } from '../lib/squads';
 import { teamFill, teamInk } from '../lib/teamInk';
 import type { PublicAuction, PublicLot, RoomView } from '../room/protocol';
+import type { Block } from '../lib/bidding';
 import { Portrait } from './Portrait';
 import { BRow, BTable, FramePanel, PhotoFrame, cx } from './ui';
 import { useCard, usePlayerCard } from './PlayerSheet';
@@ -29,9 +30,12 @@ interface Props {
   onCall: (c: Call) => void;
   showReality: boolean;
   wide: boolean;
+  /** Franchises here that can't bid on this lot, and why. */
+  blocks: { team: string; block: Block }[];
+  multi: boolean;
 }
 
-export function Stage({ data, auction, lot, view, receivedAt, onCall, showReality, wide }: Props) {
+export function Stage({ data, auction, lot, view, receivedAt, onCall, showReality, wide, blocks, multi }: Props) {
   const p = player(data, lot.playerId);
   const [call, setCall] = useState<Call>('none');
   useEffect(() => { setCall('none'); }, [lot.playerId, lot.bids.length]);
@@ -41,7 +45,7 @@ export function Stage({ data, auction, lot, view, receivedAt, onCall, showRealit
         <span className="truncate text-cyan">{auction.round === 2 ? 'Accelerated round' : setLabel(p.set)}</span>
         <span className="flex-none text-fg-2 lg:text-base"><span className="hidden lg:inline">Base price </span><span className="lg:hidden">Base </span>{money(p.basePriceLakh)}</span>
       </div>
-      <LotCard data={data} lot={lot} showReality={showReality} view={view} />
+      <LotCard data={data} lot={lot} showReality={showReality} view={view} blocks={blocks} multi={multi} />
       <BidPanel data={data} lot={lot} view={view} call={call} />
       <HammerTimer view={view} receivedAt={receivedAt} bids={lot.bids.length} segments={wide ? 30 : 20} onCall={c => { setCall(c); onCall(c); }} />
       <AnimatePresence>
@@ -55,7 +59,7 @@ function nameSize(name: string) {
   return name.length > 26 ? 'text-[22px] lg:text-[40px]' : name.length > 19 ? 'text-[26px] lg:text-[46px]' : 'text-[32px] lg:text-[58px]';
 }
 
-function LotCard({ data, lot, view, showReality }: { data: SeasonData; lot: PublicLot; view: RoomView; showReality: boolean }) {
+function LotCard({ data, lot, view, showReality, blocks, multi }: { data: SeasonData; lot: PublicLot; view: RoomView; showReality: boolean; blocks: Props['blocks']; multi: boolean }) {
   const p = player(data, lot.playerId);
   const card = useCard(data, p.id);
   const openCard = usePlayerCard();
@@ -103,6 +107,7 @@ function LotCard({ data, lot, view, showReality }: { data: SeasonData; lot: Publ
               </div>
             </div>
           </FramePanel>
+          {blocks.length > 0 && <CantBidBand blocks={blocks} multi={multi} />}
         </motion.div>
       </AnimatePresence>
       <div className="mt-2.5 lg:hidden"><RecordTable stats={card.record?.short ?? null} empty={card.empty} /></div>
@@ -113,7 +118,7 @@ function LotCard({ data, lot, view, showReality }: { data: SeasonData; lot: Publ
           <motion.div key={'stamp' + p.id} className="pointer-events-none absolute inset-0 z-10 grid place-items-center p-3"
             initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0, transition: { duration: 0.15 } }} transition={{ duration: 0.2 }}>
             <div className="absolute inset-0 bg-[rgb(2_3_9/0.6)]" />
-            <Stamp data={data} lot={lot} sold={!!sold} view={view} showReality={showReality} real={real ?? null} />
+            <Stamp data={data} lot={lot} sold={!!sold} view={view} showReality={showReality} real={real ?? null} blocks={blocks} multi={multi} />
           </motion.div>
         )}
       </AnimatePresence>
@@ -121,13 +126,25 @@ function LotCard({ data, lot, view, showReality }: { data: SeasonData; lot: Publ
   );
 }
 
-function Stamp({ data, lot, sold, view, showReality, real }: { data: SeasonData; lot: PublicLot; sold: boolean; view: RoomView; showReality: boolean; real: { team: string; priceLakh: number } | null }) {
+/** Under the lot card: why a franchise here can't bid on him. */
+function CantBidBand({ blocks, multi }: { blocks: Props['blocks']; multi: boolean }) {
+  return (
+    <div role="status" className="mt-1.5 grid gap-0.5 border-l-[3px] border-amber bg-[rgb(232_181_58/0.12)] px-3 py-1.5 text-sm font-bold text-amber lg:text-base">
+      {blocks.map(({ team, block }) => (
+        <span key={team} className="truncate"><span className="text-white">{multi ? `${team} can’t bid` : 'You can’t bid'}</span> · {block.text}</span>
+      ))}
+    </div>
+  );
+}
+
+function Stamp({ data, lot, sold, view, showReality, real, blocks, multi }: { data: SeasonData; lot: PublicLot; sold: boolean; view: RoomView; showReality: boolean; real: { team: string; priceLakh: number } | null; blocks: Props['blocks']; multi: boolean }) {
   const leader = sold ? teamMeta(data, lot.leader!) : null;
   const f = leader ? teamFill(leader.colors) : { bg: '#5b6785', fg: '#ffffff' };
   return (
     <FramePanel className="relative w-full max-w-[460px] px-5 py-3 text-center lg:py-5" style={{ background: f.bg, color: f.fg, ['--color-frame' as string]: 'rgba(255,255,255,.55)' }}>
       <div className="text-[44px] font-bold leading-none tracking-[0.12em] lg:text-[64px]">{sold ? 'Sold' : 'Unsold'}</div>
-      {leader && <div className="mt-1 text-base font-bold lg:text-lg">{leader.name} · {money(lot.bidLakh)}{view.event?.kind === 'sold' && view.event.rtm ? ' · RTM' : ''}</div>}
+      {leader && <div className="mt-1 text-base font-bold lg:text-lg">to <span className="sm:hidden">{leader.id}</span><span className="hidden sm:inline">{leader.name}</span> · {money(lot.bidLakh)}{view.event?.kind === 'sold' && view.event.rtm ? ' · RTM' : ''}</div>}
+      {blocks.length > 0 && <div className="mt-1 text-sm font-semibold opacity-90">{blocks.map(b => `${multi ? `${b.team} couldn’t bid` : 'You couldn’t bid'}: ${b.block.short}`).join(' · ')}</div>}
       {showReality && <Reality data={data} real={real} sameTeam={leader?.id ?? null} soldFor={sold ? lot.bidLakh : null} />}
     </FramePanel>
   );

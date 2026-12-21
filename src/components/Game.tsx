@@ -8,8 +8,9 @@ import { useSeason } from '../client/useSeason';
 import { bidStep } from '../engine/auction';
 import type { SeasonData, TeamId } from '../engine/types';
 import type { Control, RoomClient } from '../client/types';
-import type { RoomView } from '../room/protocol';
-import { bidBlock, nextBidFor } from '../lib/bidding';
+import type { BlockReason, CantBidMode, RoomView } from '../room/protocol';
+import { bidBlock, lastOverseasSlot, lotBlock, nextBidFor, type Block } from '../lib/bidding';
+import { saveCantBid } from '../lib/identity';
 import { money } from '../lib/format';
 import { squadOf, teamMeta } from '../lib/squads';
 import { skipWarning, type SkipWarning } from '../lib/skip';
@@ -77,6 +78,25 @@ function GameScreen({ client, controls, roomCode, onExit, data, base }: Props & 
   const rtmActor = rtmActorOf(lot);
   const rtmControl = controls.find(c => c.team === rtmActor) ?? null;
   const wide = useWide();
+  // Lots a franchise here can't bid on: the reason on the card and button, and a one-time notice per reason.
+  const cantBid: CantBidMode = view?.members.find(m => m.id === (controls[0]?.memberId ?? client.me))?.cantBid ?? 'speed';
+  const setCantBid = useCallback((mode: CantBidMode) => { saveCantBid(mode); send({ t: 'cantBid', mode }, controls[0]?.memberId); }, [send, controls]);
+  const blocks = useMemo(() => (view && auction ? controls.flatMap(c => { const b = lotBlock(data, auction, view, c.team); return b ? [{ team: c.team, block: b }] : []; }) : []), [view, auction, controls, data]);
+  const seenBlocks = useRef(new Set<string>());
+  const [notice, setNotice] = useState<string | null>(null);
+  useEffect(() => {
+    for (const { team, block } of blocks) {
+      const k = `${team}:${block.reason}`;
+      if (seenBlocks.current.has(k)) continue;
+      seenBlocks.current.add(k);
+      setNotice(noticeText(block.reason, cantBid, controls.length > 1 ? team : null));
+    }
+  }, [blocks, cantBid, controls.length]);
+  useEffect(() => {
+    if (!notice) return;
+    const id = setTimeout(() => setNotice(null), 9000);
+    return () => clearTimeout(id);
+  }, [notice]);
 
   // final-raise stepper starts one step above the hammer price
   useEffect(() => {
@@ -179,7 +199,9 @@ function GameScreen({ client, controls, roomCode, onExit, data, base }: Props & 
   const board = { data, auction, lot, members: view.members, mine, passed: view.passed, picked: focus, onPick: setFocus };
   const squadTeam = mine.includes(focus) ? focus : mine[0];
   const myPurse = mine[0] ? auction.teams[mine[0]]?.purseLakh ?? 0 : 0;
-  const mySlots = mine[0] ? data.rules.squadMax - squadOf(data, auction, mine[0]).length : 0;
+  const mySquad = mine[0] ? squadOf(data, auction, mine[0]) : [];
+  const mySlots = data.rules.squadMax - mySquad.length;
+  const myOs = data.rules.overseasMax - mySquad.filter(p => p.overseas).length;
   const starsFor = online && controls.length ? stars : undefined;
 
   return (
@@ -202,12 +224,13 @@ function GameScreen({ client, controls, roomCode, onExit, data, base }: Props & 
           <IconButton aria-expanded={menu} aria-label="More" onClick={() => setMenu(!menu)}><DotsIcon /></IconButton>
           <AnimatePresence>
             {menu && (
-              <motion.div initial={{ opacity: 0, y: -4 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} transition={{ duration: 0.14 }} className="absolute right-0 top-[52px] z-40 w-72" onClick={() => setMenu(false)}>
+              <motion.div initial={{ opacity: 0, y: -4 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} transition={{ duration: 0.14 }} className="absolute right-0 top-[52px] z-40 w-80 max-w-[calc(100vw-2rem)]" onClick={() => setMenu(false)}>
                 <FramePanel className="grid gap-0.5 bg-[#0a1238] p-2">
                   <MenuItem onClick={() => { unlockAudio(); setSound(!sound); setSoundEnabled(!sound); }} className="sm:hidden">{sound ? 'Mute sound' : 'Turn sound on'}</MenuItem>
                   {isHost && <MenuItem onClick={simSet} hint="S">Skip the rest of this set</MenuItem>}
                   {isHost && <MenuItem onClick={() => requestSkip('end')}>Skip to the results</MenuItem>}
                   {isHost && <SpeedPicker value={view.settings.speed} onChange={speed => send({ t: 'settings', settings: { speed } })} />}
+                  {controls.length > 0 && <CantBidPicker value={cantBid} onChange={setCantBid} />}
                   {online && controls.length === 1 && (
                     <MenuItem onClick={() => setAuto(!myAuto)}>{myAuto ? 'Stop auto-pass' : 'Auto-pass (keeps ★ and roles you need)'}</MenuItem>
                   )}
@@ -232,7 +255,17 @@ function GameScreen({ client, controls, roomCode, onExit, data, base }: Props & 
           <PurseBoard {...board} />
         </aside>
         <div className="flex min-w-0 flex-col gap-2.5 lg:gap-4">
-          {lot && <Stage data={data} auction={auction} lot={lot} view={view} receivedAt={receivedAt} onCall={onCall} showReality={showReality} wide={wide} />}
+          {lot && <Stage data={data} auction={auction} lot={lot} view={view} receivedAt={receivedAt} onCall={onCall} showReality={showReality} wide={wide} blocks={blocks} multi={controls.length > 1} />}
+          <AnimatePresence>
+            {notice && (
+              <motion.div key="notice" initial={{ opacity: 0, y: -4 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} transition={{ duration: 0.18 }}>
+                <FramePanel role="status" className="flex items-center justify-between gap-3 px-4 py-2" style={{ ['--color-frame' as string]: 'var(--color-amber)' }}>
+                  <span className="copy text-sm font-semibold text-fg-2 lg:text-[15px]">{notice}</span>
+                  <Button variant="secondary" className="min-h-11 flex-none" onClick={() => setNotice(null)}>OK</Button>
+                </FramePanel>
+              </motion.div>
+            )}
+          </AnimatePresence>
           <div className="grid gap-2.5 lg:hidden">
             <BiddingWar data={data} lot={lot} rows={3} />
             <PursePhone {...board} />
@@ -240,7 +273,7 @@ function GameScreen({ client, controls, roomCode, onExit, data, base }: Props & 
           {controls.length > 0 && lot && (rtmControl && lot.rtm ? (
             <RtmDock data={data} lot={lot} control={rtmControl} multi={controls.length > 1} raiseTo={raiseTo} setRaiseTo={setRaiseTo} onDecide={rtm} />
           ) : (
-            <Dock data={data} client={client} controls={controls} onBid={bid} onPass={pass} canSim={isHost} onSim={simSet} purse={myPurse} slots={mySlots} />
+            <Dock data={data} client={client} controls={controls} onBid={bid} onPass={pass} canSim={isHost} onSim={simSet} purse={myPurse} slots={mySlots} os={myOs} />
           ))}
           {myAuto && (
             <FramePanel role="status" className="flex items-center justify-between gap-3 px-4 py-2">
@@ -327,7 +360,7 @@ function RtmDock({ data, lot, control, multi, raiseTo, setRaiseTo, onDecide }: {
   );
 }
 
-function Dock({ data, client, controls, onBid, onPass, canSim, onSim, purse, slots }: { data: SeasonData; client: RoomClient; controls: Control[]; onBid: (c: Control) => void; onPass: (c: Control) => void; canSim: boolean; onSim: () => void; purse: number; slots: number }) {
+function Dock({ data, client, controls, onBid, onPass, canSim, onSim, purse, slots, os }: { data: SeasonData; client: RoomClient; controls: Control[]; onBid: (c: Control) => void; onPass: (c: Control) => void; canSim: boolean; onSim: () => void; purse: number; slots: number; os: number }) {
   const { view, auction } = client;
   const lot = view!.lot!;
   const next = nextBidFor(data, lot);
@@ -343,6 +376,7 @@ function Dock({ data, client, controls, onBid, onPass, canSim, onSim, purse, slo
           const leading = lot.leader === c.team;
           const disabled = !open || !!block;
           const text = !open ? (lot.status === 'sold' ? (leading ? 'Yours!' : 'Sold') : lot.status === 'unsold' ? 'Unsold' : lot.status === 'rtm' ? 'RTM call' : 'Paused') : leading ? 'You lead' : block ?? `Bid ${money(next)}`;
+          const lastOs = open && !block && !leading && lastOverseasSlot(data, auction!, lot, c.team);
           return (
             <div key={c.team} className="flex gap-2 lg:gap-3">
               <button
@@ -350,10 +384,15 @@ function Dock({ data, client, controls, onBid, onPass, canSim, onSim, purse, slo
                 disabled={disabled}
                 className={cx('chamfer flex min-w-0 flex-1 items-center justify-center gap-3.5 bg-blue px-3 font-bold text-white transition-[background-color,opacity] enabled:hover:bg-[#2b82e8] enabled:active:bg-[#1966bd] disabled:opacity-45', multi ? 'h-[52px] text-[22px] lg:h-14 lg:text-2xl' : 'h-[58px] text-[26px] lg:h-16 lg:text-[30px]')}
                 style={multi ? { boxShadow: `inset 6px 0 0 ${t.colors.primary}` } : undefined}
-                aria-label={block ? `${t.id}: ${block}` : `Bid ${money(next)} for ${t.name}`}
+                aria-label={block ? `${t.id}: ${block}` : `Bid ${money(next)} for ${t.name}${lastOs ? ', your last overseas slot' : ''}`}
               >
                 {multi && <span className="text-base" aria-hidden="true">{t.id}</span>}
-                <span className="truncate">{text}</span>
+                {lastOs ? (
+                  <span className="flex min-w-0 flex-col items-center leading-none">
+                    <span className="truncate">{text}</span>
+                    <span className="mt-1 truncate text-[13px] font-bold text-[#ffd479] lg:text-sm">Last overseas slot</span>
+                  </span>
+                ) : <span className="truncate">{text}</span>}
                 <Kbd>{c.key ? c.key.toUpperCase() : 'Space'}</Kbd>
               </button>
               <Button variant="secondary" className={cx('flex-none !px-2 font-bold', multi ? 'h-[52px] w-[84px] text-lg lg:h-14 lg:w-[160px] lg:text-[22px]' : 'h-[58px] w-[92px] text-[22px] lg:h-16 lg:w-[160px] lg:text-[26px]')} disabled={!open || passed || leading} onClick={() => onPass(c)} aria-label={`Pass on this player for ${t.id}`}>
@@ -362,7 +401,11 @@ function Dock({ data, client, controls, onBid, onPass, canSim, onSim, purse, slo
             </div>
           );
         })}
-        {!multi && controls[0] && <div className="text-center text-[13px] font-semibold text-muted lg:hidden">You are {controls[0].team} · {money(purse)} left · {slots} slots</div>}
+        {!multi && controls[0] && (
+          <div className="text-center text-[13px] font-semibold text-muted lg:hidden">
+            You are {controls[0].team} · {money(purse)} left · <span className={cx(slots <= 1 && 'text-amber')}>{slots} slots</span> · <span className={cx(os <= 1 && 'text-amber')}>{os} OS</span>
+          </div>
+        )}
         {canSim && (
           <div className="hidden items-center justify-between gap-2 text-[13px] font-semibold text-muted lg:flex">
             <span>{multi ? controls.map(c => c.key).join(' / ') + ' bid' : 'Space bid'} · P pass · S skip set · I card · Esc pause</span>
@@ -429,6 +472,30 @@ function MenuItem({ children, onClick, hint, className }: { children: React.Reac
       {children}{hint && <Kbd>{hint}</Kbd>}
     </button>
   );
+}
+
+/** Lots I can't bid on: speed through them or watch them (for everyone at a shared screen). */
+function CantBidPicker({ value, onChange }: { value: CantBidMode; onChange: (m: CantBidMode) => void }) {
+  return (
+    <div className="grid gap-1 px-3 py-1.5 text-[15px] font-semibold" onClick={e => e.stopPropagation()}>
+      <span className="text-muted">Lots I can’t bid on</span>
+      <div className="grid grid-cols-2 gap-1" role="radiogroup" aria-label="Lots I can’t bid on">
+        {([['speed', 'Speed through'], ['watch', 'Watch them']] as const).map(([m, label]) => (
+          <button key={m} role="radio" aria-checked={value === m} onClick={() => onChange(m)} className={cx('min-h-11 px-2', value === m ? 'bg-blue font-bold' : 'hover:bg-[rgb(41_182_255/0.12)]')}>{label}</button>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+/** The one-time line when a franchise first can't bid on a kind of lot. */
+function noticeText(reason: BlockReason, mode: CantBidMode, team: TeamId | null): string {
+  const you = team ?? 'You';
+  const head = reason === 'overseas-full' ? `${you} can’t sign overseas players any more`
+    : reason === 'squad-full' ? `${team ? `${team}’s` : 'Your'} squad is full`
+    : `${team ? `${team}’s` : 'Your'} purse can’t cover a player at this price`;
+  const lots = reason === 'squad-full' ? 'the rest of the lots' : reason === 'purse' ? 'lots like this' : 'those lots';
+  return mode === 'watch' ? `${head}. You’ll still watch ${lots}: pass to move one on.` : `${head}, so ${lots} will move quickly.`;
 }
 
 function SpeedPicker({ value, onChange }: { value: string; onChange: (s: 'normal' | 'fast' | 'turbo') => void }) {

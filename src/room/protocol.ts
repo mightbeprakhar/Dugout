@@ -10,6 +10,11 @@ export type Speed = 'normal' | 'fast' | 'turbo';
 export const HAMMER_MS: Record<Speed, number> = { normal: 5000, fast: 3000, turbo: 1600 };
 /** How long SOLD / UNSOLD stays on screen before the next lot. */
 export const REVEAL_MS: Record<Speed, number> = { normal: 2200, fast: 1600, turbo: 1100 };
+/**
+ * A lot settled at once because no human team can bid on it (overseas or squad full, purse too thin)
+ * still shows its result at least this long, so it never seems to vanish.
+ */
+export const QUICK_REVEAL_MS: Record<Speed, number> = { normal: 2500, fast: 1800, turbo: 1250 };
 /** How long a human has to make a Right to Match decision. */
 export const RTM_MS: Record<Speed, number> = { normal: 9000, fast: 7000, turbo: 5000 };
 
@@ -28,6 +33,12 @@ export const RETENTION_MS = 180_000;
 export const RETENTION_MAX_MS = 15 * 60_000;
 export const RETENTION_ADD_MS = 60_000;
 
+/** Lots a member's franchise can't bid on: settle them quickly among the AI ('speed') or run the full timer ('watch'). */
+export type CantBidMode = 'speed' | 'watch';
+
+/** Why a franchise can't bid on a lot at all, whatever it does (not a pass, not already leading). */
+export type BlockReason = 'overseas-full' | 'squad-full' | 'purse';
+
 export interface Member {
   id: string; // stable per device (kept in localStorage), not the socket id
   name: string;
@@ -36,6 +47,8 @@ export interface Member {
   /** Passing automatically: 'on' = chosen (keeps starred players and roles the team still needs),
    * 'away' = switched on after AWAY_LOTS lots without a bid or pass (passes on everything until they act). */
   autoPass?: 'on' | 'away';
+  /** Lots this member's franchise can't bid on: absent = speed through, 'watch' = run the normal timer. */
+  cantBid?: 'watch';
 }
 
 /** Lots in a row a player can sit through (each running the full timer) before they're put on auto-pass. */
@@ -92,9 +105,10 @@ export interface PublicAuction {
 export type GameEvent =
   | { kind: 'lot'; playerId: PlayerId }
   | { kind: 'bid'; team: TeamId; amountLakh: number }
-  | { kind: 'sold'; playerId: PlayerId; team: TeamId; priceLakh: number; rtm?: boolean }
+  /** quick: settled at once because these human franchises couldn't bid on him, and why. */
+  | { kind: 'sold'; playerId: PlayerId; team: TeamId; priceLakh: number; rtm?: boolean; quick?: Partial<Record<TeamId, BlockReason>> }
   | { kind: 'rtm'; playerId: PlayerId; team: TeamId; stage: 'claim' | 'raise' | 'match'; priceLakh: number }
-  | { kind: 'unsold'; playerId: PlayerId }
+  | { kind: 'unsold'; playerId: PlayerId; quick?: Partial<Record<TeamId, BlockReason>> }
   | { kind: 'sim'; lots: number }
   | { kind: 'finished' };
 
@@ -133,6 +147,8 @@ export type ClientMsg =
   | { t: 'bid'; team: TeamId; amountLakh: number }
   | { t: 'pass'; team: TeamId }
   | { t: 'autopass'; team: TeamId; on: boolean }
+  /** Lots I can't bid on: speed through them or watch them. A shared screen sets it for everyone at it. */
+  | { t: 'cantBid'; mode: CantBidMode }
   /** The players this member starred: auto-pass never passes on them. Kept private to the server. */
   | { t: 'stars'; ids: PlayerId[] }
   /** Right to Match: claim / match = use it or not; raise = the winning bidder's final raise (toLakh null = no raise). */

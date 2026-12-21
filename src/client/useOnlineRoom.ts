@@ -6,6 +6,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import PartySocket from 'partysocket';
 import type { ClientMsg, PublicAuction, RoomView, ServerMsg } from '../room/protocol';
 import type { RoomClient } from './types';
+import { savedCantBid } from '../lib/identity';
 
 /** The room server's host: the Worker's workers.dev host in production, wrangler dev locally. */
 export const ROOM_HOST = process.env.NEXT_PUBLIC_ROOM_HOST || process.env.NEXT_PUBLIC_PARTYKIT_HOST // old name, still read
@@ -28,6 +29,7 @@ export function useOnlineRoom(code: string, me: string, name: string): RoomClien
     ws.addEventListener('open', () => {
       setStatus('open');
       ws.send(JSON.stringify({ t: 'hello', id: me, name } satisfies ClientMsg));
+      ws.send(JSON.stringify({ t: 'cantBid', mode: savedCantBid() } satisfies ClientMsg));
     });
     ws.addEventListener('close', () => setStatus('closed'));
     ws.addEventListener('message', e => {

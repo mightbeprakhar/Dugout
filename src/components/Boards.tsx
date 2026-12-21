@@ -2,13 +2,14 @@
 // The broadcast tables around the lot: the purse board, the bidding war, your squad's role counts,
 // and the tabs for Up next, squads and the hammer log.
 
-import { useMemo, useState } from 'react';
+import { Fragment, useMemo, useState } from 'react';
 import { player, ROLE_MIN } from '../engine/auction';
 import { personalityOf } from '../engine/personality';
 import type { PlayerId, Role, SeasonData, TeamId } from '../engine/types';
 import { money, ROLE_LABEL, setLabel } from '../lib/format';
 import { squadOf, summaries, teamCity, teamMeta, type TeamSummary } from '../lib/squads';
 import { teamInk } from '../lib/teamInk';
+import { blockedRuns, runSummary } from '../lib/bidding';
 import type { Member, PublicAuction, PublicLot } from '../room/protocol';
 import { BRow, BTable, SectionTitle, cx } from './ui';
 import { usePlayerCard } from './PlayerSheet';
@@ -149,12 +150,13 @@ export function SquadTable({ data, auction, team, mine }: { data: SeasonData; au
   const squad = squadOf(data, auction, team);
   const purse = auction.teams[team]?.purseLakh ?? teamMeta(data, team).purseLakh;
   const slots = data.rules.squadMax - squad.length;
+  const os = data.rules.overseasMax - squad.filter(p => p.overseas).length;
   const full = slots <= 0;
   return (
-    <div className="btable" role="table" aria-label={`${mine ? 'Your squad' : 'Squad'}: ${team}`} style={{ ['--cols' as string]: 'minmax(0,1.6fr) repeat(5,minmax(0,1fr))' }}>
+    <div className="btable" role="table" aria-label={`${mine ? 'Your squad' : 'Squad'}: ${team}`} style={{ ['--cols' as string]: 'minmax(0,2.5fr) repeat(5,minmax(0,1fr))' }}>
       <div role="row" className="bhead !px-3"><span role="columnheader" className="truncate">{mine ? 'Your squad' : 'Squad'} · {team}</span>{ROLES.map(r => <span role="columnheader" key={r}>{r}</span>)}</div>
       <div role="row" className="brow !px-3 py-1.5">
-        <span role="cell" className="truncate whitespace-nowrap text-[15px] font-semibold text-fg-2">{money(purse)} · {slots} slots</span>
+        <span role="cell" className="truncate whitespace-nowrap text-[15px] font-semibold text-fg-2">{money(purse)} · <span className={cx(slots <= 1 && 'text-amber')}>{slots} slots</span> · <span className={cx(os <= 1 && 'text-amber')} title={`${os} overseas slot${os === 1 ? '' : 's'} left`}>{os} OS</span></span>
         {ROLES.map(r => {
           const n = squad.filter(p => p.role === r).length;
           const thin = !full && n < ROLE_MIN[r];
@@ -183,7 +185,7 @@ export function InfoTabs({ data, auction, focus, setFocus, mine, stars, classNam
       <div className={cx('scroll-thin overflow-y-auto', scrollClass)} role="tabpanel">
         {tab === 'squad' && <SquadView data={data} auction={auction} team={focus} mine={mine} setFocus={setFocus} />}
         {tab === 'next' && <UpNext data={data} auction={auction} stars={stars} />}
-        {tab === 'log' && <HammerLog data={data} auction={auction} />}
+        {tab === 'log' && <HammerLog data={data} auction={auction} mine={mine} />}
       </div>
     </section>
   );
@@ -208,7 +210,7 @@ function SquadView({ data, auction, team, mine, setFocus }: { data: SeasonData; 
       )}
       <div className="flex items-baseline justify-between gap-2 text-[15px]">
         <span className="truncate font-bold" style={{ color: teamInk(t.colors.primary) }}>{t.name}</span>
-        <span className="flex-none text-sm text-muted">{squad.length}/{data.rules.squadMax} · {squad.filter(p => p.overseas).length}/{data.rules.overseasMax} OS</span>
+        <span className="flex-none text-sm text-muted"><span className={cx(data.rules.squadMax - squad.length <= 1 && 'font-bold text-amber')}>{squad.length}/{data.rules.squadMax}</span> · <span className={cx(data.rules.overseasMax - squad.filter(p => p.overseas).length <= 1 && 'font-bold text-amber')}>{squad.filter(p => p.overseas).length}/{data.rules.overseasMax} OS</span></span>
       </div>
       <SquadTable data={data} auction={auction} team={team} mine={mine.includes(team)} />
       {bought.length > 0 && (
@@ -268,21 +270,41 @@ function UpNext({ data, auction, stars }: { data: SeasonData; auction: PublicAuc
   );
 }
 
-function HammerLog({ data, auction }: { data: SeasonData; auction: PublicAuction }) {
+function HammerLog({ data, auction, mine }: { data: SeasonData; auction: PublicAuction; mine: TeamId[] }) {
   const open = usePlayerCard();
-  const entries = auction.log.slice(-60).reverse();
+  const from = Math.max(0, auction.log.length - 60);
+  const entries = auction.log.slice(from).reverse();
+  // Runs of lots a franchise here couldn't bid on: one summary line above the newest of each run.
+  const summaries = useMemo(() => {
+    const at = new Map<number, string[]>();
+    for (const team of mine) {
+      for (const run of blockedRuns(data, auction, team)) {
+        const newest = run.entries[run.entries.length - 1]!;
+        if (newest < from) continue;
+        at.set(newest, [...(at.get(newest) ?? []), runSummary(data, auction, run, mine.length > 1 ? `${team}: ` : '')]);
+      }
+    }
+    return at;
+  }, [data, auction, mine, from]);
   if (!entries.length) return <p className="copy text-sm text-muted">Every hammer lands here, newest first.</p>;
   return (
     <BTable cols="52px minmax(0,1fr) 76px">
-      {entries.map((e, i) => {
+      {entries.map((e, k) => {
+        const i = auction.log.length - 1 - k;
         const p = player(data, e.playerId);
         const t = e.kind === 'sold' ? teamMeta(data, e.team) : null;
+        const notes = summaries.get(i);
         return (
-          <BRow key={`${e.playerId}-${e.round}-${i}`} onClick={() => open(e.playerId)} label={`${p.name}: full card`} className="min-h-10 text-[15px]">
+          <Fragment key={`${e.playerId}-${e.round}-${i}`}>
+          {notes?.map(n => (
+            <div key={n} className="brow !bg-[rgb(232_181_58/0.12)] py-1.5 text-[13px] font-semibold leading-snug text-amber lg:text-sm" style={{ gridTemplateColumns: 'minmax(0,1fr)' }}><span className="copy">{n}</span></div>
+          ))}
+          <BRow onClick={() => open(e.playerId)} label={`${p.name}: full card`} className="min-h-10 text-[15px]">
             <span className="font-bold" style={t ? { color: teamInk(t.colors.primary) } : undefined}>{t ? t.id : '—'}</span>
             <span className="truncate font-semibold">{p.name}</span>
             <span className={cx('whitespace-nowrap text-right font-bold', !t && 'text-[13px] text-muted')}>{e.kind === 'sold' ? money(e.priceLakh) : 'Unsold'}</span>
           </BRow>
+          </Fragment>
         );
       })}
     </BTable>

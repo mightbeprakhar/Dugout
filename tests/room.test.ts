@@ -1,8 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { RoomCore, type Scheduler } from '../src/room/core';
-import { HAMMER_MS } from '../src/room/protocol';
+import { HAMMER_MS, QUICK_REVEAL_MS } from '../src/room/protocol';
 import { nextBidLakh } from '../src/engine/auction';
 import { getSeason } from '../src/data/all';
+import { blockFor } from '../src/lib/bidding';
 const data = getSeason(2027);
 
 /** A virtual clock so timer-driven flow runs instantly and deterministically. */
@@ -257,5 +258,112 @@ describe('auto-pass', () => {
     core.handle('a', { t: 'stars', ids: ['someone'] });
     expect(JSON.stringify(core.view(false))).not.toContain('someone');
     expect(core.snapshot().stars).toEqual({ a: ['someone'] });
+  });
+});
+
+describe('lots a team cannot bid on', () => {
+  function core0() {
+    const { core } = room();
+    core.connect('a', 'Asha');
+    core.handle('a', { t: 'claim', team: 'RCB' });
+    core.handle('a', { t: 'start' });
+    return core;
+  }
+
+  /** RCB with every overseas slot filled, and the next `n` lots all overseas players. */
+  function overseasFull(n: number, opts: { watch?: boolean; round2?: boolean } = {}) {
+    const { core, clock } = room();
+    core.connect('a', 'Asha');
+    core.handle('a', { t: 'claim', team: 'RCB' });
+    if (opts.watch) core.handle('a', { t: 'cantBid', mode: 'watch' });
+    core.handle('a', { t: 'start' });
+    const s = core.state!;
+    if (opts.round2) s.round = 2;
+    const rcb = s.teams.RCB!;
+    let k = 0;
+    while (rcb.squad.filter(p => p.overseas).length < data.rules.overseasMax) {
+      rcb.squad.push({ playerId: `fake-${k++}`, name: 'Fake', role: 'BAT', overseas: true, rating: 50, priceLakh: 100 });
+    }
+    const pid = (id: string) => data.pool.find(p => p.id === id)!;
+    const targets: string[] = [];
+    for (let i = 1; i <= n; i++) {
+      const j = s.order.findIndex((id, idx) => idx >= s.cursor + i && pid(id).overseas && !pid(id).prevTeam);
+      [s.order[s.cursor + i], s.order[j]] = [s.order[j]!, s.order[s.cursor + i]!];
+      targets.push(s.order[s.cursor + i]!);
+    }
+    // the first lot is for RCB to deal with: pass, so it settles and the overseas lots come up
+    if (s.lot!.leader !== 'RCB') core.handle('a', { t: 'pass', team: 'RCB' });
+    const reach = (id: string) => {
+      for (let g = 0; g < 2000 && core.state!.lot?.playerId !== id; g++) clock.advance(20);
+      expect(core.state!.lot!.playerId).toBe(id);
+    };
+    return { core, clock, targets, reach };
+  }
+
+  it('settles an overseas-full team’s overseas lots at once, says why, and shows the result for the minimum time', () => {
+    const { core, clock, targets, reach } = overseasFull(2);
+    reach(targets[0]!);
+    expect(core.stage).toBe('hammer');
+    const e = core.event!;
+    expect(e.kind === 'sold' || e.kind === 'unsold').toBe(true);
+    expect((e as { quick?: Record<string, string> }).quick).toEqual({ RCB: 'overseas-full' });
+    clock.advance(QUICK_REVEAL_MS.normal - 40);
+    expect(core.state!.lot!.playerId).toBe(targets[0]);
+    expect(core.stage).toBe('hammer');
+    clock.advance(60);
+    expect(core.state!.lot!.playerId).toBe(targets[1]);
+  });
+
+  it('runs the normal hammer timer for a member who chose to watch them', () => {
+    const { core, clock, targets, reach } = overseasFull(1, { watch: true });
+    expect(core.members[0]!.cantBid).toBe('watch');
+    reach(targets[0]!);
+    expect(core.stage).toBe('bidding');
+    expect(core.view(false).clock!.totalMs).toBe(HAMMER_MS.normal);
+    clock.advance(HAMMER_MS.normal - 100);
+    expect(core.state!.lot!.playerId).toBe(targets[0]);
+    expect(core.stage).toBe('bidding');
+  });
+
+  it('lets a watcher pass to settle one lot, and watches the next one again', () => {
+    const { core, targets, reach } = overseasFull(2, { watch: true });
+    reach(targets[0]!);
+    expect(core.stage).toBe('bidding');
+    core.handle('a', { t: 'pass', team: 'RCB' });
+    expect(core.stage).toBe('hammer');
+    expect((core.event as { quick?: Record<string, string> }).quick).toEqual({ RCB: 'overseas-full' });
+    reach(targets[1]!);
+    expect(core.stage).toBe('bidding');
+    expect(core.passed.size).toBe(0);
+  });
+
+  it('works the same in the accelerated round: quick lots keep the minimum reveal, watched ones its faster timer', () => {
+    const q = overseasFull(2, { round2: true });
+    q.reach(q.targets[0]!);
+    expect(q.core.stage).toBe('hammer');
+    q.clock.advance(QUICK_REVEAL_MS.normal - 40);
+    expect(q.core.state!.lot!.playerId).toBe(q.targets[0]);
+    const w = overseasFull(1, { watch: true, round2: true });
+    w.reach(w.targets[0]!);
+    expect(w.core.stage).toBe('bidding');
+    expect(w.core.view(false).clock!.totalMs).toBe(Math.round(HAMMER_MS.normal * 0.6));
+  });
+
+  it('words the reason for the lot card and the Bid button', () => {
+    const t = { ...core0().state!.teams.RCB!, squad: [] as never[] };
+    const os = data.pool.find(p => p.overseas)!;
+    const full = { ...t, squad: Array.from({ length: data.rules.overseasMax }, (_, i) => ({ playerId: `f${i}`, name: 'F', role: 'BAT' as const, overseas: true, rating: 50, priceLakh: 100 })) };
+    expect(blockFor(data, full, os, os.basePriceLakh)).toMatchObject({ reason: 'overseas-full', text: `Overseas slots full (${data.rules.overseasMax}/${data.rules.overseasMax})` });
+    expect(blockFor(data, { ...t, purseLakh: 10 }, os, os.basePriceLakh)?.text).toMatch(/^Not enough purse \(₹.* base ₹/);
+    expect(blockFor(data, t, os, os.basePriceLakh)).toBeNull();
+  });
+
+  it('switches back to speeding through, which settles the watched lot', () => {
+    const { core, targets, reach } = overseasFull(1, { watch: true });
+    reach(targets[0]!);
+    expect(core.stage).toBe('bidding');
+    expect(core.handle('a', { t: 'cantBid', mode: 'speed' })).toBeNull();
+    expect(core.stage).toBe('hammer');
+    expect(core.handle('a', { t: 'cantBid', mode: 'nope' as 'speed' })).toMatch(/Unknown/);
   });
 });

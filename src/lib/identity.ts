@@ -15,6 +15,11 @@ export function memberId(): string {
 export const savedName = () => localStorage.getItem(NAME_KEY) ?? '';
 export const saveName = (n: string) => localStorage.setItem(NAME_KEY, n.trim().slice(0, 20));
 
+const CANT_BID_KEY = 'dugout:cant-bid';
+/** "Lots I can't bid on": this device's choice, sent to every room it joins. */
+export const savedCantBid = (): 'speed' | 'watch' => (localStorage.getItem(CANT_BID_KEY) === 'watch' ? 'watch' : 'speed');
+export const saveCantBid = (m: 'speed' | 'watch') => localStorage.setItem(CANT_BID_KEY, m);
+
 /** Short room codes people can read out loud: no 0/O, 1/I/L. */
 export function newRoomCode(): string {
   const abc = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
