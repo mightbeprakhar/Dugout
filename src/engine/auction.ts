@@ -33,6 +33,27 @@ const FIRM_WAR = 0.3;
 
 const IDEAL: Record<Role, number> = { WK: 2, BAT: 6, AR: 6, PACE: 6, SPIN: 3 };
 
+// All-time draft only (SeasonData.draft). Tuned with `npm run sim:draft`.
+/** The stars: the top this many players by rating. */
+const DRAFT_STARS = 30;
+/** A franchise's appetite for another star falls by this factor for each star it already has. */
+const DRAFT_STAR_DECAY = 0.55;
+/** The accelerated round offers the best unsold players: this many per open squad slot (at least DRAFT_ROUND2_MIN). */
+const DRAFT_ROUND2_PER_SLOT = 3;
+const DRAFT_ROUND2_MIN = 40;
+
+const starLines = new WeakMap<SeasonData, number>();
+/** The rating a player needs to be one of the draft's stars. */
+function starLine(data: SeasonData): number {
+  let r = starLines.get(data);
+  if (r === undefined) {
+    const all = data.pool.map(p => estimateRating(data, p)).sort((a, b) => b - a);
+    r = all[Math.min(DRAFT_STARS, all.length) - 1] ?? 99;
+    starLines.set(data, r);
+  }
+  return r;
+}
+
 // ---------- lookups ----------
 
 const index = new WeakMap<SeasonData, Map<PlayerId, PoolPlayer>>();
@@ -60,10 +81,10 @@ export function nextBidLakh(data: SeasonData, state: AuctionState): number {
   return lot.bidLakh === null ? player(data, lot.playerId).basePriceLakh : lot.bidLakh + bidStep(data, lot.bidLakh);
 }
 
-/** Most a team may bid while still keeping the minimum price for every slot it must fill to reach squadMin. */
+/** Most a team may bid while still keeping the minimum price (rules.reserveLakh, if set) for every slot it must fill to reach squadMin. */
 export function maxBidLakh(data: SeasonData, t: TeamState): number {
   const stillNeeded = Math.max(0, data.rules.squadMin - (t.squad.length + 1));
-  return t.purseLakh - stillNeeded * data.rules.minPlayerPriceLakh;
+  return t.purseLakh - stillNeeded * (data.rules.reserveLakh ?? data.rules.minPlayerPriceLakh);
 }
 
 export function fits(data: SeasonData, t: TeamState, p: PoolPlayer): Exclude<BidRefusal, 'purse'> | null {
@@ -257,7 +278,9 @@ function aiLimitsFor(data: SeasonData, state: AuctionState, p: PoolPlayer): { li
     const m = state.market[p.id]!;
     // The franchise's own taste (personality.ts) shapes its free-market view of the player.
     const like = taste(personalityOf(t.id), p, m.rating, progress, t.id);
-    const nd = need(data, state, t, p) * like;
+    let nd = need(data, state, t, p) * like;
+    // Draft: a franchise with stars already wants the next one less, so the stars spread round the room.
+    if (data.draft && m.rating >= starLine(data)) nd *= DRAFT_STAR_DECAY ** t.squad.filter(x => x.rating >= starLine(data)).length;
     // Free market (realism 0): interest and value from the rating and base price alone, the same for
     // every player whatever really happened to him. History blends in only with realism.
     const quality = Math.max(0, Math.min(1, (m.rating - 48) / 34));
@@ -289,6 +312,9 @@ function aiLimitsFor(data: SeasonData, state: AuctionState, p: PoolPlayer): { li
     // The real buyer and the underbidder of a real bidding war turn up for it.
     if (k > 0 && real && (real.team === t.id || t.id === underbidder)) interest = Math.max(interest, w + (1 - w) * war);
     if (state.round === 2) interest *= 0.6;
+    // Draft: every franchise must fill its squad, so in the accelerated round one that is short turns up for anyone it can afford.
+    const short = data.draft && state.round === 2 && t.squad.length < data.rules.squadMin;
+    if (short) { interest = 1; value = Math.max(value, p.basePriceLakh); }
     if (rand(state, 0, 1) >= interest) continue;
     const cap = Math.min(maxBidLakh(data, t) - reserveLakh, Math.round(value));
     if (cap >= p.basePriceLakh) {
@@ -482,7 +508,7 @@ function openLot(data: SeasonData, state: AuctionState): void {
     if (!anyRoomLeft(data, state)) return finish(state);
     if (state.cursor >= state.order.length) {
       if (state.round === 1 && data.rules.acceleratedRound && state.unsold.length) {
-        state.round = 2; state.order = state.unsold.slice(); state.unsold = []; state.cursor = 0;
+        state.round = 2; state.order = data.draft ? draftRound2(data, state) : state.unsold.slice(); state.unsold = []; state.cursor = 0;
         continue;
       }
       return finish(state);
@@ -499,6 +525,21 @@ function openLot(data: SeasonData, state: AuctionState): void {
     state.lot = { playerId: p.id, bidLakh: null, leader: null, bids: [], aiLimits: ai.limits, ...(ai.firm.length ? { aiFirm: ai.firm } : {}), status: 'open' };
     return;
   }
+}
+
+/**
+ * The draft's accelerated round: hundreds go unsold, so it offers the best of them by rating (a few per
+ * open slot), plus the best-rated Indian and overseas players at the minimum price, so a franchise low on purse
+ * or with its overseas places full can still fill up.
+ */
+function draftRound2(data: SeasonData, state: AuctionState): PlayerId[] {
+  const open = Object.values(state.teams).reduce((n, t) => n + Math.max(0, data.rules.squadMax - t.squad.length), 0);
+  const byRating = state.unsold.slice().sort((a, b) => state.market[b]!.rating - state.market[a]!.rating);
+  const pick = new Set(byRating.slice(0, Math.max(DRAFT_ROUND2_MIN, DRAFT_ROUND2_PER_SLOT * open)));
+  const cheap = byRating.filter(id => player(data, id).basePriceLakh <= data.rules.minPlayerPriceLakh);
+  // Indian players too: a franchise with its overseas places full can only fill up with them
+  for (const overseas of [false, true]) for (const id of cheap.filter(id => player(data, id).overseas === overseas).slice(0, 2 * open)) pick.add(id);
+  return byRating.filter(id => pick.has(id));
 }
 
 function finish(state: AuctionState): void {

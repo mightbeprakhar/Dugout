@@ -1230,9 +1230,52 @@ function fullNames2027() {
   }
 }
 
+// ---------- end-of-season lines for the all-time draft ----------
+
+/**
+ * Each season's stats.json rates the players in that auction, its retentions and last season's squads,
+ * so a player who played in Y but is in none of Y+1's lists (the Pakistan players after 2008, Glenn
+ * McGrath, anyone released and never signed again) has no line covering his season Y. The all-time
+ * draft needs one for his peak and for "as of Y", so this writes, for every season Y, a line as of the
+ * Y+1 auction for each player under contract in Y who played that season and has no line in Y+1.
+ * Output: data/season-ends.json, { [Y]: { [id]: line } }, plus the per-competition breakdown in
+ * data/season-ends-t20.json. Read by scripts/data/build-draft.ts only.
+ */
+function seasonEnds() {
+  const out: Record<number, Record<string, StatLine>> = {}, x: Record<number, Record<string, number[][]>> = {};
+  let n = 0;
+  for (let Y = 2008; Y <= 2026; Y++) {
+    const dir = join(OUT, String(Y));
+    const read = <T,>(f: string) => JSON.parse(readFileSync(join(dir, f), 'utf8')) as T;
+    const pool = read<PoolPlayer[]>('pool.json'), teams = read<TeamSeason[]>('teams.json'), results = read<RealResult[]>('results.json');
+    const next = JSON.parse(readFileSync(join(OUT, String(Y + 1), 'stats.json'), 'utf8')) as Record<string, StatLine>;
+    const minPrice = JSON.parse(readFileSync(join(dir, 'season.json'), 'utf8')).rules.minPlayerPriceLakh as number;
+    const ids = teams.map(t => t.id);
+    const signed: { id: string; name: string; country?: string; overseas: boolean; role: Role; rating: number; team: string }[] = [
+      ...teams.flatMap(t => t.retained.map(r => ({ id: r.id, name: r.name, country: r.country, overseas: r.overseas, role: r.role, rating: r.ratingEstimate, team: t.id }))),
+      ...results.flatMap(r => { const p = pool.find(q => q.id === r.playerId); return p ? [{ id: p.id, name: p.name, country: p.country, overseas: p.overseas, role: p.role, rating: priorRating(p, minPrice), team: r.team }] : []; }),
+    ];
+    for (const w of signed) {
+      if (next[w.id]) continue;
+      const cp = person(display(w.name), Y, w.team);
+      if (!cp?.seasons.has(Y)) continue; // didn't play: his line going into Y says it all
+      const k = info(w.name);
+      const line = withTeams(rate(display(w.name), w.country ?? (w.overseas ? undefined : 'India'), w.overseas, cp, Y + 1, w.role, w.rating, k.styleType ?? csBio.get(cp.id)?.styleType ?? phaseBowlType(cp, Y + 1)), cp, Y + 1, ids) as (StatLine & { x?: number[][] }) | null;
+      if (!line || line.last !== Y) continue;
+      if (line.x) { (x[Y] ??= {})[w.id] = line.x; delete line.x; }
+      (out[Y] ??= {})[w.id] = line;
+      n++;
+    }
+  }
+  writeFileSync(join(OUT, '..', 'season-ends.json'), JSON.stringify(out) + '\n');
+  writeFileSync(join(OUT, '..', 'season-ends-t20.json'), JSON.stringify(x) + '\n');
+  console.log(`  season ends: ${n} lines for players missing from the next season's lists`);
+}
+
 // ---------- go ----------
 
 indexNames();
+if (process.argv[3] === 'ends') { seasonEnds(); process.exit(0); }
 const ALL = [...CONFIGS, ...LEDGER_CONFIGS].sort((a, b) => a.season - b.season);
 const ONLY = process.argv[3] ? process.argv[3].split(',').map(Number) : null;
 for (const cfg of ALL) {

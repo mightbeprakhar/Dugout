@@ -22,6 +22,8 @@ export interface PoolPlayer {
   played?: TeamId[];
   /** Sim skills from his IPL record before the auction (stats.json), when he has one. */
   skill?: { bat: number; bowl: number; m: number };
+  /** All-time draft: which version of him this is. Peak: his best stretch, from–to; asOf: as he was in one season (from = to). */
+  ver?: { from: number; to: number; asOf?: true; pre?: true };
 }
 
 export interface RetainedPlayer {
@@ -63,6 +65,8 @@ export interface Rules {
   overseasInXIMax: number;
   rtmCards: number;
   minPlayerPriceLakh: number;
+  /** Kept back for each slot still to fill when working out the most a team may bid (default: the minimum price). The draft keeps more, so its last slots can be filled from what's left. */
+  reserveLakh?: number;
   bidSteps: BidStep[];
   acceleratedRound: boolean;
   /**
@@ -88,6 +92,8 @@ export interface SeasonData {
    */
   realGone?: { team: TeamId; role: Role }[];
   fresh?: PlayerId[];
+  /** The all-time draft (src/data/draft.ts): AI teams spread the stars, fill their squads, and the accelerated round offers the best of the unsold. */
+  draft?: true;
 }
 
 /** Who a team keeps before the auction, in pick order (mega auctions charge by pick). */

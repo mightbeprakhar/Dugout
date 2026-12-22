@@ -10,6 +10,8 @@ import { hasLocalSave } from '../client/useLocalRoom';
 import { SeasonPicker } from '../components/SeasonPicker';
 import { getSeasonMeta, latestSeason } from '../data/load';
 import { newRoomCode } from '../lib/identity';
+import { DRAFT_DEFAULTS, DRAFT_PEAK, isDraft } from '../data/draft';
+import { money } from '../lib/format';
 
 export default function Home() {
   const router = useRouter();
@@ -18,6 +20,7 @@ export default function Home() {
   const [season, setSeason] = useState(latestSeason);
   const meta = getSeasonMeta(season);
   const q = season === latestSeason ? '' : `season=${season}`;
+  const all = isDraft(season);
   useEffect(() => setResume(hasLocalSave()), []);
 
   const join = (e: React.FormEvent) => {
@@ -35,10 +38,12 @@ export default function Home() {
       </HeaderBar>
       <main className="mx-auto w-full max-w-[1440px] flex-1 px-4 pb-6 pt-8 lg:px-8 lg:pt-12">
         <section className="max-w-[900px]">
-          <p className="text-sm font-semibold text-cyan lg:text-[15px]">{meta.venue} · {date}</p>
-          <h1 className="mt-2 text-[44px] font-bold leading-[0.95] lg:text-[72px]">The IPL {meta.season} auction</h1>
+          <p className="text-sm font-semibold text-cyan lg:text-[15px]">{all ? 'Every IPL player, 2008–2026 · Today’s ten franchises' : `${meta.venue} · ${date}`}</p>
+          <h1 className="mt-2 text-[44px] font-bold leading-[0.95] lg:text-[72px]">{all ? 'The all-time draft' : `The IPL ${meta.season} auction`}</h1>
           <p className="copy mt-4 max-w-[60ch] text-lg text-fg-2">
-            Run the real auction again with your friends. {meta.soldOnly ? `All ${meta.pool} players who were sold` : `${meta.pool} players`}, {meta.teams.length} franchises with their real {meta.type === 'mega' ? 'retentions' : 'squads'} and purses, and AI war rooms that bid like the real ones did.
+            {all
+              ? `${meta.pool} players at their best three-season stretch, ${meta.teams.length} franchises with empty squads and ${money(DRAFT_DEFAULTS.purseLakh)} each. Build the all-time XI with your friends, then a season played with today’s scoring decides who got it right.`
+              : <>Run the real auction again with your friends. {meta.soldOnly ? `All ${meta.pool} players who were sold` : `${meta.pool} players`}, {meta.teams.length} franchises with their real {meta.type === 'mega' ? 'retentions' : 'squads'} and purses, and AI war rooms that bid like the real ones did.</>}
           </p>
         </section>
 
@@ -53,8 +58,18 @@ export default function Home() {
           </div>
         </div>
 
+        {!all && (
+          <button type="button" onClick={() => setSeason(DRAFT_PEAK)} className="frame mt-6 flex w-full max-w-[900px] items-center justify-between gap-4 bg-[rgb(41_182_255/0.08)] p-4 text-left hover:bg-[rgb(24_36_96/0.9)] lg:p-5">
+            <span className="min-w-0">
+              <span className="block text-[26px] font-bold leading-none lg:text-[32px]">All-time draft</span>
+              <span className="copy mt-1.5 block text-[15px] text-fg-2">Every IPL player from 2008 to 2026, at his peak or as he was in any season. Today’s ten franchises, empty squads: build the all-time XI.</span>
+            </span>
+            <span aria-hidden="true" className="flex-none pr-2 text-3xl font-bold text-cyan">›</span>
+          </button>
+        )}
+
         <section className="mt-10" aria-label="Pick an auction">
-          <SectionTitle title="Replay any auction" sub={`IPL ${meta.season} picked`} className="mb-3" />
+          <SectionTitle title="Replay any auction" sub={all ? 'All-time draft picked' : `IPL ${meta.season} picked`} className="mb-3" />
           <SeasonPicker value={season} onChange={setSeason} />
         </section>
 
@@ -66,7 +81,7 @@ export default function Home() {
               </Link>
             )}
             <Link href={`/play${q ? `?${q}` : ''}`} className="chamfer flex min-h-[72px] items-center justify-between gap-3 bg-blue px-6 text-[30px] font-bold hover:bg-[#2b82e8]">
-              Play solo
+              {all ? 'Draft solo' : 'Play solo'}
               <span className="text-sm font-semibold text-white">You vs {meta.teams.length - 1} AI teams</span>
             </Link>
             <Link href={`/play?shared=1${q ? `&${q}` : ''}`} className="flex min-h-16 items-center justify-between gap-3 border-[1.5px] border-frame px-5 text-lg font-bold hover:bg-[rgb(41_182_255/0.1)]">

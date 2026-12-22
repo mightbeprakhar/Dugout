@@ -3,6 +3,7 @@
 // where the room runs inside the browser.
 
 import type { Bid, LogEntry, PlayerId, Retentions, TeamId } from '../engine/types';
+import type { DraftRules } from '../data/draft';
 
 export type Speed = 'normal' | 'fast' | 'turbo';
 
@@ -26,6 +27,8 @@ export interface RoomSettings {
   realism: number; // 0-1, see engine Settings.realism
   speed: Speed;
   retentions: RetentionMode;
+  /** All-time draft (season 9000 on, see src/data/draft.ts): the host's squad, overseas and purse rules. */
+  draft?: DraftRules;
 }
 
 /** Retention round clock in online rooms: default, the most the host can add up to, and one extension. */

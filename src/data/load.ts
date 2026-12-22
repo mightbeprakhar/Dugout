@@ -9,6 +9,8 @@
 import type { PoolPlayer, RealResult, RetentionRules, Rules, SeasonData, TeamSeason, TeamSquad } from '../engine/types';
 import type { PlayerStats, SeasonModel, SimFile, Venue } from '../sim/model';
 import catalog from '../../data/seasons/index.json';
+import draftCatalog from '../../data/draft/index.json';
+import { isDraft } from './draft';
 import type { T20File } from './comps';
 import venuesFile from '../../data/venues.json';
 
@@ -48,8 +50,11 @@ const metas = (catalog as SeasonMeta[]).slice().sort((a, b) => b.season - a.seas
 export const availableSeasons = metas.map(m => m.season);
 export const latestSeason = availableSeasons[0]!;
 
+/** The all-time draft's pools (src/data/draft.ts): not in the season list, but loaded like a season. */
+const draftMetas = draftCatalog as SeasonMeta[];
+
 export function getSeasonMeta(year: number): SeasonMeta {
-  const m = metas.find(x => x.season === year);
+  const m = metas.find(x => x.season === year) ?? draftMetas.find(x => x.season === year);
   if (!m) throw new Error(`No data for season ${year}`);
   return m;
 }
@@ -80,6 +85,27 @@ const loaders: Record<number, () => Promise<SeasonFiles>> = {
   2010: () => import('../../data/seasons/2010/bundle').then(m => m.default),
   2009: () => import('../../data/seasons/2009/bundle').then(m => m.default),
   2008: () => import('../../data/seasons/2008/bundle').then(m => m.default),
+  // the all-time draft: at their peak, then as of each year
+  9000: () => import('../../data/draft/peak/bundle').then(m => m.default),
+  9026: () => import('../../data/draft/2026/bundle').then(m => m.default),
+  9025: () => import('../../data/draft/2025/bundle').then(m => m.default),
+  9024: () => import('../../data/draft/2024/bundle').then(m => m.default),
+  9023: () => import('../../data/draft/2023/bundle').then(m => m.default),
+  9022: () => import('../../data/draft/2022/bundle').then(m => m.default),
+  9021: () => import('../../data/draft/2021/bundle').then(m => m.default),
+  9020: () => import('../../data/draft/2020/bundle').then(m => m.default),
+  9019: () => import('../../data/draft/2019/bundle').then(m => m.default),
+  9018: () => import('../../data/draft/2018/bundle').then(m => m.default),
+  9017: () => import('../../data/draft/2017/bundle').then(m => m.default),
+  9016: () => import('../../data/draft/2016/bundle').then(m => m.default),
+  9015: () => import('../../data/draft/2015/bundle').then(m => m.default),
+  9014: () => import('../../data/draft/2014/bundle').then(m => m.default),
+  9013: () => import('../../data/draft/2013/bundle').then(m => m.default),
+  9012: () => import('../../data/draft/2012/bundle').then(m => m.default),
+  9011: () => import('../../data/draft/2011/bundle').then(m => m.default),
+  9010: () => import('../../data/draft/2010/bundle').then(m => m.default),
+  9009: () => import('../../data/draft/2009/bundle').then(m => m.default),
+  9008: () => import('../../data/draft/2008/bundle').then(m => m.default),
 };
 
 // Each player's record per T20 competition, for the player card's "All T20s" tab. Not in the season
@@ -105,6 +131,26 @@ const t20Loaders: Record<number, () => Promise<T20File>> = {
   2010: () => import('../../data/seasons/2010/t20.json').then(m => m.default as unknown as T20File),
   2009: () => import('../../data/seasons/2009/t20.json').then(m => m.default as unknown as T20File),
   2008: () => import('../../data/seasons/2008/t20.json').then(m => m.default as unknown as T20File),
+  9000: () => import('../../data/draft/peak/t20.json').then(m => m.default as unknown as T20File),
+  9026: () => import('../../data/draft/2026/t20.json').then(m => m.default as unknown as T20File),
+  9025: () => import('../../data/draft/2025/t20.json').then(m => m.default as unknown as T20File),
+  9024: () => import('../../data/draft/2024/t20.json').then(m => m.default as unknown as T20File),
+  9023: () => import('../../data/draft/2023/t20.json').then(m => m.default as unknown as T20File),
+  9022: () => import('../../data/draft/2022/t20.json').then(m => m.default as unknown as T20File),
+  9021: () => import('../../data/draft/2021/t20.json').then(m => m.default as unknown as T20File),
+  9020: () => import('../../data/draft/2020/t20.json').then(m => m.default as unknown as T20File),
+  9019: () => import('../../data/draft/2019/t20.json').then(m => m.default as unknown as T20File),
+  9018: () => import('../../data/draft/2018/t20.json').then(m => m.default as unknown as T20File),
+  9017: () => import('../../data/draft/2017/t20.json').then(m => m.default as unknown as T20File),
+  9016: () => import('../../data/draft/2016/t20.json').then(m => m.default as unknown as T20File),
+  9015: () => import('../../data/draft/2015/t20.json').then(m => m.default as unknown as T20File),
+  9014: () => import('../../data/draft/2014/t20.json').then(m => m.default as unknown as T20File),
+  9013: () => import('../../data/draft/2013/t20.json').then(m => m.default as unknown as T20File),
+  9012: () => import('../../data/draft/2012/t20.json').then(m => m.default as unknown as T20File),
+  9011: () => import('../../data/draft/2011/t20.json').then(m => m.default as unknown as T20File),
+  9010: () => import('../../data/draft/2010/t20.json').then(m => m.default as unknown as T20File),
+  9009: () => import('../../data/draft/2009/t20.json').then(m => m.default as unknown as T20File),
+  9008: () => import('../../data/draft/2008/t20.json').then(m => m.default as unknown as T20File),
 };
 const t20Cache = new Map<number, Promise<T20File>>();
 
@@ -136,6 +182,7 @@ export function registerSeason(f: SeasonFiles): void {
       return { ...p, ...(st.teams ? { played: st.teams } : {}), skill: { bat: st.bat, bowl: st.bowl, m: st.m } };
     }),
     results: f.results,
+    ...(isDraft(year) ? { draft: true as const } : {}),
   };
   if (f.season.retention && f.squads && Object.keys(f.squads.teams).length) {
     const teams: Record<string, TeamSquad> = {};

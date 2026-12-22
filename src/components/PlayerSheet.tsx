@@ -110,6 +110,7 @@ function Sheet({ data, id, onClose }: { data: SeasonData; id: PlayerId; onClose:
             <p className="mt-1 text-sm font-semibold leading-tight text-cyan">
               {ROLE_LABEL[card.role]}{card.country ? ` · ${card.country}` : ''}{card.status ? ` · ${card.status}` : ''}
             </p>
+            {card.ver && <p className="text-sm font-bold leading-tight text-white">{card.ver.label}</p>}
             <p className="text-sm font-semibold text-fg-2">Rating <b className="text-white">{Math.round(card.rating)}</b></p>
             <p className="text-[13px] font-semibold leading-tight text-muted">{basisNote(card)}</p>
           </div>
@@ -134,7 +135,7 @@ function Sheet({ data, id, onClose }: { data: SeasonData; id: PlayerId; onClose:
           <div role="tabpanel">
             {tab === 'ipl' ? <IplRecord card={card} /> : <AllT20s season={data.season} id={id} />}
           </div>
-          <p className="copy text-[13px] text-muted">Matches before the {data.season} auction only.</p>
+          <p className="copy text-[13px] text-muted">{card.ver ? card.ver.note : `Matches before the ${data.season} auction only.`}</p>
         </div>
       </motion.div>
     </div>

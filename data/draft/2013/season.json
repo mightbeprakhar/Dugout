@@ -1,0 +1,41 @@
+{
+  "season": 9013,
+  "type": "mega",
+  "auctionDate": "2026-12-22",
+  "venue": "All-time draft",
+  "rules": {
+    "squadMax": 18,
+    "squadMin": 18,
+    "overseasMax": 8,
+    "overseasInXIMax": 4,
+    "rtmCards": 0,
+    "minPlayerPriceLakh": 30,
+    "bidSteps": [
+      {
+        "belowLakh": 100,
+        "stepLakh": 5
+      },
+      {
+        "belowLakh": 200,
+        "stepLakh": 10
+      },
+      {
+        "belowLakh": 500,
+        "stepLakh": 20
+      },
+      {
+        "belowLakh": null,
+        "stepLakh": 25
+      }
+    ],
+    "acceleratedRound": true,
+    "reserveLakh": 50
+  },
+  "sources": {
+    "notes": [
+      "Everyone under an IPL contract in 2013, as they were then: the IPL record and all-T20 skills at the end of the 2013 season (going into 2013 for those who didn't play it).",
+      "Players who retired before the IPL began are not in the pool.",
+      "The season is played with 2026 scoring at neutral grounds: 14 league games each, then the playoffs."
+    ]
+  }
+}

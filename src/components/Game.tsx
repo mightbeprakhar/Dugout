@@ -4,7 +4,7 @@
 
 import { AnimatePresence, motion } from 'framer-motion';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { useSeason } from '../client/useSeason';
+import { useRoomSeason } from '../client/useSeason';
 import { bidStep } from '../engine/auction';
 import type { SeasonData, TeamId } from '../engine/types';
 import type { Control, RoomClient } from '../client/types';
@@ -26,6 +26,7 @@ import { PlayerSheetProvider, usePlayerCard } from './PlayerSheet';
 import { Button, Footer, FramePanel, HeaderBar, IconButton, Kbd, Wordmark, cx } from './ui';
 import { useWide } from '../client/useWide';
 import { getSeasonMeta } from '../data/load';
+import { isDraft, seasonTitle } from '../data/draft';
 
 interface Props {
   client: RoomClient;
@@ -35,7 +36,7 @@ interface Props {
 }
 
 export function Game(props: Props) {
-  const base = useSeason(props.client.view?.settings.season);
+  const base = useRoomSeason(props.client.view?.settings);
   // With a retention round, the auction runs on the season after everyone's retentions.
   const ret = props.client.auction?.retentions;
   const data = useMemo(() => (base && ret ? applyRetentions(base, ret) : base), [base, ret]);
@@ -207,7 +208,7 @@ function GameScreen({ client, controls, roomCode, onExit, data, base }: Props & 
   return (
     <div className="min-h-dvh" onPointerDown={unlockAudio}>
       <Backdrop />
-      <HeaderBar sticky home={<Wordmark onClick={onExit} label="Leave the auction" compact />} sub={['Indian Premier League', `${data.season} auction · ${city}`]}>
+      <HeaderBar sticky home={<Wordmark onClick={onExit} label="Leave the auction" compact />} sub={['Indian Premier League', isDraft(data.season) ? seasonTitle(data.season) : `${data.season} auction · ${city}`]}>
         <span className="whitespace-nowrap text-sm font-semibold text-fg-2 lg:text-base"><span className="lg:hidden">Lot {lotIndex} / {lotTotal}</span><span className="hidden lg:inline">Lot {lotIndex} of {lotTotal}</span></span>
         <span className="hidden whitespace-nowrap text-base font-semibold text-fg-2 xl:inline">{sold.length} sold · {money(spent)} spent</span>
         {roomCode && <span className="hidden border border-frame px-2 py-1 text-sm font-bold tracking-[0.14em] text-fg-2 sm:inline" title="Room code">{roomCode}</span>}
@@ -234,9 +235,11 @@ function GameScreen({ client, controls, roomCode, onExit, data, base }: Props & 
                   {online && controls.length === 1 && (
                     <MenuItem onClick={() => setAuto(!myAuto)}>{myAuto ? 'Stop auto-pass' : 'Auto-pass (keeps ★ and roles you need)'}</MenuItem>
                   )}
-                  <MenuItem onClick={() => { const v = !showReality; setShowReality(v); localStorage.setItem('dugout:reality', v ? 'on' : 'off'); }}>
-                    {showReality ? 'Hide' : 'Show'} what really happened
-                  </MenuItem>
+                  {!data.draft && (
+                    <MenuItem onClick={() => { const v = !showReality; setShowReality(v); localStorage.setItem('dugout:reality', v ? 'on' : 'off'); }}>
+                      {showReality ? 'Hide' : 'Show'} what really happened
+                    </MenuItem>
+                  )}
                   <MenuItem onClick={() => window.open('/credits', '_blank', 'noopener')}>Photo credits</MenuItem>
                   <MenuItem onClick={onExit}>Leave</MenuItem>
                 </FramePanel>

@@ -10,6 +10,7 @@ import { aiRetention, checkRetention, choosable, hasRetentionRound, realKeep, sq
 import { next, seedFrom } from '../engine/rng';
 import { personalityOf, reaction } from '../engine/personality';
 import { availableSeasons, getSeason, getSeasonMeta, latestSeason } from '../data/load';
+import { draftRules, draftSeasons, isDraft, withDraftRules } from '../data/draft';
 import { AWAY_LOTS, HAMMER_MS, RETENTION_ADD_MS, RETENTION_MAX_MS, RETENTION_MS, QUICK_REVEAL_MS, REVEAL_MS, RTM_MS } from './protocol';
 import type { BlockReason, ClientMsg, GameEvent, Member, PublicAuction, PublicLot, RetentionView, RoomSettings, RoomView, Speed, Stage } from './protocol';
 
@@ -101,7 +102,7 @@ export class RoomCore {
   /** The season as the auction runs it: after everyone's retentions, once they're chosen. */
   get data(): SeasonData { return auctionData(this.base, this.state); }
   /** The season as it really was, before any retention round. */
-  get base(): SeasonData { return getSeason(this.settings.season); }
+  get base(): SeasonData { return withDraftRules(getSeason(this.settings.season), this.settings.draft); }
 
   // ---------- connections ----------
 
@@ -230,13 +231,21 @@ export class RoomCore {
 
   private updateSettings(s: Partial<RoomSettings>): string | null {
     if (this.stage !== 'lobby' && (s.season !== undefined || s.realism !== undefined)) return 'Season and realism are set before the auction starts';
-    if (s.season !== undefined && availableSeasons.includes(s.season) && s.season !== this.settings.season) {
+    if (this.stage !== 'lobby' && s.draft !== undefined) return 'The draft rules are set before the auction starts';
+    if (s.season !== undefined && (availableSeasons.includes(s.season) || draftSeasons().includes(s.season)) && s.season !== this.settings.season) {
       this.settings.season = s.season;
       // franchises differ by era (Delhi Daredevils, Kings XI Punjab, eight-team seasons): drop claims that no longer exist
       const teams = getSeasonMeta(s.season).teams.map(t => t.id);
       for (const m of this.members) if (m.team && !teams.includes(m.team)) m.team = null;
     }
     if (typeof s.realism === 'number' && Number.isFinite(s.realism)) this.settings.realism = Math.max(0, Math.min(1, s.realism));
+    // the draft's rules, made valid for its pool (an "as of" year has a smaller one); none for a real season
+    if (isDraft(this.settings.season)) {
+      const meta = getSeasonMeta(this.settings.season);
+      const asked: Partial<Record<string, unknown>> = s.draft && typeof s.draft === 'object' ? (s.draft as unknown as Record<string, unknown>) : {};
+      const num = (k: 'squad' | 'overseas' | 'overseasXI' | 'purseLakh') => { const v = asked[k]; return typeof v === 'number' && Number.isFinite(v) ? { [k]: v } : {}; };
+      this.settings.draft = draftRules({ ...this.settings.draft, ...num('squad'), ...num('overseas'), ...num('overseasXI'), ...num('purseLakh') }, meta.pool, meta.teams.length);
+    } else delete this.settings.draft;
     if ((s.retentions === 'real' || s.retentions === 'pick') && this.stage === 'lobby') this.settings.retentions = s.retentions;
     if (s.speed && SPEEDS.includes(s.speed)) {
       this.settings.speed = s.speed;
@@ -270,7 +279,8 @@ export class RoomCore {
       this.changed(true);
       return null;
     }
-    this.state = createAuction(base, { realism: this.settings.realism, humans }, seed);
+    // the draft has no real prices to anchor to: its AI is the one sim:draft tunes, at realism 0
+    this.state = createAuction(base, { realism: base.draft ? 0 : this.settings.realism, humans }, seed);
     this.startLot();
     return null;
   }

@@ -17,7 +17,9 @@
     "data:calibrate": "tsx scripts/data/calibrate.ts",
     "data:countries": "tsx scripts/data/fill-countries.ts",
     "data:photos": "NODE_USE_ENV_PROXY=1 tsx scripts/data/photos.ts",
-    "data:squads": "tsx scripts/data/build-squads.ts"
+    "data:squads": "tsx scripts/data/build-squads.ts",
+    "data:draft": "tsx scripts/data/build-draft.ts",
+    "sim:draft": "tsx scripts/sim-draft.ts"
   },
   "dependencies": {
     "@fontsource/rajdhani": "^5.3.1",

@@ -3,11 +3,12 @@
 
 import { useEffect, useState } from 'react';
 import type { RoomClient } from '../client/types';
-import { useSeason } from '../client/useSeason';
+import { useRoomSeason } from '../client/useSeason';
 import { getSeasonMeta } from '../data/load';
+import { isDraft, seasonTitle } from '../data/draft';
 import { Backdrop } from './Backdrop';
 import { SeasonPicker } from './SeasonPicker';
-import { CantBidChoice, RealismSlider, RetentionChoice, SpeedChoice } from './SettingsFields';
+import { CantBidChoice, DraftOptions, RealismSlider, RetentionChoice, SpeedChoice } from './SettingsFields';
 import { saveCantBid } from '../lib/identity';
 import { TeamTile } from './TeamTile';
 import { BRow, BTable, BottomBar, Button, FramePanel, HeaderBar, SectionTitle, Wordmark, cx } from './ui';
@@ -15,9 +16,10 @@ import { teamInk } from '../lib/teamInk';
 
 export function Lobby({ client, code, onExit }: { client: RoomClient; code: string; onExit: () => void }) {
   const view = client.view!;
-  const data = useSeason(view.settings.season);
+  const data = useRoomSeason(view.settings);
   const meta = getSeasonMeta(view.settings.season);
   const isHost = view.hostId === client.me;
+  const all = isDraft(view.settings.season);
   const me = view.members.find(m => m.id === client.me);
   const host = view.members.find(m => m.id === view.hostId);
   const claimed = view.members.filter(m => m.team).length;
@@ -39,7 +41,7 @@ export function Lobby({ client, code, onExit }: { client: RoomClient; code: stri
   return (
     <div className="min-h-dvh pb-36">
       <Backdrop />
-      <HeaderBar home={<Wordmark onClick={onExit} label="Leave the room" />} sub={['Indian Premier League', `Online room · IPL ${meta.season}`]}>
+      <HeaderBar home={<Wordmark onClick={onExit} label="Leave the room" />} sub={['Indian Premier League', `Online room · ${seasonTitle(meta.season)}`]}>
         <span className="text-sm font-semibold text-fg-2" aria-live="polite">{shareMsg}</span>
         <Button variant="secondary" onClick={share}>Invite friends</Button>
       </HeaderBar>
@@ -63,7 +65,7 @@ export function Lobby({ client, code, onExit }: { client: RoomClient; code: stri
           </BTable>
         </section>
 
-        <SectionTitle className="mb-3 mt-8" title={isHost ? 'Pick the auction' : `The auction: IPL ${meta.season}`} sub={isHost ? 'Everyone replays the same night. Franchises change with the era' : 'The host picks the season'} />
+        <SectionTitle className="mb-3 mt-8" title={isHost ? 'Pick the auction' : `The auction: ${seasonTitle(meta.season)}`} sub={isHost ? 'Everyone replays the same night, or drafts from every IPL player. Franchises change with the era' : 'The host picks the season'} />
         <SeasonPicker value={view.settings.season} disabled={!isHost} compact onChange={season => client.send({ t: 'settings', settings: { season } })} />
 
         <SectionTitle className="mb-3 mt-8" title={me?.team ? `You’ve got ${me.team}` : 'Claim a franchise'} sub={me?.team ? 'Tap it again to let it go. Franchises nobody claims are run by the AI' : 'Franchises nobody claims are run by the AI'} />
@@ -82,11 +84,14 @@ export function Lobby({ client, code, onExit }: { client: RoomClient; code: stri
         </div>
 
         <FramePanel className="mt-8 grid gap-5 p-5 sm:grid-cols-2">
-          <RealismSlider value={view.settings.realism} disabled={!isHost} onChange={realism => client.send({ t: 'settings', settings: { realism } })} />
+          {all && <DraftOptions season={view.settings.season} rules={view.settings.draft} disabled={!isHost} onSeason={season => client.send({ t: 'settings', settings: { season } })} onRules={draft => client.send({ t: 'settings', settings: { draft: { ...view.settings.draft!, ...draft } } })} />}
+          {!all && <RealismSlider value={view.settings.realism} disabled={!isHost} onChange={realism => client.send({ t: 'settings', settings: { realism } })} />}
           <SpeedChoice value={view.settings.speed} disabled={!isHost} onChange={speed => client.send({ t: 'settings', settings: { speed } })} />
-          <div className="sm:col-span-2">
-            <RetentionChoice season={view.settings.season} value={view.settings.retentions ?? 'real'} disabled={!isHost} onChange={retentions => client.send({ t: 'settings', settings: { retentions } })} />
-          </div>
+          {!all && (
+            <div className="sm:col-span-2">
+              <RetentionChoice season={view.settings.season} value={view.settings.retentions ?? 'real'} disabled={!isHost} onChange={retentions => client.send({ t: 'settings', settings: { retentions } })} />
+            </div>
+          )}
           <div className="sm:col-span-2">
             <CantBidChoice value={me?.cantBid ?? 'speed'} note="Your own choice, not the host’s" onChange={mode => { saveCantBid(mode); client.send({ t: 'cantBid', mode }); }} />
           </div>

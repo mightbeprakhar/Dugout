@@ -7,7 +7,11 @@ npm run data:seasons -- <sources-dir> [2008,2011,...]
 npm run data:calibrate -- [2008,2011,...]
 npm run data:countries   # player identities and countries only, no rebuild
 npm run data:squads -- <sources-dir>   # last season's squads and retention rules (after any rebuild)
+npm run data:seasons -- <sources-dir> ends   # only data/season-ends.json: end-of-season lines for players missing from the next season's lists
+npm run data:draft       # the all-time draft's pools in data/draft/ (after any rebuild)
 ```
+
+`build-draft.ts` turns the season folders into the all-time draft: `data/draft/peak/` (every player at his best stretch) and `data/draft/<year>/` (everyone as he was that season). How peaks and "as of" versions are chosen is in ARCHITECTURE.md, "All-time draft".
 
 The second step fits each season's scoring shift (`sim.json` `scoring.shift`) so the simulator's average first innings matches the real one from Cricsheet; rebuilding keeps the last fitted shift. Then run `npm test`, `npm run typecheck`, and `npm run season -- 1000 0.7 <year>` for any season you changed.
 

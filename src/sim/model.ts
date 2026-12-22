@@ -25,6 +25,8 @@ export interface SimPlayer {
   ph?: number[];
   /** Index into the season's stat arrays, set by the simulator. */
   idx: number;
+  /** A replacement-level stand-in the simulator adds to a squad too short to field a side. */
+  stand?: true;
 }
 
 export interface Venue {
@@ -111,6 +113,8 @@ export interface SeasonModel {
 export interface SimInput {
   season: number;
   teams: { id: TeamId; squad: SquadEntry[] }[];
+  /** Overseas players allowed in an XI (default 4; the all-time draft's host can change it). */
+  overseasXI?: number;
 }
 
 function hash(s: string): number {

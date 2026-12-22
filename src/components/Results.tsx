@@ -18,9 +18,11 @@ import { usePlayerCard } from './PlayerSheet';
 import { battingOrder } from '../lib/battingOrder';
 import type { SimInput } from '../sim/model';
 import { getSeasonMeta, getSeasonModel } from '../data/load';
+import { isDraft, seasonTitle, versionLabel } from '../data/draft';
 import { checkRetention, realKeep, squadOf as squadOfTeam } from '../engine/retention';
 import type { PlayerLine, SeasonSummary, TeamOdds } from '../sim/season';
 import { useSeasonSim } from '../sim/useSeasonSim';
+import { SIDE_SIZE } from '../sim/season';
 
 interface Props {
   client: RoomClient;
@@ -34,7 +36,7 @@ interface Props {
   onExit: () => void;
 }
 
-interface Ranked { id: TeamId; g: Grade; spent: number; left: number; bought: SquadEntry[]; odds: TeamOdds | null }
+interface Ranked { id: TeamId; g: Grade; spent: number; left: number; bought: SquadEntry[]; size: number; odds: TeamOdds | null }
 
 const pct = (x: number) => (x >= 0.995 ? '99%+' : x > 0 && x < 0.005 ? '<1%' : `${Math.round(x * 100)}%`);
 const ordinal = (n: number) => `${n}${n === 1 ? 'st' : n === 2 ? 'nd' : n === 3 ? 'rd' : 'th'}`;
@@ -44,7 +46,7 @@ export function Results({ client, data, base, auction, controls, isHost, onExit 
   const reduce = useReducedMotion();
   const mine = controls.map(c => c.team);
   const squads = useMemo(() => data.teams.map(t => teamState(data, auction, t.id)), [data, auction]);
-  const input: SimInput = useMemo(() => ({ season: data.season, teams: squads.map(t => ({ id: t.id, squad: t.squad })) }), [data.season, squads]);
+  const input: SimInput = useMemo(() => ({ season: data.season, teams: squads.map(t => ({ id: t.id, squad: t.squad })), overseasXI: data.rules.overseasInXIMax }), [data.season, data.rules.overseasInXIMax, squads]);
   // Every device in a room has the same log, so the same seed and the same odds.
   const seed = useMemo(() => `season:${auction.log.map(e => (e.kind === 'sold' ? `${e.playerId}>${e.team}@${e.priceLakh}` : e.playerId)).join('|')}`, [auction.log]);
   const sim = useSeasonSim(input, seed, SIM_RUNS);
@@ -53,7 +55,7 @@ export function Results({ client, data, base, auction, controls, isHost, onExit 
 
   const ranked: Ranked[] = useMemo(() => squads.map(st => {
     const bought = st.squad.filter(p => p.priceLakh !== null);
-    return { id: st.id, g: inBattingOrder(grade(st, data.rules), data.season), spent: bought.reduce((a, p) => a + p.priceLakh!, 0), left: st.purseLakh, bought, odds: summary?.teams.find(o => o.id === st.id) ?? null };
+    return { id: st.id, g: inBattingOrder(grade(st, data.rules), data.season), spent: bought.reduce((a, p) => a + p.priceLakh!, 0), left: st.purseLakh, bought, size: st.squad.length, odds: summary?.teams.find(o => o.id === st.id) ?? null };
   // Hold the order steady while the odds tick up, then re-sort once when the season sim is done.
   }).sort((a, b) => !running && a.odds && b.odds ? b.odds.title - a.odds.title || b.odds.avgPoints - a.odds.avgPoints : b.g.score - a.g.score), [squads, data.rules, summary, running]);
   const favourite = summary ? ranked.reduce((x, y) => ((y.odds?.title ?? 0) > (x.odds?.title ?? 0) ? y : x)) : ranked[0]!;
@@ -71,13 +73,13 @@ export function Results({ client, data, base, auction, controls, isHost, onExit 
   return (
     <div className="min-h-dvh">
       <Backdrop />
-      <HeaderBar home={<Wordmark onClick={onExit} label="Leave" />} sub={['Indian Premier League', `${data.season} season · simulated`]}>
+      <HeaderBar home={<Wordmark onClick={onExit} label="Leave" />} sub={['Indian Premier League', `${isDraft(data.season) ? seasonTitle(data.season) : `${data.season} season`} · simulated`]}>
         {isHost && !client.local && <Button variant="secondary" onClick={() => client.send({ t: 'rematch' })}>Back to the lobby</Button>}
         {client.local && <Button variant="secondary" onClick={onExit}>New auction</Button>}
       </HeaderBar>
 
       <section className="mx-auto max-w-[1440px] px-4 pt-8 lg:px-8 lg:pt-10">
-        <p className="text-sm font-semibold text-cyan lg:text-[15px]">{summary ? `Title favourites for IPL ${data.season}` : `Hammer’s down on the ${data.season} auction`}</p>
+        <p className="text-sm font-semibold text-cyan lg:text-[15px]">{summary ? `Title favourites · ${seasonTitle(data.season)}` : `Hammer’s down on the ${isDraft(data.season) ? 'all-time draft' : `${data.season} auction`}`}</p>
         <AnimatePresence mode="wait">
           <motion.h1
             key={summary ? top.id : 'waiting'}
@@ -254,9 +256,11 @@ function SeasonPreview({ data, summary, mine }: { data: SeasonData; summary: Sea
       <details className="frame p-4 text-sm lg:col-span-2">
         <summary className="min-h-8 cursor-pointer font-bold">How the season model works</summary>
         <div className="copy mt-3 grid max-w-[75ch] gap-2 text-fg-2">
-          <p>Each of the {summary.runs.toLocaleString('en-IN')} seasons plays all {getSeasonModel(data.season).format.kind === 'groups' ? 70 : data.teams.length * (data.teams.length - 1)} league matches and the playoffs. Sides are picked from fit players with at most four overseas{getSeasonMeta(data.season).impactPlayer ? ' and an Impact Player' : ''}. Every ball depends on the batter against the bowler (pace or spin, adjusted for the ground), the phase of the innings and the chase. Players get injured and miss games, some overseas players arrive late or leave early, rain can wash out or shorten a match (DLS settles cut chases) and ties go to super overs.</p>
-          <p>Each player’s batting and bowling come from his IPL record before the auction, measured against the league in the same seasons, with recent seasons counting most (Cricsheet ball-by-ball data). Players with no IPL record yet are rated from their price.</p>
-          <p>{data.season >= 2027 ? `No ${data.season} matches have been played, so these are predictions.` : `This plays the ${data.season} season again with your squads, not the real one.`} Average first-innings score in the model: {Math.round(summary.avgFirstInnings)}.</p>
+          <p>Each of the {summary.runs.toLocaleString('en-IN')} seasons plays all {getSeasonModel(data.season).format.kind === 'groups' ? 70 : data.teams.length * (data.teams.length - 1)} league matches and the playoffs. Sides are picked from fit players with at most {data.rules.overseasInXIMax === 4 ? 'four' : data.rules.overseasInXIMax} overseas{getSeasonMeta(data.season).impactPlayer ? ' and an Impact Player' : ''}. Every ball depends on the batter against the bowler (pace or spin, adjusted for the ground), the phase of the innings and the chase. Players get injured and miss games, some overseas players arrive late or leave early, rain can wash out or shorten a match (DLS settles cut chases) and ties go to super overs.</p>
+          <p>{isDraft(data.season)
+            ? 'Each player’s batting and bowling come from the version of him you bought: all his T20 cricket up to the end of that stretch, measured against the league he played it in, with recent seasons counting most (Cricsheet ball-by-ball data). Squads short of twelve are topped up with replacement-level players.'
+            : 'Each player’s batting and bowling come from his IPL record before the auction, measured against the league in the same seasons, with recent seasons counting most (Cricsheet ball-by-ball data). Players with no IPL record yet are rated from their price.'}</p>
+          <p>{isDraft(data.season) ? `An all-time season: ${getSeasonModel(data.season).impactPlayer ? 'Impact Player rules, ' : ''}today’s scoring and neutral grounds, with at most ${data.rules.overseasInXIMax} overseas players in an XI.` : data.season >= 2027 ? `No ${data.season} matches have been played, so these are predictions.` : `This plays the ${data.season} season again with your squads, not the real one.`} Average first-innings score in the model: {Math.round(summary.avgFirstInnings)}.</p>
           <ul className="list-disc pl-5">{summary.notes.map(n => <li key={n}>{n}</li>)}</ul>
         </div>
       </details>
@@ -288,6 +292,11 @@ function roomPick(ids: TeamId[], count: (t: TeamId) => number, data: SeasonData)
 }
 
 function verdict(data: SeasonData, p: SquadEntry, team: TeamId, base: SeasonData): { text: string; tone: 'good' | 'bad' | 'plain' } {
+  // the draft has no history to check against: say which version of him was bought
+  if (data.draft) {
+    const ver = data.pool.find(x => x.id === p.playerId)?.ver;
+    return { text: `${ver ? `${versionLabel(ver)} · ` : ''}rating ${Math.round(p.rating)}`, tone: 'plain' };
+  }
   const real = data.results.find(r => r.playerId === p.playerId);
   if (!real && data.fresh?.includes(p.playerId)) {
     const by = base.teams.find(t => t.retained.some(x => x.id === p.playerId));
@@ -307,7 +316,7 @@ function SquadCard({ data, r, rank, ownerName, summary, running, base, retention
   const keyPlayers = (summary?.players ?? []).filter(p => p.team === r.id).slice(0, 3);
 
   const shareText = () => [
-    `${t.name} · Dugout ${data.season} auction`,
+    `${t.name} · Dugout ${isDraft(data.season) ? seasonTitle(data.season).toLowerCase() : `${data.season} auction`}`,
     r.odds ? `Title ${pct(r.odds.title)} · top four ${pct(r.odds.playoffs)} · ${r.odds.avgPoints.toFixed(1)} pts (#${rank} of ${data.teams.length})` : `#${rank} of ${data.teams.length}`,
     `Bought: ${r.bought.map(p => `${p.name} ${money(p.priceLakh)}`).join(', ') || 'nobody'}`,
     `Likely XI: ${r.g.xi.map(p => p.name).join(', ')}`,
@@ -374,7 +383,10 @@ function SquadCard({ data, r, rank, ownerName, summary, running, base, retention
               </div>
             ))}
           </BTable>
-          <ul className="copy mt-3 grid gap-1 text-sm text-fg-2">{r.g.notes.map(n => <li key={n}>{n}</li>)}</ul>
+          <ul className="copy mt-3 grid gap-1 text-sm text-fg-2">
+            {r.g.notes.map(n => <li key={n}>{n}</li>)}
+            {r.size < SIDE_SIZE && <li className="text-amber">Only {r.size} player{r.size === 1 ? '' : 's'}: the season tops the squad up with {SIDE_SIZE - r.size} replacement-level players.</li>}
+          </ul>
         </div>
         <div>
           {r.bought.length === 0 ? <p className="text-sm font-semibold text-muted">No buys</p> : (
@@ -456,7 +468,7 @@ async function drawCard(data: SeasonData, r: Ranked, rank: number, owner: string
   const body = (size: number, weight = 600) => `${weight} ${size}px Rajdhani, "Arial Narrow", sans-serif`;
   g.fillStyle = '#29b6ff';
   g.font = display(44);
-  g.fillText(`DUGOUT · ${data.season} AUCTION`, 72, 110);
+  g.fillText(`DUGOUT · ${isDraft(data.season) ? seasonTitle(data.season).toUpperCase() : `${data.season} AUCTION`}`, 72, 110);
   g.font = display(240);
   g.fillStyle = '#ffffff';
   g.fillText(r.odds ? pct(r.odds.title) : '–', 64, 350);

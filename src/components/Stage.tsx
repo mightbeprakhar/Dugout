@@ -69,7 +69,8 @@ function LotCard({ data, lot, view, showReality, blocks, multi }: { data: Season
   const exAll = card.ex.join(', ');
   const rtm = p.prevTeam && data.rules.rtm ? p.prevTeam : null;
   const real = data.results.find(r => r.playerId === p.id);
-  const status = STATUS[p.status] ?? p.status;
+  // the all-time draft names the version of him on offer instead of his capped status
+  const status = card.ver?.label ?? STATUS[p.status] ?? p.status;
 
   return (
     <div className="relative">
@@ -97,7 +98,7 @@ function LotCard({ data, lot, view, showReality, blocks, multi }: { data: Season
               </div>
               <div className="mt-1 hidden lg:block">
                 <div className="mb-1.5 flex items-baseline justify-between gap-3 text-sm font-semibold text-fg-2">
-                  <span>IPL record before this auction{rtm && <span className="text-cyan"> · RTM {rtm}</span>}</span>
+                  <span>{card.ver ? `IPL record ${card.ver.upTo}` : 'IPL record before this auction'}{rtm && <span className="text-cyan"> · RTM {rtm}</span>}</span>
                   <span className="flex flex-none items-baseline gap-3">
                     <span>Rating <b className="text-white">{Math.round(card.rating)}</b></span>
                     <button type="button" onClick={() => openCard(p.id)} className="-my-3 min-h-11 font-bold text-cyan hover:text-white" aria-label={`Full card for ${p.name}`}>Full card ›</button>

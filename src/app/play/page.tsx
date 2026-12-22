@@ -7,7 +7,8 @@ import { Backdrop } from '../../components/Backdrop';
 import { Game, Loading } from '../../components/Game';
 import { TeamTile } from '../../components/TeamTile';
 import { BottomBar, Button, FramePanel, HeaderBar, SectionTitle, Wordmark } from '../../components/ui';
-import { CantBidChoice, RealismSlider, RetentionChoice, SpeedChoice } from '../../components/SettingsFields';
+import { CantBidChoice, DraftOptions, RealismSlider, RetentionChoice, SpeedChoice } from '../../components/SettingsFields';
+import { DRAFT_DEFAULTS, draftSeasons, draftYear, isDraft, type DraftRules } from '../../data/draft';
 import { clearLocalSave, hasLocalSave, localSaveSeason, useLocalRoom, type LocalSetup } from '../../client/useLocalRoom';
 import type { Control } from '../../client/types';
 import { useSeason } from '../../client/useSeason';
@@ -34,7 +35,7 @@ function Play() {
   }, [params]);
 
   const asked = Number(params.get('season'));
-  const season = availableSeasons.includes(asked) ? asked : latestSeason;
+  const season = availableSeasons.includes(asked) || draftSeasons().includes(asked) ? asked : latestSeason;
   if (setup === 'resume') return <LocalGame setup={null} onExit={() => router.push('/')} />;
   if (setup) return <LocalGame setup={setup} onExit={() => router.push('/')} />;
   return <Setup key={season} initialSeason={season} shared={!!params.get('shared')} onStart={s => { clearLocalSave(); unlockAudio(); setSetup(s); }} />;
@@ -67,7 +68,9 @@ function Setup({ shared, initialSeason, onStart }: { shared: boolean; initialSea
   const [speed, setSpeed] = useState<Speed>('normal');
   const [retentions, setRetentions] = useState<RetentionMode>('real');
   const [cantBid, setCantBid] = useState<CantBidMode>('speed');
+  const [draft, setDraft] = useState<DraftRules>(DRAFT_DEFAULTS);
   const max = shared ? 3 : 1;
+  const all = isDraft(season);
 
   useEffect(() => { const n = savedName(); if (n) setNames(x => [n, x[1]!, x[2]!]); setCantBid(savedCantBid()); }, []);
 
@@ -77,7 +80,7 @@ function Setup({ shared, initialSeason, onStart }: { shared: boolean; initialSea
 
   const start = () => onStart({
     players: picked.map((team, i) => ({ team, name: names[i]?.trim() || (shared ? `Player ${i + 1}` : 'You') })),
-    settings: { season, realism, speed, retentions },
+    settings: { season, realism: all ? 0 : realism, speed, retentions, ...(all ? { draft } : {}) },
     cantBid,
   });
 
@@ -86,16 +89,19 @@ function Setup({ shared, initialSeason, onStart }: { shared: boolean; initialSea
       <Backdrop />
       <HeaderBar home={<Wordmark href="/" label="Dugout home" />} sub={['Indian Premier League', shared ? 'Pass and play' : 'Solo auction']} />
       <main className="mx-auto max-w-[1440px] px-4 pt-6 lg:px-8 lg:pt-8">
-        <SectionTitle title="Which auction?" sub="Every season brings its own franchises, purses and rules" className="mb-3" />
+        <SectionTitle title="Which auction?" sub="Every season brings its own franchises, purses and rules, or draft from every IPL player" className="mb-3" />
         <SeasonPicker value={season} onChange={y => { setSeason(y); setPicked(p => p.filter(id => getSeasonMeta(y).teams.some(t => t.id === id))); }} />
 
         <h1 className="mt-8 text-[40px] font-bold leading-[0.95] lg:text-[58px]">
           {shared ? 'Pick up to three franchises' : 'Pick your franchise'}
         </h1>
         <p className="copy mt-3 max-w-[64ch] text-base text-fg-2 lg:text-lg">
+          {all && `The all-time draft: ${draftYear(season) ? `everyone who was in the IPL in ${draftYear(season)}, as they were that season` : 'every IPL player at his best three-season stretch'}, for today’s ten franchises with empty squads. `}
           {shared
             ? 'Everyone shares this screen. Each player bids with their own key: 1, 2 or 3, or their own button.'
-            : retentions === 'pick' && season > 2008
+            : all
+              ? `The other ${meta.teams.length - 1} are run by the AI.`
+              : retentions === 'pick' && season > 2008
               ? `First you choose who to keep from its ${meta.season - 1} squad. The other ${meta.teams.length - 1} are run by the AI.`
               : `You start with its real ${meta.season} retained squad and purse. The other ${meta.teams.length - 1} are run by the AI.`}
           {meta.rtm && ' Right to Match cards are in play.'}
@@ -127,9 +133,10 @@ function Setup({ shared, initialSeason, onStart }: { shared: boolean; initialSea
         )}
 
         <FramePanel className="mt-8 grid gap-5 p-5 sm:grid-cols-2">
-          <RealismSlider value={realism} onChange={setRealism} />
+          {all && <DraftOptions season={season} rules={draft} onSeason={setSeason} onRules={r => setDraft(d => ({ ...d, ...r }))} />}
+          {!all && <RealismSlider value={realism} onChange={setRealism} />}
           <SpeedChoice value={speed} onChange={setSpeed} />
-          <div className="sm:col-span-2"><RetentionChoice season={season} value={retentions} onChange={setRetentions} /></div>
+          {!all && <div className="sm:col-span-2"><RetentionChoice season={season} value={retentions} onChange={setRetentions} /></div>}
           <div className="sm:col-span-2"><CantBidChoice value={cantBid} note={shared ? 'For everyone at this screen' : undefined} onChange={m => { setCantBid(m); saveCantBid(m); }} /></div>
         </FramePanel>
       </main>
@@ -137,7 +144,7 @@ function Setup({ shared, initialSeason, onStart }: { shared: boolean; initialSea
       <BottomBar>
         <span className="mr-auto min-w-0 truncate text-sm font-semibold text-fg-2">{picked.length ? picked.join(' · ') : 'No franchise picked yet'}</span>
         <Button variant="primary" className="min-h-14 flex-none !px-6 text-xl lg:!px-10 lg:text-2xl" disabled={!picked.length || !data} onClick={start}>
-          Start the auction
+          {all ? 'Start the draft' : 'Start the auction'}
         </Button>
       </BottomBar>
     </div>

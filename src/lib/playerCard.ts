@@ -5,10 +5,11 @@
 // Pure, so the lot card, the full-card sheet and the hindsight test all read the same thing.
 // It never reads results.json: what really happened at the auction is not part of a player's card.
 
+import { versionLabel } from '../data/draft';
 import { estimateRating, player } from '../engine/auction';
 import { franchiseOf } from '../engine/personality';
 import { squadRating } from '../engine/retention';
-import type { PlayerId, Role, SeasonData, Status, TeamId } from '../engine/types';
+import type { PlayerId, PoolPlayer, Role, SeasonData, Status, TeamId } from '../engine/types';
 import type { PlayerStats } from '../sim/model';
 import { COMPS, type CompLine } from '../data/comps';
 
@@ -34,6 +35,8 @@ export interface CardData {
   /** The lot card's one-row record table: six columns for laptops, four for phones. */
   record: { full: Stat[]; short: Stat[] } | null;
   sections: Section[];
+  /** All-time draft: which version of him this is ("Peak: 2016–2018", "As of 2013"), and the season his record runs to. */
+  ver?: { label: string; to: number; note: string; upTo: string };
 }
 
 const n = (x: number) => x.toLocaleString('en-IN');
@@ -167,10 +170,15 @@ export function cardFor(data: SeasonData, stats: Record<string, PlayerStats>, id
     ex,
     headline: st && st.m > 0 ? headline(role, st) : null,
     record: st && st.m > 0 ? recordFor(role, st) : null,
-    empty: st && st.m > 0 ? null : `No IPL matches before this auction${status ? ` · ${STATUS[status]}` : ''}`,
+    empty: st && st.m > 0 ? null : pool?.ver ? `No IPL matches ${upTo(pool.ver)}` : `No IPL matches before this auction${status ? ` · ${STATUS[status]}` : ''}`,
     sections: st ? sections(st) : [],
+    ...(pool?.ver ? { ver: { label: versionLabel(pool.ver), to: pool.ver.to, upTo: upTo(pool.ver), note: verNote(pool.ver) } } : {}),
   };
 }
+
+/** How far a draft version's record runs: "by the end of 2016", or "before 2008" when his line is from going into that season. */
+const upTo = (v: NonNullable<PoolPlayer['ver']>) => (v.pre ? `before ${v.to}` : `by the end of ${v.to}`);
+const verNote = (v: NonNullable<PoolPlayer['ver']>) => `${v.asOf ? 'As he was then' : 'His best stretch'}: matches ${v.pre ? `before the ${v.to} season` : `to the end of the ${v.to} season`} only.`;
 
 /** How the rating was reached, for the small note under it. */
 export function basisNote(c: Pick<CardData, 'basis'>): string {

@@ -6,7 +6,7 @@
 // seed give the same odds on every device in a room.
 
 import { next, seedFrom } from '../engine/rng';
-import type { TeamId } from '../engine/types';
+import type { Role, SquadEntry, TeamId } from '../engine/types';
 import { describe, makeStats, playMatch, type MatchResult, type Rng, type Side, type Stats } from './match';
 import { profileFor, type SeasonModel, type SimInput, type SimPlayer, type Venue } from './model';
 
@@ -129,6 +129,22 @@ export function pickSide(team: TeamId, available: SimPlayer[], impact: boolean, 
 
 interface TeamCtx { id: TeamId; players: SimPlayer[]; venue: Venue }
 
+/** A side needs eleven and an Impact Player. Squads short of that (a franchise that passed on every lot in a draft) are topped up with these roles in turn. */
+export const SIDE_SIZE = 12;
+const STAND_ROLES: Role[] = ['WK', 'PACE', 'BAT', 'SPIN', 'PACE', 'AR', 'BAT', 'PACE', 'SPIN', 'BAT', 'AR', 'PACE'];
+
+/** Replacement-level players for a short squad: the weakest profile for each role, never in the leaderboards. */
+export function standIns(team: TeamId, squad: SquadEntry[]): SquadEntry[] {
+  const out: SquadEntry[] = [];
+  const has = new Set(squad.map(p => p.role));
+  // a keeper and the bowlers first if he has none
+  const order = [...STAND_ROLES].sort((a, b) => Number(has.has(a)) - Number(has.has(b)));
+  for (let i = 0; squad.length + out.length < SIDE_SIZE; i++) {
+    out.push({ playerId: `stand-in:${team}:${i}`, name: 'Replacement', role: order[i % order.length]!, overseas: false, rating: 45, priceLakh: null });
+  }
+  return out;
+}
+
 /** Runs seasons in chunks and keeps the tallies, so a worker can report progress as it goes. */
 export class SeasonSim {
   private rng: Rng;
@@ -153,7 +169,12 @@ export class SeasonSim {
     this.rng = { rngState: seedFrom(seed) };
     this.players = [];
     this.teams = input.teams.map(t => {
-      const players = t.squad.map(e => { const p = profileFor(e, t.id, model.stats[e.playerId]); p.idx = this.players.length; this.players.push(p); return p; });
+      const fill = standIns(t.id, t.squad);
+      const players = [...t.squad, ...fill].map(e => {
+        const p = profileFor(e, t.id, model.stats[e.playerId]);
+        if (fill.includes(e)) p.stand = true;
+        p.idx = this.players.length; this.players.push(p); return p;
+      });
       return { id: t.id, players, venue: model.venues.find(v => v.home === t.id) ?? model.venues[0]! };
     });
     this.fixtures = makeFixtures(model, this.teams.map(t => t.id));
@@ -195,7 +216,7 @@ export class SeasonSim {
     const side = (t: TeamCtx): Side => {
       const k = played.get(t.id)!;
       const avail = t.players.filter(p => outUntil[p.idx]! <= k && arrives[p.idx]! <= k && leaves[p.idx]! > k);
-      return pickSide(t.id, avail.length >= 11 ? avail : t.players, this.model.impactPlayer);
+      return pickSide(t.id, avail.length >= 11 ? avail : t.players, this.model.impactPlayer, this.input.overseasXI ?? 4);
     };
     const afterMatch = (sd: Side, team: TeamId) => {
       const k = played.get(team)!;
@@ -307,7 +328,7 @@ export class SeasonSim {
       positions: this.pos.get(t.id)!.map(c => c / n),
     })).sort((a, b) => b.title - a.title || b.avgPoints - a.avgPoints);
     const T = this.tot;
-    const players: PlayerLine[] = this.players.map(p => {
+    const players: PlayerLine[] = this.players.filter(p => !p.stand).map(p => {
       const i = p.idx;
       return {
         id: p.id, name: p.name, team: p.team, role: p.role,
