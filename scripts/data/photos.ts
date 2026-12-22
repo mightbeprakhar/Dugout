@@ -85,13 +85,14 @@ async function get(url: string, { json = true, gap = 1100 } = {}): Promise<Buffe
   const file = join(CACHE, createHash('sha1').update(url).digest('hex'));
   if (!REFRESH && existsSync(file)) return readFileSync(file);
   if (OFFLINE) throw new Error(`not cached (offline): ${url}`);
+  let ask = url;
   for (let attempt = 0; ; attempt++) {
     const wait = lastCall + gap - Date.now();
     if (wait > 0) await sleep(wait);
     lastCall = Date.now();
     requests++;
-    const res = await fetch(url, { headers: { 'User-Agent': UA, 'Api-User-Agent': UA } }).catch(e => e as Error);
-    let retryAfter = 0;
+    const res = await fetch(ask, { headers: { 'User-Agent': UA, 'Api-User-Agent': UA } }).catch(e => e as Error);
+    let retryAfter = 0, code = '';
     if (!(res instanceof Error)) {
       const buf = Buffer.from(await res.arrayBuffer());
       const looksOk = res.ok && (!json || buf[0] === 0x7b /* { */);
@@ -99,11 +100,16 @@ async function get(url: string, { json = true, gap = 1100 } = {}): Promise<Buffe
         const body = json ? JSON.parse(buf.toString('utf8')) : null;
         if (!body?.error) { writeFileSync(file, buf); return buf; }
         // busy, not wrong: wait it out (Wikidata's maxlag can last minutes; search reports too-busy)
-        if (!['maxlag', 'ratelimited', 'cirrussearch-too-busy'].includes(body.error.code)) throw new Error(`${body.error.code} ${url}`);
+        code = String(body.error.code);
+        if (!['maxlag', 'ratelimited', 'cirrussearch-too-busy'].includes(code)) throw new Error(`${code} ${url}`);
+        // maxlag asks Wikidata to refuse us while its replicas lag; that can last hours, and we
+        // only read, so after two refusals ask without it
+        if (code === 'maxlag' && attempt >= 1) ask = ask.replace(/([?&])maxlag=\d+&?/, '$1').replace(/[?&]$/, '');
       } else if (res.status === 404) throw new Error(`404 ${url}`);
+      else if (res.ok) code = `200 but not JSON: ${JSON.stringify(buf.subarray(0, 80).toString('utf8'))}`;
       retryAfter = Number(res.headers.get('retry-after')) || 0;
     }
-    const why = res instanceof Error ? res.message : res.status;
+    const why = res instanceof Error ? res.message : code || res.status;
     if (attempt >= 10) throw new Error(`gave up: ${why} ${url}`);
     console.warn(`  retry ${attempt + 1} after ${why} from ${new URL(url).host}`);
     // The image server blocks bursts for a while: back off harder there.
