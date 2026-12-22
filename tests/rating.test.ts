@@ -4,9 +4,9 @@ import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { getSeason, getSeasonModel } from '../src/data/all';
 import { availableSeasons } from '../src/data/load';
-import { DRAFT_PEAK } from '../src/data/draft';
-import { estimateRating } from '../src/engine/auction';
-import { combinedValue, CURVE, ratingFromSkills, ratingFromValue } from '../src/engine/rating';
+import { DRAFT_PEAK, DRAFT_YEARS, draftId } from '../src/data/draft';
+import { estimateRating as shownRating, recordRating as estimateRating } from '../src/engine/auction';
+import { combinedValue, CURVE, legendRating, ratingFromSkills, ratingFromValue } from '../src/engine/rating';
 import type { Role } from '../src/engine/types';
 
 const peak = getSeason(DRAFT_PEAK);
@@ -80,6 +80,29 @@ describe('ratings: what they reward', () => {
     const top = rows.slice(0, 60);
     expect(top.filter(x => ['BAT', 'WK'].includes(x.p.role)).length).toBeGreaterThanOrEqual(15);
     expect(top.filter(x => ['PACE', 'SPIN'].includes(x.p.role)).length).toBeGreaterThanOrEqual(15);
+  });
+});
+
+describe('ratings: legends in the all-time draft', () => {
+  const legends = peak.pool.filter(p => p.legend);
+
+  it('rates every legend 91–99, in the order of their records, and nobody else changes', () => {
+    expect(legends.length).toBeGreaterThan(30);
+    expect(legends.length).toBeLessThan(50);
+    for (const p of peak.pool) {
+      const r = estimateRating(peak, p), s = shownRating(peak, p);
+      if (p.legend) { expect(s, p.name).toBeGreaterThanOrEqual(91); expect(s, p.name).toBeGreaterThanOrEqual(r); expect(s).toBeLessThanOrEqual(99); }
+      else expect(s, p.name).toBe(r);
+    }
+    for (let r = 1; r <= 99; r++) expect(legendRating(r)).toBeGreaterThanOrEqual(legendRating(r - 1));
+    const names = legends.map(p => p.name);
+    for (const n of ['MS Dhoni', 'Sachin Tendulkar', 'Shane Warne', 'Jacques Kallis']) expect(names).toContain(n);
+    for (const roles of [['BAT', 'WK'], ['AR'], ['PACE', 'SPIN']]) expect(legends.filter(p => roles.includes(p.role)).length).toBeGreaterThanOrEqual(5);
+  });
+
+  it('are in the peak pool only: a season or an "as of" year never knows what came later', () => {
+    for (const y of availableSeasons) expect(getSeason(y).pool.some(p => p.legend)).toBe(false);
+    for (const y of DRAFT_YEARS) expect(getSeason(draftId(y)).pool.some(p => p.legend)).toBe(false);
   });
 });
 

@@ -6,7 +6,7 @@
 // It never reads results.json: what really happened at the auction is not part of a player's card.
 
 import { versionLabel } from '../data/draft';
-import { estimateRating, player } from '../engine/auction';
+import { estimateRating, player, recordRating } from '../engine/auction';
 import { franchiseOf } from '../engine/personality';
 import { squadRating } from '../engine/retention';
 import type { PlayerId, PoolPlayer, Role, SeasonData, Status, TeamId } from '../engine/types';
@@ -37,6 +37,8 @@ export interface CardData {
   sections: Section[];
   /** All-time draft: which version of him this is ("Peak: 2016–2018", "As of 2013"), and the season his record runs to. */
   ver?: { label: string; to: number; note: string; upTo: string };
+  /** All-time draft: why he's rated as a legend, and the rating his record alone gives. */
+  legend?: { why: string; record: number };
 }
 
 const n = (x: number) => x.toLocaleString('en-IN');
@@ -173,6 +175,7 @@ export function cardFor(data: SeasonData, stats: Record<string, PlayerStats>, id
     empty: st && st.m > 0 ? null : pool?.ver ? `No IPL matches ${upTo(pool.ver)}` : `No IPL matches before this auction${status ? ` · ${STATUS[status]}` : ''}`,
     sections: st ? sections(st) : [],
     ...(pool?.ver ? { ver: { label: versionLabel(pool.ver), to: pool.ver.to, upTo: upTo(pool.ver), note: verNote(pool.ver) } } : {}),
+    ...(pool?.legend ? { legend: { why: pool.legend, record: recordRating(data, pool) } } : {}),
   };
 }
 
@@ -184,7 +187,8 @@ const verNote = (v: NonNullable<PoolPlayer['ver']>) => v.asOf
   : `${v.whole ? 'His whole IPL career' : 'His best three seasons in a row'}: matches ${v.from === v.to ? `in ${v.from}` : `from ${v.from} to ${v.to}`} only, the T20s too.`;
 
 /** How the rating was reached, for the small note under it. */
-export function basisNote(c: Pick<CardData, 'basis'>): string {
+export function basisNote(c: Pick<CardData, 'basis' | 'legend'>): string {
+  if (c.legend) return `Legend: ${c.legend.why}. ${c.legend.record} on his T20 record alone`;
   if (c.basis === null) return 'No T20 record yet: from base price and status';
   return `Based on ${c.basis.toLocaleString('en-IN')} T20 match${c.basis === 1 ? '' : 'es'}`;
 }

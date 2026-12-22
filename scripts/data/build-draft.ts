@@ -26,7 +26,7 @@
 
 import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { priorRating, ratingFromSkills } from '../../src/engine/rating';
+import { legendRating, priorRating, ratingFromSkills } from '../../src/engine/rating';
 import type { PoolPlayer, Role, Rules, Status, TeamSeason } from '../../src/engine/types';
 import type { PlayerStats, SimFile } from '../../src/sim/model';
 import { DRAFT_DEFAULTS, DRAFT_YEARS, draftId, FRANCHISE } from '../../src/data/draft';
@@ -93,7 +93,7 @@ for (const [, st] of stats) for (const [id, l] of Object.entries(st)) if (l.m &&
 
 // ---------- one version of a player ----------
 
-interface Version { id: string; S: number; line?: PlayerStats; role: Role; status: Status; from: number; to: number; asOf: boolean; rating: number; whole?: boolean; t20?: unknown }
+interface Version { id: string; S: number; line?: PlayerStats; role: Role; status: Status; from: number; to: number; asOf: boolean; rating: number; whole?: boolean; t20?: unknown; legend?: string }
 
 /** His franchises before this line, as today's ten (Delhi Daredevils are Delhi Capitals, Kings XI are Punjab Kings). */
 function currentTeams(line: PlayerStats): string[] | undefined {
@@ -138,12 +138,39 @@ function peakOf(id: string): Version | null {
 const everyone = new Set<string>();
 for (const [S, st] of stats) if (S > FIRST) for (const [id, l] of Object.entries(st)) if (l.m) everyone.add(id);
 
+/**
+ * Legends, peak pool only (an "as of" year must not know what came later): the honours in data/legends.json,
+ * then IPL career milestones. The value is the reason shown on the card; the rating goes up by legendRating().
+ */
+const LEGEND_RUNS = 6000, LEGEND_WICKETS = 200, LEGEND_DOUBLE = [2500, 100] as const;
+function legends(): Map<string, string> {
+  const out = new Map<string, string>();
+  const { honours } = read<{ honours: { why: string; players: Record<string, number> }[] }>(ROOT, 'data/legends.json');
+  for (const h of honours) for (const id of Object.keys(h.players)) {
+    if (!everyone.has(id) && !contracted.get(FIRST)!.has(id)) throw new Error(`legends.json: no player ${id}`);
+    if (!out.has(id)) out.set(id, h.why);
+  }
+  const best = new Map<string, { r: number; w: number }>();
+  for (const st of stats.values()) for (const [id, l] of Object.entries(st)) if (l.m) {
+    const b = best.get(id) ?? { r: 0, w: 0 };
+    best.set(id, { r: Math.max(b.r, l.r ?? 0), w: Math.max(b.w, l.w ?? 0) });
+  }
+  for (const [id, { r, w }] of best) {
+    if (out.has(id)) continue;
+    if (r >= LEGEND_RUNS) out.set(id, '6,000 IPL runs');
+    else if (w >= LEGEND_WICKETS) out.set(id, '200 IPL wickets');
+    else if (r >= LEGEND_DOUBLE[0] && w >= LEGEND_DOUBLE[1]) out.set(id, '2,500 IPL runs and 100 wickets');
+  }
+  return out;
+}
+
 /** Peak pool: everyone with an IPL match, plus the 2008 signings with no later record (Glenn McGrath, Shaun Pollock…), rated going into 2008. */
 function peakPool(): Version[] {
   const out: Version[] = [];
   for (const id of everyone) { const v = peakOf(id); if (v) out.push(v); }
   for (const id of contracted.get(FIRST)!) if (!everyone.has(id) && stats.get(FIRST)![id]) out.push({ ...version(id, FIRST, FIRST, FIRST, false), whole: true });
-  return out;
+  const legend = legends();
+  return out.map(v => (legend.has(v.id) ? { ...v, legend: legend.get(v.id)!, rating: legendRating(v.rating) } : v));
 }
 
 function asOfPool(Y: number): Version[] {
@@ -237,6 +264,7 @@ function write(key: string, year: number | null, list: Version[]) {
       id: v.id, lot: i + 1, set, name: w.name, country: w.country, overseas: w.overseas, role: v.role, status: v.status,
       basePriceLakh: base.get(v.id)!, // pre: his line is from going into that season (he has none after it)
       ver: { ...(v.asOf ? { from: v.to, to: v.to, asOf: true as const } : { from: v.from, to: v.to }), ...(v.whole ? { whole: true as const } : {}), ...(v.S === v.to ? { pre: true as const } : {}) },
+      ...(v.legend ? { legend: v.legend } : {}),
     };
   });
   const st: Record<string, PlayerStats> = {}, tt: Record<string, unknown> = {};

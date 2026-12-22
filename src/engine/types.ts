@@ -24,6 +24,8 @@ export interface PoolPlayer {
   skill?: { bat: number; bowl: number; m: number; bf?: number; bb?: number; vb?: number; vw?: number; bpm?: number; wpm?: number; sb?: number; sw?: number };
   /** All-time draft: which version of him this is. Peak: his best stretch, from–to; asOf: as he was in one season (from = to). */
   ver?: { from: number; to: number; asOf?: true; pre?: true; whole?: true };
+  /** All-time draft, peak pool: why he counts as a legend, which lifts his rating into the 90s (rating.ts legendRating). */
+  legend?: string;
 }
 
 export interface RetainedPlayer {

@@ -127,6 +127,18 @@ export function ratingFromSkills(_role: Role, s: RatingInput, prior = PRIOR): nu
   return ratingFromValue(combinedValue(s, prior));
 }
 
+/** The lowest rating a legend gets. */
+export const LEGEND_MIN = 91;
+/**
+ * All-time draft, peak pool only: a legend (PoolPlayer.legend: Hall of Fame, the IPL's greatest squad, career
+ * milestones; data/legends.json) rates 91–99, because reputation counts there and an IPL record from the end
+ * of a career undersells him. The record still decides the order: 58 → 91, 82 → 94, 92 → 97, 99 → 99.
+ */
+export function legendRating(record: number): number {
+  const x = clamp((record - PRIOR) / (99 - PRIOR), 0, 1);
+  return Math.max(record, Math.round(LEGEND_MIN + (99 - LEGEND_MIN) * x * x));
+}
+
 /** The skills part of a pre-auction record, as the loader attaches it to a pool player. */
 export type Skill = RatingInput;
 

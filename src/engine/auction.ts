@@ -10,7 +10,7 @@ import type { AuctionState, PlayerId, PoolPlayer, Retentions, Role, SeasonData, 
 import { applyRetentions } from './retention';
 import { gauss, next, rand, seedFrom } from './rng';
 import { hesitation, personalityOf, taste } from './personality';
-import { freeMarketValue, marketScale, preAuctionRating, ratingFromSkills } from './rating';
+import { freeMarketValue, legendRating, marketScale, preAuctionRating, ratingFromSkills } from './rating';
 
 export type Result = { ok: true } | { ok: false; reason: BidRefusal };
 export type BidRefusal = 'not-running' | 'no-open-lot' | 'unknown-team' | 'already-leading' | 'squad-full' | 'overseas-full' | 'purse';
@@ -130,6 +130,12 @@ export function bid(data: SeasonData, state: AuctionState, teamId: TeamId): Resu
  * Never the real result (results.json): see src/engine/rating.ts.
  */
 export function estimateRating(data: SeasonData, p: PoolPlayer): number {
+  const r = recordRating(data, p);
+  return data.draft && p.legend ? legendRating(r) : r;
+}
+
+/** The same without the all-time draft's lift for legends: what his record alone says. */
+export function recordRating(data: SeasonData, p: PoolPlayer): number {
   // a draft's base prices come from the ratings themselves, so its records shrink towards the fixed prior
   if (data.draft && p.skill) return ratingFromSkills(p.role, p.skill);
   return preAuctionRating(p, data.rules.minPlayerPriceLakh, p.skill);

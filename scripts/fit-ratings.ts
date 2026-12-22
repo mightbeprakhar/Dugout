@@ -16,7 +16,7 @@ import { join } from 'node:path';
 import '../src/data/all';
 import { availableSeasons, getSeason, getSeasonModel } from '../src/data/load';
 import { DRAFT_PEAK } from '../src/data/draft';
-import { estimateRating } from '../src/engine/auction';
+import { recordRating as estimateRating } from '../src/engine/auction';
 import { combinedValue, CURVE, priorRating, SCALE, valueOf } from '../src/engine/rating';
 import type { PoolPlayer, Role } from '../src/engine/types';
 
