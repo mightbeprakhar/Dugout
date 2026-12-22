@@ -8,6 +8,7 @@ import { DRAFT_PEAK, DRAFT_YEARS, draftId } from '../src/data/draft';
 import { estimateRating as shownRating, recordRating as estimateRating } from '../src/engine/auction';
 import { combinedValue, CURVE, legendRating, ratingFromSkills, ratingFromValue } from '../src/engine/rating';
 import type { Role } from '../src/engine/types';
+import { profileFor } from '../src/sim/model';
 
 const peak = getSeason(DRAFT_PEAK);
 const rows = peak.pool.map(p => ({ p, r: estimateRating(peak, p) })).sort((a, b) => b.r - a.r);
@@ -98,6 +99,22 @@ describe('ratings: legends in the all-time draft', () => {
     const names = legends.map(p => p.name);
     for (const n of ['MS Dhoni', 'Sachin Tendulkar', 'Shane Warne', 'Jacques Kallis']) expect(names).toContain(n);
     for (const roles of [['BAT', 'WK'], ['AR'], ['PACE', 'SPIN']]) expect(legends.filter(p => roles.includes(p.role)).length).toBeGreaterThanOrEqual(5);
+  });
+
+  it('play like their rating in the season sim, and nobody else is touched', () => {
+    const st = getSeasonModel(DRAFT_PEAK).stats;
+    for (const p of peak.pool) {
+      const l = st[p.id];
+      if (!p.legend) { expect(l?.sim, p.name).toBeUndefined(); continue; }
+      const q = profileFor({ playerId: p.id, name: p.name, role: p.role, overseas: p.overseas, rating: 0, priceLakh: null }, 'X', l);
+      expect(q.bat, p.name).toBeGreaterThanOrEqual(l!.bat);
+      if (p.role !== 'WK') expect(q.bowl, p.name).toBeGreaterThanOrEqual(l!.bowl);
+      const main = p.role === 'AR' ? Math.max(q.bat - 0.83, q.bowl - 0.86) : p.role === 'BAT' || p.role === 'WK' ? q.bat - 0.83 : q.bowl - 0.86;
+      expect(main, p.name).toBeGreaterThanOrEqual(-0.001);
+    }
+    // his record itself is untouched: Ponting's rating on it is still what it was
+    expect(estimateRating(peak, peak.pool.find(p => p.id === 'ricky-ponting')!)).toBeLessThan(65);
+    for (const S of [...availableSeasons, ...DRAFT_YEARS.map(y => draftId(y))]) for (const l of Object.values(getSeasonModel(S).stats)) expect(l.sim).toBeUndefined();
   });
 
   it('are in the peak pool only: a season or an "as of" year never knows what came later', () => {

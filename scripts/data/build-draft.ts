@@ -26,7 +26,7 @@
 
 import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { legendRating, priorRating, ratingFromSkills } from '../../src/engine/rating';
+import { legendRating, legendSkills, priorRating, ratingFromSkills } from '../../src/engine/rating';
 import type { PoolPlayer, Role, Rules, Status, TeamSeason } from '../../src/engine/types';
 import type { PlayerStats, SimFile } from '../../src/sim/model';
 import { DRAFT_DEFAULTS, DRAFT_YEARS, draftId, FRANCHISE } from '../../src/data/draft';
@@ -272,7 +272,8 @@ function write(key: string, year: number | null, list: Version[]) {
     if (!v.line) continue;
     const { teams: _, ...line } = v.line;
     const teams = currentTeams(v.line);
-    st[v.id] = { ...line, ...(teams ? { teams } : {}) };
+    const up = v.legend ? legendSkills(v.role, v.rating, line) : null; // legends play like their rating
+    st[v.id] = { ...line, ...(up && (up.bat !== line.bat || up.bowl !== line.bowl) ? { sim: [up.bat, up.bowl] as [number, number] } : {}), ...(teams ? { teams } : {}) };
     const t = v.t20 ?? t20.get(v.S)?.[v.id];
     if (t) tt[v.id] = t;
   }

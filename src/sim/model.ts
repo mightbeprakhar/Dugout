@@ -67,6 +67,8 @@ export interface PlayerStats {
   bpm?: number; wpm?: number; sb?: number; sw?: number;
   /** Phase adjustments added to bat/bowl: batting [powerplay, middle, death], then bowling. */
   ph?: number[];
+  /** All-time draft legends: the [bat, bowl] the sim plays him at instead (rating.ts legendSkills). */
+  sim?: [number, number];
   keeper?: boolean;
   /** Teams of this season he played for in earlier IPL seasons, most recent last. */
   teams?: string[];
@@ -132,9 +134,10 @@ const clamp01 = (x: number) => Math.max(0, Math.min(1, x));
 /** Profile from the player's T20 record when we have one, else from role and rating. */
 export function profileFor(p: SquadEntry, team: TeamId, st?: PlayerStats): SimPlayer {
   if (st) {
+    const [bat, bowl] = st.sim ?? [st.bat, st.bowl];
     return {
       id: p.playerId, name: p.name, team, role: p.role, overseas: p.overseas, keeper: p.role === 'WK' || !!st.keeper,
-      bat: st.bat, bowl: p.role === 'WK' ? Math.min(st.bowl, 0.08) : st.bowl, bowlType: st.bowlType, idx: -1,
+      bat, bowl: p.role === 'WK' ? Math.min(bowl, 0.08) : bowl, bowlType: st.bowlType, idx: -1,
       ...(st.ph ? { ph: st.ph } : {}),
     };
   }

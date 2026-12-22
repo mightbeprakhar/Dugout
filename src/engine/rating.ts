@@ -139,6 +139,26 @@ export function legendRating(record: number): number {
   return Math.max(record, Math.round(LEGEND_MIN + (99 - LEGEND_MIN) * x * x));
 }
 
+/**
+ * What a legend bats and bowls like in the season sim, so he plays like his rating. The floors are the sim
+ * skills players rated that on their records have (Kohli 92 bats 0.82, Gayle 99 bats 1.02; Rashid 90 bowls
+ * 0.89, Bumrah 92 bowls 0.95). Batters and keepers get the batting floor, bowlers the bowling one. An
+ * all-rounder gets the one he's nearer to, and his other skill rises by the same step, up to AR_SECOND (the
+ * second skill of the best all-round record, Watson's). Never lowers a skill.
+ */
+const LEGEND_BAT = [0.83, 0.99] as const, LEGEND_BOWL = [0.86, 0.95] as const, AR_SECOND = 0.74;
+export function legendSkills(role: Role, rating: number, s: { bat: number; bowl: number }): { bat: number; bowl: number } {
+  const x = clamp((rating - LEGEND_MIN) / (99 - LEGEND_MIN), 0, 1);
+  const at = ([a, b]: readonly [number, number]) => Math.round((a + (b - a) * x) * 1000) / 1000;
+  const up = { bat: Math.max(0, at(LEGEND_BAT) - s.bat), bowl: Math.max(0, at(LEGEND_BOWL) - s.bowl) };
+  const main = role === 'AR' ? (up.bat <= up.bowl ? 'bat' : 'bowl') : role === 'BAT' || role === 'WK' ? 'bat' : 'bowl';
+  const other = main === 'bat' ? 'bowl' : 'bat';
+  const out = { bat: s.bat, bowl: s.bowl };
+  out[main] = Math.round((s[main] + up[main]) * 1000) / 1000;
+  if (role === 'AR') out[other] = Math.max(s[other], Math.round(Math.min(AR_SECOND, s[other] + up[main]) * 1000) / 1000);
+  return out;
+}
+
 /** The skills part of a pre-auction record, as the loader attaches it to a pool player. */
 export type Skill = RatingInput;
 
