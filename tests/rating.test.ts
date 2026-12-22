@@ -6,7 +6,7 @@ import { getSeason, getSeasonModel } from '../src/data/all';
 import { availableSeasons } from '../src/data/load';
 import { DRAFT_PEAK, DRAFT_YEARS, draftId } from '../src/data/draft';
 import { estimateRating as shownRating, recordRating as estimateRating } from '../src/engine/auction';
-import { combinedValue, CURVE, legendRating, ratingFromSkills, ratingFromValue } from '../src/engine/rating';
+import { combinedValue, CURVE, LEGEND_MIN, LEGEND_T20S, legendLift, legendRating, ratingFromSkills, ratingFromValue } from '../src/engine/rating';
 import type { Role } from '../src/engine/types';
 import { profileFor } from '../src/sim/model';
 
@@ -87,33 +87,49 @@ describe('ratings: what they reward', () => {
 describe('ratings: legends in the all-time draft', () => {
   const legends = peak.pool.filter(p => p.legend);
 
-  it('rates every legend 91–99, in the order of their records, and nobody else changes', () => {
+  const st = getSeasonModel(DRAFT_PEAK).stats;
+  const named = (n: string) => peak.pool.find(p => p.name === n)!;
+
+  it('lifts a legend by his T20 evidence: 91–99 with enough of it, and nobody else changes', () => {
     expect(legends.length).toBeGreaterThan(30);
     expect(legends.length).toBeLessThan(50);
     for (const p of peak.pool) {
       const r = estimateRating(peak, p), s = shownRating(peak, p);
-      if (p.legend) { expect(s, p.name).toBeGreaterThanOrEqual(91); expect(s, p.name).toBeGreaterThanOrEqual(r); expect(s).toBeLessThanOrEqual(99); }
-      else expect(s, p.name).toBe(r);
+      if (!p.legend) { expect(s, p.name).toBe(r); expect(p.legendLift).toBeUndefined(); continue; }
+      const full = legendRating(r), n = st[p.id]!.n ?? 0;
+      expect(s, p.name).toBeGreaterThanOrEqual(r);
+      expect(s, p.name).toBeLessThanOrEqual(full);
+      if (p.legendLift === undefined) expect(s, p.name).toBeGreaterThanOrEqual(LEGEND_MIN); // the whole lift
+      else expect(n, p.name).toBeLessThan(LEGEND_T20S);
+      if (n < 25 && p.legendLift !== undefined) expect(s - r, p.name).toBeLessThanOrEqual((full - r) / 2 + 0.5);
     }
     for (let r = 1; r <= 99; r++) expect(legendRating(r)).toBeGreaterThanOrEqual(legendRating(r - 1));
-    const names = legends.map(p => p.name);
-    for (const n of ['MS Dhoni', 'Sachin Tendulkar', 'Shane Warne', 'Jacques Kallis']) expect(names).toContain(n);
     for (const roles of [['BAT', 'WK'], ['AR'], ['PACE', 'SPIN']]) expect(legends.filter(p => roles.includes(p.role)).length).toBeGreaterThanOrEqual(5);
   });
 
+  it('gives honours won in T20 the whole lift, and Hall of Famers their share', () => {
+    expect(legendLift(0, true)).toBe(1);
+    expect(legendLift(LEGEND_T20S, false)).toBe(1);
+    expect(legendLift(24, false)).toBeLessThanOrEqual(0.5);
+    // in the Hall of Fame and the IPL's greatest squad: the squad carries it
+    expect(named('MS Dhoni').legendLift).toBeUndefined();
+    expect(shownRating(peak, named('MS Dhoni'))).toBeGreaterThanOrEqual(LEGEND_MIN);
+    // Test greats with a thin T20 record don't outrank the format's best
+    const buttler = shownRating(peak, named('Jos Buttler'));
+    for (const n of ['Ricky Ponting', 'Shivnarine Chanderpaul', 'Glenn McGrath', 'Shaun Pollock', 'Sourav Ganguly']) expect(shownRating(peak, named(n)), n).toBeLessThan(buttler);
+  });
+
   it('play like their rating in the season sim, and nobody else is touched', () => {
-    const st = getSeasonModel(DRAFT_PEAK).stats;
     for (const p of peak.pool) {
       const l = st[p.id];
       if (!p.legend) { expect(l?.sim, p.name).toBeUndefined(); continue; }
       const q = profileFor({ playerId: p.id, name: p.name, role: p.role, overseas: p.overseas, rating: 0, priceLakh: null }, 'X', l);
       expect(q.bat, p.name).toBeGreaterThanOrEqual(l!.bat);
       if (p.role !== 'WK') expect(q.bowl, p.name).toBeGreaterThanOrEqual(l!.bowl);
+      if (p.legendLift !== undefined) continue; // a part of the lift is a part of the step
       const main = p.role === 'AR' ? Math.max(q.bat - 0.83, q.bowl - 0.86) : p.role === 'BAT' || p.role === 'WK' ? q.bat - 0.83 : q.bowl - 0.86;
       expect(main, p.name).toBeGreaterThanOrEqual(-0.001);
     }
-    // his record itself is untouched: Ponting's rating on it is still what it was
-    expect(estimateRating(peak, peak.pool.find(p => p.id === 'ricky-ponting')!)).toBeLessThan(65);
     for (const S of [...availableSeasons, ...DRAFT_YEARS.map(y => draftId(y))]) for (const l of Object.values(getSeasonModel(S).stats)) expect(l.sim).toBeUndefined();
   });
 

@@ -131,7 +131,7 @@ export function bid(data: SeasonData, state: AuctionState, teamId: TeamId): Resu
  */
 export function estimateRating(data: SeasonData, p: PoolPlayer): number {
   const r = recordRating(data, p);
-  return data.draft && p.legend ? legendRating(r) : r;
+  return data.draft && p.legend ? legendRating(r, p.legendLift) : r;
 }
 
 /** The same without the all-time draft's lift for legends: what his record alone says. */

@@ -127,16 +127,27 @@ export function ratingFromSkills(_role: Role, s: RatingInput, prior = PRIOR): nu
   return ratingFromValue(combinedValue(s, prior));
 }
 
-/** The lowest rating a legend gets. */
+/** The lowest rating a legend with a full T20 record gets. */
 export const LEGEND_MIN = 91;
+/** T20s (every competition, in the record being rated) a Hall of Famer needs for the whole lift; fewer give that share of it. */
+export const LEGEND_T20S = 60;
 /**
- * All-time draft, peak pool only: a legend (PoolPlayer.legend: Hall of Fame, the IPL's greatest squad, career
- * milestones; data/legends.json) rates 91–99, because reputation counts there and an IPL record from the end
- * of a career undersells him. The record still decides the order: 58 → 91, 82 → 94, 92 → 97, 99 → 99.
+ * How much of the legend lift a player gets, 0–1. Honours won in T20 cricket itself (the IPL's greatest squad,
+ * career milestones: `earned`) carry it whole; the others only as far as there's T20 evidence, so a Test great
+ * with a handful of T20s isn't rated above the format's best (under 25 matches: less than half the lift).
  */
-export function legendRating(record: number): number {
+export const legendLift = (t20s: number, earned: boolean): number => (earned ? 1 : Math.round(100 * clamp(t20s / LEGEND_T20S, 0, 1)) / 100);
+/** Where the whole lift takes a record: 58 → 91, 82 → 94, 92 → 97, 99 → 99, so the record still decides the order. */
+function fullLegend(record: number): number {
   const x = clamp((record - PRIOR) / (99 - PRIOR), 0, 1);
-  return Math.max(record, Math.round(LEGEND_MIN + (99 - LEGEND_MIN) * x * x));
+  return Math.max(record, LEGEND_MIN + (99 - LEGEND_MIN) * x * x);
+}
+/**
+ * All-time draft, peak pool only: a legend's rating (PoolPlayer.legend; data/legends.json), because reputation
+ * counts there and an IPL record from the end of a career undersells him. `lift` is legendLift().
+ */
+export function legendRating(record: number, lift = 1): number {
+  return Math.round(record + lift * (fullLegend(record) - record));
 }
 
 /**
@@ -144,18 +155,22 @@ export function legendRating(record: number): number {
  * skills players rated that on their records have (Kohli 92 bats 0.82, Gayle 99 bats 1.02; Rashid 90 bowls
  * 0.89, Bumrah 92 bowls 0.95). Batters and keepers get the batting floor, bowlers the bowling one. An
  * all-rounder gets the one he's nearer to, and his other skill rises by the same step, up to AR_SECOND (the
- * second skill of the best all-round record, Watson's). Never lowers a skill.
+ * second skill of the best all-round record, Watson's). `lift` scales the step as it does the rating's. Never
+ * lowers a skill.
  */
 const LEGEND_BAT = [0.83, 0.99] as const, LEGEND_BOWL = [0.86, 0.95] as const, AR_SECOND = 0.74;
-export function legendSkills(role: Role, rating: number, s: { bat: number; bowl: number }): { bat: number; bowl: number } {
-  const x = clamp((rating - LEGEND_MIN) / (99 - LEGEND_MIN), 0, 1);
-  const at = ([a, b]: readonly [number, number]) => Math.round((a + (b - a) * x) * 1000) / 1000;
-  const up = { bat: Math.max(0, at(LEGEND_BAT) - s.bat), bowl: Math.max(0, at(LEGEND_BOWL) - s.bowl) };
+export function legendSkills(role: Role, record: number, lift: number, s: { bat: number; bowl: number }): { bat: number; bowl: number } {
+  const x = clamp((Math.round(fullLegend(record)) - LEGEND_MIN) / (99 - LEGEND_MIN), 0, 1);
+  const up = {
+    bat: Math.max(0, LEGEND_BAT[0] + (LEGEND_BAT[1] - LEGEND_BAT[0]) * x - s.bat),
+    bowl: Math.max(0, LEGEND_BOWL[0] + (LEGEND_BOWL[1] - LEGEND_BOWL[0]) * x - s.bowl),
+  };
   const main = role === 'AR' ? (up.bat <= up.bowl ? 'bat' : 'bowl') : role === 'BAT' || role === 'WK' ? 'bat' : 'bowl';
   const other = main === 'bat' ? 'bowl' : 'bat';
+  const r3 = (v: number) => Math.round(v * 1000) / 1000;
   const out = { bat: s.bat, bowl: s.bowl };
-  out[main] = Math.round((s[main] + up[main]) * 1000) / 1000;
-  if (role === 'AR') out[other] = Math.max(s[other], Math.round(Math.min(AR_SECOND, s[other] + up[main]) * 1000) / 1000);
+  out[main] = r3(s[main] + lift * up[main]);
+  if (role === 'AR') out[other] = Math.max(s[other], r3(Math.min(AR_SECOND, s[other] + lift * up[main])));
   return out;
 }
 

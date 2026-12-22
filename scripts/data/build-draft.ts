@@ -26,7 +26,7 @@
 
 import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { legendRating, legendSkills, priorRating, ratingFromSkills } from '../../src/engine/rating';
+import { legendLift, legendRating, legendSkills, priorRating, ratingFromSkills } from '../../src/engine/rating';
 import type { PoolPlayer, Role, Rules, Status, TeamSeason } from '../../src/engine/types';
 import type { PlayerStats, SimFile } from '../../src/sim/model';
 import { DRAFT_DEFAULTS, DRAFT_YEARS, draftId, FRANCHISE } from '../../src/data/draft';
@@ -93,7 +93,7 @@ for (const [, st] of stats) for (const [id, l] of Object.entries(st)) if (l.m &&
 
 // ---------- one version of a player ----------
 
-interface Version { id: string; S: number; line?: PlayerStats; role: Role; status: Status; from: number; to: number; asOf: boolean; rating: number; whole?: boolean; t20?: unknown; legend?: string }
+interface Version { id: string; S: number; line?: PlayerStats; role: Role; status: Status; from: number; to: number; asOf: boolean; rating: number; whole?: boolean; t20?: unknown; legend?: { why: string; lift: number; record: number } }
 
 /** His franchises before this line, as today's ten (Delhi Daredevils are Delhi Capitals, Kings XI are Punjab Kings). */
 function currentTeams(line: PlayerStats): string[] | undefined {
@@ -140,15 +140,17 @@ for (const [S, st] of stats) if (S > FIRST) for (const [id, l] of Object.entries
 
 /**
  * Legends, peak pool only (an "as of" year must not know what came later): the honours in data/legends.json,
- * then IPL career milestones. The value is the reason shown on the card; the rating goes up by legendRating().
+ * then IPL career milestones. `why` is the reason shown on the card; `earned` marks an honour won in T20
+ * cricket itself, which carries the whole lift (legendLift()).
  */
 const LEGEND_RUNS = 6000, LEGEND_WICKETS = 200, LEGEND_DOUBLE = [2500, 100] as const;
-function legends(): Map<string, string> {
-  const out = new Map<string, string>();
-  const { honours } = read<{ honours: { why: string; players: Record<string, number> }[] }>(ROOT, 'data/legends.json');
+function legends(): Map<string, { why: string; earned: boolean }> {
+  const out = new Map<string, { why: string; earned: boolean }>();
+  const add = (id: string, why: string, earned: boolean) => { const h = out.get(id); if (h) h.earned ||= earned; else out.set(id, { why, earned }); };
+  const { honours } = read<{ honours: { why: string; earned?: true; players: Record<string, number> }[] }>(ROOT, 'data/legends.json');
   for (const h of honours) for (const id of Object.keys(h.players)) {
     if (!everyone.has(id) && !contracted.get(FIRST)!.has(id)) throw new Error(`legends.json: no player ${id}`);
-    if (!out.has(id)) out.set(id, h.why);
+    add(id, h.why, !!h.earned);
   }
   const best = new Map<string, { r: number; w: number }>();
   for (const st of stats.values()) for (const [id, l] of Object.entries(st)) if (l.m) {
@@ -156,10 +158,9 @@ function legends(): Map<string, string> {
     best.set(id, { r: Math.max(b.r, l.r ?? 0), w: Math.max(b.w, l.w ?? 0) });
   }
   for (const [id, { r, w }] of best) {
-    if (out.has(id)) continue;
-    if (r >= LEGEND_RUNS) out.set(id, '6,000 IPL runs');
-    else if (w >= LEGEND_WICKETS) out.set(id, '200 IPL wickets');
-    else if (r >= LEGEND_DOUBLE[0] && w >= LEGEND_DOUBLE[1]) out.set(id, '2,500 IPL runs and 100 wickets');
+    if (r >= LEGEND_RUNS) add(id, '6,000 IPL runs', true);
+    else if (w >= LEGEND_WICKETS) add(id, '200 IPL wickets', true);
+    else if (r >= LEGEND_DOUBLE[0] && w >= LEGEND_DOUBLE[1]) add(id, '2,500 IPL runs and 100 wickets', true);
   }
   return out;
 }
@@ -170,7 +171,12 @@ function peakPool(): Version[] {
   for (const id of everyone) { const v = peakOf(id); if (v) out.push(v); }
   for (const id of contracted.get(FIRST)!) if (!everyone.has(id) && stats.get(FIRST)![id]) out.push({ ...version(id, FIRST, FIRST, FIRST, false), whole: true });
   const legend = legends();
-  return out.map(v => (legend.has(v.id) ? { ...v, legend: legend.get(v.id)!, rating: legendRating(v.rating) } : v));
+  return out.map(v => {
+    const l = legend.get(v.id);
+    if (!l) return v;
+    const lift = legendLift(v.line?.n ?? 0, l.earned);
+    return { ...v, legend: { why: l.why, lift, record: v.rating }, rating: legendRating(v.rating, lift) };
+  });
 }
 
 function asOfPool(Y: number): Version[] {
@@ -264,7 +270,7 @@ function write(key: string, year: number | null, list: Version[]) {
       id: v.id, lot: i + 1, set, name: w.name, country: w.country, overseas: w.overseas, role: v.role, status: v.status,
       basePriceLakh: base.get(v.id)!, // pre: his line is from going into that season (he has none after it)
       ver: { ...(v.asOf ? { from: v.to, to: v.to, asOf: true as const } : { from: v.from, to: v.to }), ...(v.whole ? { whole: true as const } : {}), ...(v.S === v.to ? { pre: true as const } : {}) },
-      ...(v.legend ? { legend: v.legend } : {}),
+      ...(v.legend ? { legend: v.legend.why, ...(v.legend.lift < 1 ? { legendLift: v.legend.lift } : {}) } : {}),
     };
   });
   const st: Record<string, PlayerStats> = {}, tt: Record<string, unknown> = {};
@@ -272,7 +278,7 @@ function write(key: string, year: number | null, list: Version[]) {
     if (!v.line) continue;
     const { teams: _, ...line } = v.line;
     const teams = currentTeams(v.line);
-    const up = v.legend ? legendSkills(v.role, v.rating, line) : null; // legends play like their rating
+    const up = v.legend ? legendSkills(v.role, v.legend.record, v.legend.lift, line) : null; // legends play like their rating
     st[v.id] = { ...line, ...(up && (up.bat !== line.bat || up.bowl !== line.bowl) ? { sim: [up.bat, up.bowl] as [number, number] } : {}), ...(teams ? { teams } : {}) };
     const t = v.t20 ?? t20.get(v.S)?.[v.id];
     if (t) tt[v.id] = t;
