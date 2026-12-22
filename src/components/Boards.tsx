@@ -2,7 +2,7 @@
 // The broadcast tables around the lot: the purse board, the bidding war, your squad's role counts,
 // and the tabs for Up next, squads and the hammer log.
 
-import { Fragment, useMemo, useState } from 'react';
+import { Fragment, useMemo, useState, type ReactNode } from 'react';
 import { player, ROLE_MIN } from '../engine/auction';
 import { personalityOf } from '../engine/personality';
 import type { PlayerId, Role, SeasonData, TeamId } from '../engine/types';
@@ -44,20 +44,20 @@ function statusOf(id: TeamId, owner: Member | null, passed: TeamId[], lot: Publi
   return s;
 }
 
-/** Laptop: the full purse board, ten 56px rows. */
-export function PurseBoard({ data, auction, lot, members, mine, passed, onPick, picked }: BoardProps) {
+/** Laptop: the full purse board, ten 56px rows (44px in a narrow column). `bare` leaves out the title, inside a tab. */
+export function PurseBoard({ data, auction, lot, members, mine, passed, onPick, picked, compact, bare }: BoardProps & { compact?: boolean; bare?: boolean }) {
   const rows = useMemo(() => summaries(data, auction), [data, auction]);
   return (
     <section aria-label="Purse board">
-      <SectionTitle title="Purse board" sub={`Live · ${data.teams.length} franchises`} className="mb-2.5" />
-      <BTable cols="58px minmax(0,1fr) 92px" head={['Team', 'Slots', 'Purse']}>
-        {rows.map(r => <PurseRow key={r.id} r={r} data={data} lot={lot} members={members} mine={mine} passed={passed} onPick={onPick} picked={picked} tall />)}
+      {!bare && <SectionTitle title="Purse board" sub={compact ? undefined : `Live · ${data.teams.length} franchises`} className="mb-2.5" />}
+      <BTable cols={compact ? '46px minmax(0,1fr) 76px' : '58px minmax(0,1fr) 92px'} head={['Team', 'Slots', 'Purse']}>
+        {rows.map(r => <PurseRow key={r.id} r={r} data={data} lot={lot} members={members} mine={mine} passed={passed} onPick={onPick} picked={picked} tall compact={compact} />)}
       </BTable>
     </section>
   );
 }
 
-function PurseRow({ r, data, lot, members, mine, passed, onPick, picked, tall }: Omit<BoardProps, 'auction'> & { r: TeamSummary; tall?: boolean }) {
+function PurseRow({ r, data, lot, members, mine, passed, onPick, picked, tall, compact }: Omit<BoardProps, 'auction'> & { r: TeamSummary; tall?: boolean; compact?: boolean }) {
   const t = teamMeta(data, r.id);
   const leading = (lot?.status === 'open' || lot?.status === 'rtm') && lot.leader === r.id;
   const me = mine.includes(r.id);
@@ -73,20 +73,20 @@ function PurseRow({ r, data, lot, members, mine, passed, onPick, picked, tall }:
       onClick={onPick ? () => onPick(r.id) : undefined}
       pressed={picked === r.id}
       label={`${t.name}${me ? ' (yours)' : ''}: ${money(r.purseLakh)} left, ${r.slotsLeft} slots, ${r.overseasLeft} overseas${leading ? ', leading' : ''}`}
-      className={cx(tall ? 'h-14' : 'h-[34px]', picked === r.id && !leading && 'bg-[rgb(36_54_130/0.85)]')}
+      className={cx(compact ? 'h-11 !gap-x-1.5 !px-2' : tall ? 'h-14' : 'h-[34px]', picked === r.id && !leading && 'bg-[rgb(36_54_130/0.85)]')}
     >
-      <span className={cx('font-bold', tall ? 'text-xl' : 'text-base')} style={leading ? undefined : { color: ink }}>{t.id}</span>
+      <span className={cx('font-bold', compact ? 'text-[17px]' : tall ? 'text-xl' : 'text-base')} style={leading ? undefined : { color: ink }}>{t.id}</span>
       {tall ? (
         <span className="flex min-w-0 flex-col leading-[1.15]">
-          <span className={cx('truncate font-semibold', tag.length > 17 ? 'text-[13px]' : 'text-[15px]')} style={leading ? undefined : { color: me ? ink : '#fff' }} title={owner ? undefined : personalityOf(r.id).blurb}>{tag}</span>
-          <span className={cx('truncate text-[13px] font-semibold', !leading && 'text-muted')}>{slots}{status.length > 0 && ` · ${status.join(' · ')}`}</span>
+          <span className={cx('truncate font-semibold', compact ? 'text-xs tracking-normal' : tag.length > 17 ? 'text-[13px]' : 'text-[15px]')} style={leading ? undefined : { color: me ? ink : '#fff' }} title={owner ? undefined : personalityOf(r.id).blurb}>{compact ? tag.replace(/^AI · /, '') : tag}</span>
+          <span className={cx('truncate font-semibold', compact ? 'text-xs' : 'text-[13px]', !leading && 'text-muted')}>{slots}{status.length > 0 && ` · ${status.join(' · ')}`}</span>
         </span>
       ) : (
         <span className={cx('truncate text-[13px] font-semibold', !leading && (me ? '' : 'text-muted'))} style={me && !leading ? { color: ink } : undefined}>
           {me ? `You · ${r.slotsLeft} slots` : slots}{status.length > 0 && ` · ${status[status.length - 1]}`}
         </span>
       )}
-      <span className={cx('whitespace-nowrap text-right font-bold', tall ? 'text-xl' : 'text-[17px]')}>{money(r.purseLakh)}</span>
+      <span className={cx('whitespace-nowrap text-right font-bold', compact ? 'text-[16px]' : tall ? 'text-xl' : 'text-[17px]')}>{money(r.purseLakh)}</span>
     </BRow>
   );
 }
@@ -118,14 +118,14 @@ export function PursePhone(props: BoardProps) {
 }
 
 /** Every bid on this lot, newest first, the latest in the bidder's colour. */
-export function BiddingWar({ data, lot, rows, title }: { data: SeasonData; lot: PublicLot | null; rows: number; title?: boolean }) {
+export function BiddingWar({ data, lot, rows, title, compact }: { data: SeasonData; lot: PublicLot | null; rows: number; title?: boolean; compact?: boolean }) {
   const bids = (lot?.bids ?? []).slice().reverse();
   const shown = bids.slice(0, rows);
-  const tall = rows > 3;
+  const tall = rows > 3 && !compact;
   return (
     <section aria-label="Bidding war">
-      {title && <SectionTitle title="Bidding war" sub={`This lot · ${bids.length} bid${bids.length === 1 ? '' : 's'}`} className="mb-2.5" />}
-      <BTable cols={tall ? '60px minmax(0,1fr) 96px' : '56px minmax(0,1fr) 92px'} head={['Team', title ? '' : 'Bidding war', 'Bid']}>
+      {title && <SectionTitle title="Bidding war" sub={`${compact ? '' : 'This lot · '}${bids.length} bid${bids.length === 1 ? '' : 's'}`} className="mb-2.5" />}
+      <BTable cols={tall ? '60px minmax(0,1fr) 96px' : compact ? '46px minmax(0,1fr) 84px' : '56px minmax(0,1fr) 92px'} head={['Team', title ? '' : 'Bidding war', 'Bid']}>
         {shown.map((b, i) => {
           const t = teamMeta(data, b.team);
           return (
@@ -167,22 +167,23 @@ export function SquadTable({ data, auction, team, mine }: { data: SeasonData; au
   );
 }
 
-type Tab = 'next' | 'squad' | 'log';
+type Tab = 'next' | 'squad' | 'log' | 'purse' | 'war';
 
-export function InfoTabs({ data, auction, focus, setFocus, mine, stars, className, scrollClass }: { data: SeasonData; auction: PublicAuction; focus: TeamId; setFocus: (t: TeamId) => void; mine: TeamId[]; stars?: Stars; className?: string; scrollClass?: string }) {
-  const [tab, setTab] = useState<Tab>('next');
-  const tabs: [Tab, string][] = [['next', 'Up next'], ['squad', mine.includes(focus) || !mine.length ? 'Squad' : `${focus} squad`], ['log', 'Hammer log']];
+export function InfoTabs({ data, auction, focus, setFocus, mine, stars, className, scrollClass, compact, extra = [] }: { data: SeasonData; auction: PublicAuction; focus: TeamId; setFocus: (t: TeamId) => void; mine: TeamId[]; stars?: Stars; className?: string; scrollClass?: string; compact?: boolean; extra?: [Tab, string, ReactNode][] }) {
+  const [tab, setTab] = useState<Tab>(extra[0]?.[0] ?? 'next');
+  const tabs: [Tab, string][] = [...extra.map(([k, label]) => [k, label] as [Tab, string]), ['next', 'Up next'], ['squad', mine.includes(focus) || !mine.length ? 'Squad' : compact ? focus : `${focus} squad`], ['log', compact ? 'Log' : 'Hammer log']];
   return (
     <section className={className} aria-label="Up next, squads and hammer log">
-      <div className="mb-2 flex gap-4" role="tablist">
+      <div className={cx('mb-2 flex', compact ? 'justify-between gap-2' : 'gap-4')} role="tablist">
         {tabs.map(([k, label]) => (
           <button key={k} role="tab" aria-selected={tab === k} onClick={() => setTab(k)}
-            className={cx('min-h-11 border-b-2 text-[20px] font-bold leading-none transition-colors lg:text-[22px]', tab === k ? 'border-cyan text-white' : 'border-transparent text-muted hover:text-white')}>
+            className={cx('min-h-11 border-b-2 font-bold leading-none transition-colors', compact ? 'text-[17px]' : 'text-[20px] lg:text-[22px]', tab === k ? 'border-cyan text-white' : 'border-transparent text-muted hover:text-white')}>
             {label}
           </button>
         ))}
       </div>
       <div className={cx('scroll-thin overflow-y-auto', scrollClass)} role="tabpanel">
+        {extra.find(([k]) => k === tab)?.[2]}
         {tab === 'squad' && <SquadView data={data} auction={auction} team={focus} mine={mine} setFocus={setFocus} />}
         {tab === 'next' && <UpNext data={data} auction={auction} stars={stars} />}
         {tab === 'log' && <HammerLog data={data} auction={auction} mine={mine} />}

@@ -3,6 +3,9 @@
 /* Dugout: a broadcast-graphics look. Dark navy night, cyan frame lines, square corners with
    chamfered panels, blue table headers with amber end brackets. Restrained: no gloss, no glow. */
 @theme {
+  /* The auction screen's own steps: three columns from 1100px, at full width from 1344px. */
+  --breakpoint-mid: 68.75rem;
+  --breakpoint-full: 84rem;
   --color-night: #050819;
   --color-night-0: #070b26;
   --color-deep: #020309;

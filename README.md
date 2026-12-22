@@ -52,6 +52,7 @@ Run `npm run deploy:party` again whenever room code changes (`party/`, `src/room
 
 ```bash
 npm test          # engine + room flow
+npm run test:layout # builds, then checks the auction screen in Chromium at five laptop sizes
 npm run typecheck
 npm run build
 npm run sim -- 0.7 50 2018     # AI-only auctions vs reality (season optional)

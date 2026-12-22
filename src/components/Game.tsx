@@ -24,7 +24,7 @@ import { applyRetentions } from '../engine/retention';
 import { Stage, type Call } from './Stage';
 import { PlayerSheetProvider, usePlayerCard } from './PlayerSheet';
 import { Button, Footer, FramePanel, HeaderBar, IconButton, Kbd, Wordmark, cx } from './ui';
-import { useWide } from '../client/useWide';
+import { useMinWidth, useWide } from '../client/useWide';
 import { getSeasonMeta } from '../data/load';
 import { isDraft, seasonTitle } from '../data/draft';
 
@@ -79,6 +79,9 @@ function GameScreen({ client, controls, roomCode, onExit, data, base }: Props & 
   const rtmActor = rtmActorOf(lot);
   const rtmControl = controls.find(c => c.team === rtmActor) ?? null;
   const wide = useWide();
+  // Laptops: two columns with everything beside the lot in tabs, then three narrow ones, then three full ones
+  // (the mid and full breakpoints in globals.css).
+  const three = useMinWidth(1100), full = useMinWidth(1344);
   // Lots a franchise here can't bid on: the reason on the card and button, and a one-time notice per reason.
   const cantBid: CantBidMode = view?.members.find(m => m.id === (controls[0]?.memberId ?? client.me))?.cantBid ?? 'speed';
   const setCantBid = useCallback((mode: CantBidMode) => { saveCantBid(mode); send({ t: 'cantBid', mode }, controls[0]?.memberId); }, [send, controls]);
@@ -253,11 +256,11 @@ function GameScreen({ client, controls, roomCode, onExit, data, base }: Props & 
         {auction.round === 2 && <RoundBanner key="r2" />}
       </AnimatePresence>
 
-      <main className={cx('mx-auto max-w-[1440px] px-4 pt-3 lg:grid lg:grid-cols-[330px_minmax(0,1fr)_300px] lg:gap-6 lg:px-8 lg:pb-4 lg:pt-[22px]', controls.length > 1 ? 'pb-[340px]' : controls.length ? 'pb-36' : 'pb-10')}>
-        <aside className="hidden min-w-0 lg:block">
-          <PurseBoard {...board} />
+      <main className={cx('mx-auto max-w-[1440px] px-4 pt-3 lg:grid lg:grid-cols-[minmax(0,1fr)_300px] lg:gap-5 lg:px-6 lg:pb-4 lg:pt-3 mid:grid-cols-[260px_minmax(0,1fr)_240px] mid:gap-4 full:grid-cols-[330px_minmax(0,1fr)_300px] full:gap-6 full:px-8 full:pt-[22px]', controls.length > 1 ? 'pb-[340px]' : controls.length ? 'pb-36' : 'pb-10')}>
+        <aside className="hidden min-w-0 mid:block">
+          <PurseBoard {...board} compact={!full} />
         </aside>
-        <div className="flex min-w-0 flex-col gap-2.5 lg:gap-4">
+        <div className="flex min-w-0 flex-col gap-2.5 lg:gap-3 full:gap-4">
           {lot && <Stage data={data} auction={auction} lot={lot} view={view} receivedAt={receivedAt} onCall={onCall} showReality={showReality} wide={wide} blocks={blocks} multi={controls.length > 1} />}
           <AnimatePresence>
             {notice && (
@@ -289,8 +292,15 @@ function GameScreen({ client, controls, roomCode, onExit, data, base }: Props & 
           {!wide && <InfoTabs data={data} auction={auction} focus={focus} setFocus={setFocus} mine={mine} stars={starsFor} className="mt-2" scrollClass="max-h-[460px]" />}
         </div>
         <aside className="hidden min-w-0 flex-col gap-5 lg:flex">
-          <BiddingWar data={data} lot={lot} rows={7} title />
-          {wide && <InfoTabs data={data} auction={auction} focus={focus} setFocus={setFocus} mine={mine} stars={starsFor} scrollClass="max-h-[max(240px,calc(100dvh-560px))]" />}
+          {wide && !three && (
+            <InfoTabs data={data} auction={auction} focus={focus} setFocus={setFocus} mine={mine} stars={starsFor} scrollClass="max-h-[calc(100dvh-160px)]" compact
+              extra={[
+                ['purse', 'Purses', <PurseBoard key="purse" {...board} compact bare />],
+                ['war', 'Bids', <BiddingWar key="war" data={data} lot={lot} rows={12} compact />],
+              ]} />
+          )}
+          {three && <BiddingWar data={data} lot={lot} rows={7} title compact={!full} />}
+          {three && <InfoTabs data={data} auction={auction} focus={focus} setFocus={setFocus} mine={mine} stars={starsFor} compact={!full} scrollClass="max-h-[max(240px,calc(100dvh-560px))]" />}
         </aside>
       </main>
       <Footer className="hidden lg:block" />
@@ -315,8 +325,8 @@ function GameScreen({ client, controls, roomCode, onExit, data, base }: Props & 
   );
 }
 
-/** Bottom dock on phones (fixed), a plain block under the timer on laptops. */
-const DOCK = 'safe-bottom fixed inset-x-0 bottom-0 z-30 border-t-[1.5px] border-frame bg-[rgb(5_8_25/0.96)] px-4 pt-3 lg:static lg:border-0 lg:bg-transparent lg:p-0';
+/** Bottom dock on phones (fixed); on laptops a block under the timer that sticks to the foot of a short window, so Bid never scrolls away. */
+const DOCK = 'safe-bottom fixed inset-x-0 bottom-0 z-30 border-t-[1.5px] border-frame bg-[rgb(5_8_25/0.96)] px-4 pt-3 lg:sticky lg:z-20 lg:border-0 lg:px-0 lg:pb-1 lg:pt-1';
 
 /** Right to Match controls for the team whose call it is. */
 function RtmDock({ data, lot, control, multi, raiseTo, setRaiseTo, onDecide }: {

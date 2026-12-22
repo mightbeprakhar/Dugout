@@ -55,8 +55,17 @@ export function Stage({ data, auction, lot, view, receivedAt, onCall, showRealit
   );
 }
 
+/** Phones: by length. Laptops: the biggest size at which his longest line fits the column (--name-chars, nameChars). */
 function nameSize(name: string) {
-  return name.length > 26 ? 'text-[22px] lg:text-[40px]' : name.length > 19 ? 'text-[26px] lg:text-[46px]' : 'text-[32px] lg:text-[58px]';
+  return cx(name.length > 26 ? 'text-[22px]' : name.length > 19 ? 'text-[26px]' : 'text-[32px]', 'lg:text-[length:min(48px,calc(100cqw/(var(--name-chars)*0.68)))] full:text-[length:min(58px,calc(100cqw/(var(--name-chars)*0.68)))]');
+}
+
+/** Characters on the longer line when a name is split over at most two lines at its spaces. */
+export function nameChars(name: string): number {
+  const words = name.split(/\s+/);
+  let best = words.length === 1 ? name.length : Infinity;
+  for (let i = 1; i < words.length; i++) best = Math.min(best, Math.max(words.slice(0, i).join(' ').length, words.slice(i).join(' ').length));
+  return best;
 }
 
 function LotCard({ data, lot, view, showReality, blocks, multi }: { data: SeasonData; lot: PublicLot; view: RoomView; showReality: boolean; blocks: Props['blocks']; multi: boolean }) {
@@ -76,13 +85,13 @@ function LotCard({ data, lot, view, showReality, blocks, multi }: { data: Season
     <div className="relative">
       <AnimatePresence mode="popLayout" initial={false}>
         <motion.div key={p.id} initial={{ opacity: 0, x: 24 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -24 }} transition={{ duration: 0.22, ease: 'easeOut' }}>
-          <FramePanel as="section" aria-label="Current lot" className="flex gap-3 p-3 lg:gap-6 lg:px-6 lg:py-[22px]">
-            <PhotoFrame className="w-[92px] lg:w-[190px]">
+          <FramePanel as="section" aria-label="Current lot" className="flex gap-3 p-3 lg:gap-5 lg:px-5 lg:py-4 full:gap-6 full:px-6 full:py-[22px]">
+            <PhotoFrame className="w-[92px] lg:w-[150px] full:w-[190px]">
               <Portrait id={p.id} country={p.country} kit={sold ? leader.colors : null} className="block w-full" />
             </PhotoFrame>
-            <div className="flex min-w-0 flex-1 flex-col gap-1.5 lg:gap-3">
-              <div className={cx('flex min-h-[1.9em] items-end leading-[0.95]', nameSize(p.name))}>
-                <h1 className="line-clamp-2 font-bold [overflow-wrap:anywhere] lg:tracking-[0.03em]">{p.name}</h1>
+            <div className="flex min-w-0 flex-1 flex-col gap-1.5 lg:@container lg:gap-2 full:gap-3">
+              <div className={cx('flex min-h-[1.9em] items-end leading-[0.95]', nameSize(p.name))} style={{ ['--name-chars' as string]: nameChars(p.name) }}>
+                <h1 data-testid="lot-name" className="line-clamp-2 font-bold [overflow-wrap:anywhere] lg:tracking-[0.03em]">{p.name}</h1>
               </div>
               <div className="text-sm font-semibold text-cyan lg:text-lg">
                 <span className="lg:hidden">{p.country}{p.overseas && ' ✈'} · {ROLE_BRIEF[p.role]} · {status}</span>
@@ -98,13 +107,15 @@ function LotCard({ data, lot, view, showReality, blocks, multi }: { data: Season
               </div>
               <div className="mt-1 hidden lg:block">
                 <div className="mb-1.5 flex items-baseline justify-between gap-3 text-sm font-semibold text-fg-2">
-                  <span>{card.ver ? `IPL record ${card.ver.upTo}` : 'IPL record before this auction'}{rtm && <span className="text-cyan"> · RTM {rtm}</span>}</span>
+                  <span>{card.ver ? `IPL record ${card.ver.upTo}` : <>IPL record<span className="hidden @[420px]:inline"> before this auction</span></>}{rtm && <span className="text-cyan"> · RTM {rtm}</span>}</span>
                   <span className="flex flex-none items-baseline gap-3">
                     <span>Rating <b className="text-white">{Math.round(card.rating)}</b></span>
                     <button type="button" onClick={() => openCard(p.id)} className="-my-3 min-h-11 font-bold text-cyan hover:text-white" aria-label={`Full card for ${p.name}`}>Full card ›</button>
                   </span>
                 </div>
-                <RecordTable stats={card.record?.full ?? null} empty={card.empty} big />
+                {/* six numbers where they fit, the phone's four in a narrow card */}
+                <div className="hidden @[400px]:block"><RecordTable stats={card.record?.full ?? null} empty={card.empty} big /></div>
+                <div className="@[400px]:hidden"><RecordTable stats={card.record?.short ?? null} empty={card.empty} big /></div>
               </div>
             </div>
           </FramePanel>
@@ -180,29 +191,29 @@ function BidPanel({ data, lot, view, call }: { data: SeasonData; lot: PublicLot;
   const callText = view.stage === 'paused' ? 'Paused' : lot.status === 'open' && lot.bids.length > 0 ? (call === 'once' ? 'Going once' : call === 'twice' ? 'Going twice' : '') : '';
   const callCls = view.stage === 'paused' ? 'text-cyan' : 'text-amber';
   return (
-    <FramePanel className="flex h-[88px] items-stretch !p-0 lg:h-[110px]">
-      <div className={cx('flex w-[84px] flex-none flex-col items-center justify-center lg:w-[200px] lg:items-start lg:border-r-[1.5px] lg:border-frame lg:px-5', !f && 'bg-slot')} style={f ? { background: f.bg, color: f.fg } : undefined}>
+    <FramePanel className="flex h-[88px] items-stretch !p-0 lg:h-[96px] full:h-[110px]">
+      <div className={cx('flex w-[84px] flex-none flex-col items-center justify-center lg:w-[150px] lg:items-start lg:border-r-[1.5px] lg:border-frame lg:px-4 full:w-[200px] full:px-5', !f && 'bg-slot')} style={f ? { background: f.bg, color: f.fg } : undefined}>
         <span className={cx('text-xs font-semibold lg:text-sm', !f && 'text-muted')}>{sold ? 'Sold to' : 'Leading'}</span>
-        <span className="text-[32px] font-bold leading-none lg:text-[40px]">{leader ? leader.id : '—'}</span>
-        <span className={cx('hidden w-full text-sm font-semibold leading-[1.1] lg:line-clamp-2', !f && 'text-muted')}>{leader ? leader.name : 'No bids yet'}</span>
+        <span className="text-[32px] font-bold leading-none lg:text-[34px] full:text-[40px]">{leader ? leader.id : '—'}</span>
+        <span className={cx('hidden w-full text-xs font-semibold leading-[1.1] tracking-normal lg:line-clamp-2 full:text-sm full:tracking-[0.04em]', !f && 'text-muted')}>{leader ? leader.name : 'No bids yet'}</span>
       </div>
-      <div className="flex min-w-0 flex-1 flex-col justify-center px-3.5 lg:flex-row lg:items-center lg:justify-between lg:px-7">
+      <div className="flex min-w-0 flex-1 flex-col justify-center px-3.5 lg:flex-row lg:items-center lg:justify-between lg:px-5 full:px-7">
         <div className="min-w-0">
           <div className="flex items-baseline justify-between gap-2 text-[13px] font-semibold lg:text-[15px]">
             <span className="text-cyan">{label}</span>
             <span className={cx('lg:hidden', callCls)} aria-hidden="true">{callText}</span>
           </div>
-          <div className="relative h-[44px] lg:h-[58px]">
+          <div className="relative h-[44px] lg:h-[46px] full:h-[58px]">
             <AnimatePresence initial={false}>
               <motion.div key={price + (lot.bidLakh === null ? 'b' : 'x')}
                 initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, transition: { duration: 0.06 } }} transition={{ duration: 0.16 }}
-                className={cx('absolute left-0 top-0 whitespace-nowrap text-[44px] font-bold leading-none lg:text-[58px]', lot.bidLakh === null && 'text-fg-2')}>
+                className={cx('absolute left-0 top-0 whitespace-nowrap text-[44px] font-bold leading-none lg:text-[46px] full:text-[58px]', lot.bidLakh === null && 'text-fg-2')}>
                 {money(price)}
               </motion.div>
             </AnimatePresence>
           </div>
         </div>
-        <div className={cx('hidden flex-none whitespace-nowrap pl-4 text-[22px] font-bold lg:block', callCls)} aria-live="polite">{callText}</div>
+        <div className={cx('hidden flex-none whitespace-nowrap pl-3 text-[18px] font-bold lg:block full:pl-4 full:text-[22px]', callCls)} aria-live="polite">{callText}</div>
       </div>
     </FramePanel>
   );
