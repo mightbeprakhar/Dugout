@@ -56,7 +56,7 @@ const env = (k: string): string | undefined => (typeof process !== 'undefined' ?
 /** The sim's skill scale (scripts/data/skills.ts BAT_MID/BAT_K, BOWL_MID/BOWL_K): skill = MID + K × impact per ball. */
 const SKILL = { batMid: 0.575, batK: 1.3, bowlMid: 0.68, bowlK: 1.1 };
 /** Per-match value of one point on each side, fitted so elite batting and elite bowling rate alike (scripts/fit-ratings.ts). */
-export const SCALE = { bat: 7.113, bowl: 4.771 };
+export const SCALE = { bat: 6.127, bowl: 4.798 };
 /**
  * Replacement level, in impact per ball below league average: what the next man in the squad gives. Value is
  * counted from here, so a batter who faces 35 balls a match at a little above average is worth more than one
@@ -73,7 +73,7 @@ export const SECOND = Number(env('SECOND') ?? 0.6);
  * free-market prices and the AI keep their footing); above that, the all-time peak pool's top 1% spreads
  * from 88 to 99, so the elite separate instead of piling up at a cap.
  */
-export const CURVE: [number, number][] = [[0.156,47], [0.215,58], [0.331,65], [0.524,72], [0.703,78], [1.375,88], [1.395,92], [1.597,95], [2.02,98.6]];
+export const CURVE: [number, number][] = [[0.172,47], [0.237,58], [0.355,65], [0.545,72], [0.715,78], [1.33,88], [1.421,92], [1.699,95], [2.074,98.6]];
 
 /**
  * Batting and bowling value per match from a record as it stands: above replacement (`bat`, `bowl`), above

@@ -46,6 +46,17 @@ export const W = [7.5, 6, 3] as const;
  * bowler who takes wickets, so it weighs a wicket the same in every phase. Tuned with scripts/fit-ratings.ts.
  */
 export const W_RATE = (process.env.W_RATE ?? '10,10,10').split(',').map(Number) as [number, number, number];
+/**
+ * For ratings, a batter is measured against what an average one does at the same point: in that phase, having
+ * faced that many balls. A new batter in the death overs scores about 1.3 a ball, a set one 1.85, so a flat
+ * phase average marks down finishers, who start cold there every time, and flatters openers who are set by
+ * then. SET_FROM: the balls faced at which each band starts. The rates per band come from every competition's
+ * matches before the date in question (settledAt), shrunk towards the phase average by SET_PRIOR balls.
+ */
+export const SET_FROM = [0, 5, 10, 20, 30] as const;
+const BANDS = SET_FROM.length;
+const SET_PRIOR = 500;
+const RATE_SETTLED = process.env.RATE_SETTLED !== '0', RATE_FLAT_RUNS = process.env.RATE_FLAT_RUNS !== '0';
 /** How much a match outside the IPL counts in a rating's value per match (the IPL is what's being judged). */
 export const RATE_OUTSIDE = Number(process.env.RATE_OUTSIDE ?? 0.5);
 
@@ -87,15 +98,27 @@ export interface PM {
   team: string;
   /** Batting: runs, balls faced, dismissals by phase; fours, sixes; innings; best score. */
   br: number[]; bb: number[]; bo: number[]; inn: number; hs: number;
+  /** Balls faced by phase and band of balls already faced (SET_FROM): phase × bands. */
+  bs: number[];
   /** Bowling: runs conceded, legal balls, wickets by phase. */
   wr: number[]; wb: number[]; ww: number[];
   st: number;
 }
 
-export interface Env { rpb: number[]; opb: number[]; epb: number[]; wpb: number[] }
+export interface Env {
+  rpb: number[]; opb: number[]; epb: number[]; wpb: number[];
+  /** Runs per ball over the whole innings, off the bat and conceded. */
+  all: { rpb: number; epb: number };
+}
+
+/** Scoring and dismissal rates by phase × band of balls faced, relative to the phase's average. */
+export interface Settled { runs: number[]; outs: number[] }
 
 /** One match's totals for its environment: [batting runs, balls, outs, bowling runs, legal balls, wickets] × 3 phases. */
 interface EnvMatch { date: string; v: number[] }
+
+/** One match's batting by phase × band: [balls, runs, outs] each. */
+interface SetMatch { date: string; v: number[] }
 
 export interface T20 {
   /** Cricsheet registry id -> that player's matches, oldest first. */
@@ -105,6 +128,9 @@ export interface T20 {
   /** Environment key -> its matches' totals, oldest first (see envAt). */
   env: Map<string, EnvMatch[]>;
   envCache: Map<string, Env>;
+  /** Every match's batting by phase and balls faced, oldest first (see settledAt). */
+  set: SetMatch[];
+  setCache: Map<string, Settled>;
   /** Matches read per competition. */
   matches: number[];
 }
@@ -126,6 +152,7 @@ export function buildT20(matches: { dir: string; m: CsMatch }[]): T20 {
   const people = new Map<string, PM[]>();
   const names = new Map<string, Set<string>>();
   const env = new Map<string, EnvMatch[]>();
+  const set: SetMatch[] = [];
   const matchCount = COMPS.map(() => 0);
   const sorted = matches.slice().sort((a, b) => (a.m.info.dates[0]! < b.m.info.dates[0]! ? -1 : a.m.info.dates[0]! > b.m.info.dates[0]! ? 1 : 0));
   for (const { dir, m } of sorted) {
@@ -135,13 +162,14 @@ export function buildT20(matches: { dir: string; m: CsMatch }[]): T20 {
     matchCount[c]!++;
     const key = `${COMPS[c]!.code}|${m.info.season}`;
     const T = { br: z3(), bb: z3(), bo: z3(), wr: z3(), wb: z3(), ww: z3() };
+    const S = new Array(9 * BANDS).fill(0) as number[];
     const reg = m.info.registry.people;
     const lines = new Map<string, PM>();
     const line = (name: string, team = ''): PM => {
       const id = reg[name] ?? `name:${name}`;
       let l = lines.get(id);
       if (!l) {
-        l = { date: m.info.dates[0]!, c, env: key, team, br: z3(), bb: z3(), bo: z3(), inn: 0, hs: 0, wr: z3(), wb: z3(), ww: z3(), st: 0 };
+        l = { date: m.info.dates[0]!, c, env: key, team, br: z3(), bb: z3(), bo: z3(), bs: new Array(3 * BANDS).fill(0) as number[], inn: 0, hs: 0, wr: z3(), wb: z3(), ww: z3(), st: 0 };
         lines.set(id, l);
         let s = names.get(id);
         if (!s) names.set(id, (s = new Set()));
@@ -153,7 +181,8 @@ export function buildT20(matches: { dir: string; m: CsMatch }[]): T20 {
     for (const [team, list] of Object.entries(m.info.players)) for (const n of list) line(n, team);
     for (const inn of m.innings) {
       if (inn.super_over) continue;
-      const runs = new Map<string, number>();
+      const runs = new Map<string, number>(), faced = new Map<string, number>();
+      const band = (n: string, ph: number) => { const k = faced.get(n) ?? 0; let b = BANDS - 1; while (SET_FROM[b]! > k) b--; return ph * BANDS + b; };
       const arrive = (n: string) => { if (!runs.has(n)) { runs.set(n, 0); line(n).inn++; } };
       for (const over of inn.overs) {
         const ph = over.over < 6 ? 0 : over.over >= 15 ? 2 : 1;
@@ -164,15 +193,18 @@ export function buildT20(matches: { dir: string; m: CsMatch }[]): T20 {
           const bt = line(d.batter), bw = line(d.bowler);
           bt.br[ph]! += d.runs.batter; T.br[ph]! += d.runs.batter;
           runs.set(d.batter, runs.get(d.batter)! + d.runs.batter);
-          if (!wide) { bt.bb[ph]!++; T.bb[ph]!++; }
+          const at = band(d.batter, ph);
+          S[3 * at + 1]! += d.runs.batter;
+          if (!wide) { bt.bb[ph]!++; T.bb[ph]!++; bt.bs[at]!++; S[3 * at]!++; }
           const conceded = d.runs.total - (d.extras?.byes ?? 0) - (d.extras?.legbyes ?? 0);
           bw.wr[ph]! += conceded; T.wr[ph]! += conceded;
           if (!wide && !nb) { bw.wb[ph]!++; T.wb[ph]!++; }
           for (const w of d.wickets ?? []) {
-            if (!NOT_OUT.has(w.kind)) { arrive(w.player_out); line(w.player_out).bo[ph]!++; T.bo[ph]!++; }
+            if (!NOT_OUT.has(w.kind)) { arrive(w.player_out); line(w.player_out).bo[ph]!++; T.bo[ph]!++; S[3 * band(w.player_out, ph) + 2]!++; }
             if (!NOT_BOWLER.has(w.kind)) { bw.ww[ph]!++; T.ww[ph]!++; }
             if (w.kind === 'stumped' && w.fielders?.[0]) line(w.fielders[0].name).st++;
           }
+          if (!wide) faced.set(d.batter, (faced.get(d.batter) ?? 0) + 1);
         }
       }
       for (const [n, r] of runs) { const l = line(n); if (r > l.hs) l.hs = r; }
@@ -185,8 +217,9 @@ export function buildT20(matches: { dir: string; m: CsMatch }[]): T20 {
     let em = env.get(key);
     if (!em) env.set(key, (em = []));
     em.push({ date: m.info.dates[0]!, v: [...T.br, ...T.bb, ...T.bo, ...T.wr, ...T.wb, ...T.ww] });
+    set.push({ date: m.info.dates[0]!, v: S });
   }
-  return { people, names, env, envCache: new Map(), matches: matchCount };
+  return { people, names, env, envCache: new Map(), set, setCache: new Map(), matches: matchCount };
 }
 
 /**
@@ -206,9 +239,30 @@ export function envAt(t: T20, key: string, before: string): Env {
     opb: bo!.map((o, i) => o / Math.max(1, bb![i]!)),
     epb: wr!.map((r, i) => r / Math.max(1, wb![i]!)),
     wpb: ww!.map((w, i) => w / Math.max(1, wb![i]!)),
+    all: { rpb: sum(br!) / Math.max(1, sum(bb!)), epb: sum(wr!) / Math.max(1, sum(wb!)) },
   };
   t.envCache.set(ck, e);
   return e;
+}
+
+/** How batters score and get out by phase and balls already faced, from every match before `before`. */
+export function settledAt(t: T20, before: string): Settled {
+  const hit = t.setCache.get(before);
+  if (hit) return hit;
+  const v = new Array(9 * BANDS).fill(0) as number[];
+  for (const m of t.set) { if (m.date >= before) break; for (let i = 0; i < v.length; i++) v[i]! += m.v[i]!; }
+  const out: Settled = { runs: [], outs: [] };
+  for (let p = 0; p < 3; p++) {
+    let B = 0, R = 0, O = 0;
+    for (let b = 0; b < BANDS; b++) { const i = 3 * (p * BANDS + b); B += v[i]!; R += v[i + 1]!; O += v[i + 2]!; }
+    for (let b = 0; b < BANDS; b++) {
+      const i = 3 * (p * BANDS + b), n = v[i]!;
+      const rel = (x: number, total: number) => (B > 0 && total > 0 ? (x / (total / B) + SET_PRIOR) / (n + SET_PRIOR) : 1);
+      out.runs.push(rel(v[i + 1]!, R)); out.outs.push(rel(v[i + 2]!, O));
+    }
+  }
+  t.setCache.set(before, out);
+  return out;
 }
 
 /** Reads every competition folder under `root` (one folder per COMPS dir, Cricsheet JSON inside). */
@@ -225,9 +279,29 @@ export function readT20(root: string): T20 {
 // ---------- impact ----------
 
 /** Batting and bowling impact of one match line, per phase, in "average balls" (see the header). */
-export function impact(l: PM, e: Env, w: readonly number[] = W): { bat: number[]; bowl: number[] } {
-  const bat = [0, 1, 2].map(p => (e.rpb[p]! > 0 ? (l.br[p]! - e.rpb[p]! * l.bb[p]! + w[p]! * (e.opb[p]! * l.bb[p]! - l.bo[p]!)) / e.rpb[p]! : 0));
-  const bowl = [0, 1, 2].map(p => (e.epb[p]! > 0 ? (e.epb[p]! * l.wb[p]! - l.wr[p]! + w[p]! * (l.ww[p]! - e.wpb[p]! * l.wb[p]!)) / e.epb[p]! : 0));
+export function impact(l: PM, e: Env): { bat: number[]; bowl: number[] } {
+  const bat = [0, 1, 2].map(p => (e.rpb[p]! > 0 ? (l.br[p]! - e.rpb[p]! * l.bb[p]! + W[p]! * (e.opb[p]! * l.bb[p]! - l.bo[p]!)) / e.rpb[p]! : 0));
+  const bowl = [0, 1, 2].map(p => (e.epb[p]! > 0 ? (e.epb[p]! * l.wb[p]! - l.wr[p]! + W[p]! * (l.ww[p]! - e.wpb[p]! * l.wb[p]!)) / e.epb[p]! : 0));
+  return { bat, bowl };
+}
+
+/**
+ * The same for ratings: against an average batter in that phase with as many balls behind him (Settled), a
+ * wicket at W_RATE, and in balls of the whole innings' scoring rate, so a run counts the same in every phase
+ * (dividing by the phase's own rate made a death-overs run worth a quarter less than a powerplay one).
+ */
+export function ratingImpact(l: PM, e: Env, s: Settled): { bat: number; bowl: number } {
+  let bat = 0, bowl = 0;
+  for (let p = 0; p < 3; p++) {
+    let runs = 0, outs = 0;
+    for (let b = 0; b < BANDS; b++) {
+      const i = p * BANDS + b, n = l.bs[i]!;
+      runs += n * (RATE_SETTLED ? s.runs[i]! : 1); outs += n * (RATE_SETTLED ? s.outs[i]! : 1);
+    }
+    const rb = RATE_FLAT_RUNS ? e.all.rpb : e.rpb[p]!, rw = RATE_FLAT_RUNS ? e.all.epb : e.epb[p]!;
+    if (rb > 0) bat += (l.br[p]! - e.rpb[p]! * runs + W_RATE[p]! * (e.opb[p]! * outs - l.bo[p]!)) / rb;
+    if (rw > 0) bowl += (e.epb[p]! * l.wb[p]! - l.wr[p]! + W_RATE[p]! * (l.ww[p]! - e.wpb[p]! * l.wb[p]!)) / rw;
+  }
   return { bat, bowl };
 }
 
@@ -335,6 +409,7 @@ export function recordAt(t: T20, id: string, before: string, factors: Factor[], 
   const list = t.people.get(id);
   if (!list) return null;
   const end = Date.parse(before);
+  const settled = settledAt(t, before);
   const bat = z3(), batEff = z3(), bowl = z3(), bowlEff = z3(), batBalls = z3(), bowlBalls = z3();
   let rateBat = 0, rateBowl = 0, rateBb = 0, rateWb = 0, rateM = 0;
   const comps = new Map<number, number[]>();
@@ -346,11 +421,11 @@ export function recordAt(t: T20, id: string, before: string, factors: Factor[], 
     const k = opts.flat ? 1 : recency((end - Date.parse(l.date)) / DAY);
     wm += k;
     const env = envAt(t, l.env, before);
-    const im = impact(l, env), ir = impact(l, env, W_RATE);
+    const im = impact(l, env), ir = ratingImpact(l, env, settled);
     const f = factors[l.c]!;
     const q = l.c === IPL ? 1 : OUTSIDE_IPL;
     const kr = k * (l.c === IPL ? 1 : RATE_OUTSIDE);
-    rateBat += kr * (sum(ir.bat) - f.bat * sum(l.bb)); rateBowl += kr * (sum(ir.bowl) - f.bowl * sum(l.wb));
+    rateBat += kr * (ir.bat - f.bat * sum(l.bb)); rateBowl += kr * (ir.bowl - f.bowl * sum(l.wb));
     rateBb += kr * sum(l.bb); rateWb += kr * sum(l.wb); rateM += kr;
     for (let p = 0; p < 3; p++) {
       bat[p]! += k * (im.bat[p]! - f.bat * l.bb[p]!); batEff[p]! += k * q * l.bb[p]!; batBalls[p]! += k * l.bb[p]!;

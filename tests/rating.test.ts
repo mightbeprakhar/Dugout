@@ -63,6 +63,13 @@ describe('ratings: what they reward', () => {
     expect(new Set(rs).size).toBe(1);
   });
 
+  it('batters who face few balls a match can rate highly too: at least 8 in the top 100', () => {
+    // under 17 balls a match and clearly above average with the bat (4 before finishers were measured against new batters)
+    const st = getSeasonModel(DRAFT_PEAK).stats;
+    const short = rows.slice(0, 100).filter(x => { const l = st[x.p.id]; return l && ['BAT', 'WK', 'AR'].includes(x.p.role) && (l.bpm ?? 0) > 5 && (l.bpm ?? 0) < 17 && (l.vb ?? 0) > 2; });
+    expect(short.length).toBeGreaterThanOrEqual(8);
+  });
+
   it('batters, all-rounders and bowlers have comparable spreads in the peak pool', () => {
     const groups: Role[][] = [['BAT', 'WK'], ['AR'], ['PACE', 'SPIN']];
     const stats = groups.map(g => rows.filter(x => g.includes(x.p.role)).map(x => x.r));

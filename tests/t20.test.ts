@@ -4,7 +4,7 @@ import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { availableSeasons, getSeason, getSeasonModel } from '../src/data/all';
 import { COMPS } from '../src/data/comps';
-import { buildT20, leagueFactors, recordAt, type CsMatch } from '../scripts/data/t20';
+import { buildT20, envAt, leagueFactors, ratingImpact, recordAt, SET_FROM, settledAt, type CsMatch, type PM } from '../scripts/data/t20';
 import { t20Skills } from '../scripts/data/skills';
 import { profileFor } from '../src/sim/model';
 
@@ -50,6 +50,41 @@ const after = [
   { dir: 'bbl', m: match('2024-12-20', ['Perth Scorchers', 'Sydney Sixers'], 'Rookie', 'Quick', 6, 0) },
   { dir: 'sma', m: match('2024-11-24', ['Mumbai', 'Delhi'], 'Rookie', 'Spinner', 6, 0) }, // on the auction day: not before it
 ];
+
+describe('ratings measure a batter against what is normal at that point of an innings', () => {
+  const N = SET_FROM.length;
+  const env = { rpb: [1.2, 1.2, 1.6], opb: [0.04, 0.04, 0.08], epb: [1.3, 1.3, 1.7], wpb: [0.03, 0.03, 0.07], all: { rpb: 1.3, epb: 1.4 } };
+  // new batters score at 0.8 of the death-overs average, set ones at 1.2
+  const settled = { runs: Array.from({ length: 3 * N }, (_, i) => (i < 2 * N ? 1 : i === 2 * N ? 0.8 : 1.2)), outs: new Array(3 * N).fill(1) as number[] };
+  /** A line of `balls` faced in one phase and band, for `runs` runs and `outs` dismissals. */
+  const pm = (phase: number, band: number, balls: number, runs: number, outs: number): PM => {
+    const at = (x: number) => [0, 1, 2].map(p => (p === phase ? x : 0));
+    const bs = new Array(3 * N).fill(0) as number[]; bs[phase * N + band] = balls;
+    return { date: '2024-04-01', c: 0, env: 'IPL|2024', team: '', br: at(runs), bb: at(balls), bo: at(outs), bs, inn: 1, hs: runs, wr: [0, 0, 0], wb: [0, 0, 0], ww: [0, 0, 0], st: 0 };
+  };
+
+  it('the same runs off the same death-overs balls are worth more to a new batter than to a set one', () => {
+    expect(ratingImpact(pm(2, 0, 100, 160, 8), env, settled).bat).toBeGreaterThan(ratingImpact(pm(2, 4, 100, 160, 8), env, settled).bat);
+    // exactly what a new batter does there is exactly average
+    expect(ratingImpact(pm(2, 0, 100, 128, 8), env, settled).bat).toBeCloseTo(0, 6);
+  });
+
+  it('ten runs above par count the same in the powerplay and at the death', () => {
+    const pp = ratingImpact(pm(0, 1, 100, 130, 4), env, settled).bat, death = ratingImpact(pm(2, 0, 100, 138, 8), env, settled).bat;
+    expect(pp).toBeCloseTo(10 / 1.3, 6);
+    expect(death).toBeCloseTo(pp, 6);
+  });
+
+  it('counts balls by how many the batter had faced, and learns nothing from later matches', () => {
+    const a = buildT20(before), b = buildT20([...before, ...after]);
+    expect(settledAt(b, D)).toEqual(settledAt(a, D));
+    expect(settledAt(b, '2026-01-01')).not.toEqual(settledAt(b, D));
+    const l = a.people.get('id-Ace')![0]!;
+    expect(l.bs.reduce((x, y) => x + y, 0)).toBe(l.bb.reduce((x, y) => x + y, 0));
+    expect(l.bs.slice(0, N)).toEqual([5, 5, 10, 10, 6]); // 36 powerplay balls from one batter
+    expect(envAt(a, l.env, D).all.rpb).toBeGreaterThan(0);
+  });
+});
 
 describe('all-T20 ratings use matches before the auction only', () => {
   it('adding matches on or after the auction date changes no record, factor or skill', () => {

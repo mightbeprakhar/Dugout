@@ -120,7 +120,7 @@
     "overseas": false,
     "role": "SPIN",
     "status": "uncapped",
-    "basePriceLakh": 200,
+    "basePriceLakh": 150,
     "ver": {
       "from": 2020,
       "to": 2020,
@@ -185,7 +185,7 @@
     "overseas": true,
     "role": "SPIN",
     "status": "capped",
-    "basePriceLakh": 200,
+    "basePriceLakh": 150,
     "ver": {
       "from": 2020,
       "to": 2020,
@@ -218,7 +218,7 @@
     "overseas": false,
     "role": "BAT",
     "status": "capped",
-    "basePriceLakh": 150,
+    "basePriceLakh": 100,
     "ver": {
       "from": 2020,
       "to": 2020,
@@ -298,7 +298,7 @@
     "overseas": true,
     "role": "BAT",
     "status": "capped",
-    "basePriceLakh": 75,
+    "basePriceLakh": 100,
     "ver": {
       "from": 2020,
       "to": 2020,
@@ -306,12 +306,12 @@
     }
   },
   {
-    "id": "rohit-sharma",
+    "id": "faf-du-plessis",
     "lot": 20,
     "set": "BA1",
-    "name": "Rohit Sharma",
-    "country": "India",
-    "overseas": false,
+    "name": "Faf du Plessis",
+    "country": "South Africa",
+    "overseas": true,
     "role": "BAT",
     "status": "capped",
     "basePriceLakh": 100,
@@ -322,11 +322,11 @@
     }
   },
   {
-    "id": "faf-du-plessis",
+    "id": "eoin-morgan",
     "lot": 21,
     "set": "BA1",
-    "name": "Faf du Plessis",
-    "country": "South Africa",
+    "name": "Eoin Morgan",
+    "country": "England",
     "overseas": true,
     "role": "BAT",
     "status": "capped",
@@ -355,24 +355,8 @@
     }
   },
   {
-    "id": "shane-watson",
-    "lot": 23,
-    "set": "AL1",
-    "name": "Shane Watson",
-    "country": "Australia",
-    "overseas": true,
-    "role": "AR",
-    "status": "capped",
-    "basePriceLakh": 100,
-    "ver": {
-      "from": 2020,
-      "to": 2020,
-      "asOf": true
-    }
-  },
-  {
     "id": "washington-sundar",
-    "lot": 24,
+    "lot": 23,
     "set": "AL1",
     "name": "Washington Sundar",
     "country": "India",
@@ -388,14 +372,14 @@
   },
   {
     "id": "chris-morris",
-    "lot": 25,
+    "lot": 24,
     "set": "AL1",
     "name": "Chris Morris",
     "country": "South Africa",
     "overseas": true,
     "role": "AR",
     "status": "capped",
-    "basePriceLakh": 100,
+    "basePriceLakh": 150,
     "ver": {
       "from": 2020,
       "to": 2020,
@@ -404,11 +388,27 @@
   },
   {
     "id": "andre-russell",
-    "lot": 26,
+    "lot": 25,
     "set": "AL1",
     "name": "Andre Russell",
     "country": "West Indies",
     "overseas": true,
+    "role": "AR",
+    "status": "capped",
+    "basePriceLakh": 150,
+    "ver": {
+      "from": 2020,
+      "to": 2020,
+      "asOf": true
+    }
+  },
+  {
+    "id": "ravichandran-ashwin",
+    "lot": 26,
+    "set": "AL1",
+    "name": "Ravichandran Ashwin",
+    "country": "India",
+    "overseas": false,
     "role": "AR",
     "status": "capped",
     "basePriceLakh": 100,
@@ -419,12 +419,12 @@
     }
   },
   {
-    "id": "ravichandran-ashwin",
+    "id": "andrew-tye",
     "lot": 27,
     "set": "AL1",
-    "name": "Ravichandran Ashwin",
-    "country": "India",
-    "overseas": false,
+    "name": "Andrew Tye",
+    "country": "Australia",
+    "overseas": true,
     "role": "AR",
     "status": "capped",
     "basePriceLakh": 100,
@@ -443,7 +443,7 @@
     "overseas": true,
     "role": "AR",
     "status": "capped",
-    "basePriceLakh": 100,
+    "basePriceLakh": 150,
     "ver": {
       "from": 2020,
       "to": 2020,
@@ -467,8 +467,24 @@
     }
   },
   {
-    "id": "mitchell-santner",
+    "id": "hardik-pandya",
     "lot": 30,
+    "set": "AL1",
+    "name": "Hardik Pandya",
+    "country": "India",
+    "overseas": false,
+    "role": "AR",
+    "status": "capped",
+    "basePriceLakh": 100,
+    "ver": {
+      "from": 2020,
+      "to": 2020,
+      "asOf": true
+    }
+  },
+  {
+    "id": "mitchell-santner",
+    "lot": 31,
     "set": "AL1",
     "name": "Mitchell Santner",
     "country": "New Zealand",
@@ -484,7 +500,7 @@
   },
   {
     "id": "kane-williamson",
-    "lot": 31,
+    "lot": 32,
     "set": "AL1",
     "name": "Kane Williamson",
     "country": "New Zealand",
@@ -492,22 +508,6 @@
     "role": "AR",
     "status": "capped",
     "basePriceLakh": 150,
-    "ver": {
-      "from": 2020,
-      "to": 2020,
-      "asOf": true
-    }
-  },
-  {
-    "id": "mohammad-nabi",
-    "lot": 32,
-    "set": "AL1",
-    "name": "Mohammad Nabi",
-    "country": "Afghanistan",
-    "overseas": true,
-    "role": "AR",
-    "status": "capped",
-    "basePriceLakh": 100,
     "ver": {
       "from": 2020,
       "to": 2020,
@@ -523,7 +523,7 @@
     "overseas": false,
     "role": "WK",
     "status": "capped",
-    "basePriceLakh": 100,
+    "basePriceLakh": 150,
     "ver": {
       "from": 2020,
       "to": 2020,
@@ -587,7 +587,7 @@
     "overseas": true,
     "role": "WK",
     "status": "capped",
-    "basePriceLakh": 150,
+    "basePriceLakh": 100,
     "ver": {
       "from": 2020,
       "to": 2020,
@@ -692,10 +692,10 @@
     }
   },
   {
-    "id": "kane-richardson",
+    "id": "billy-stanlake",
     "lot": 44,
     "set": "FA1",
-    "name": "Kane Richardson",
+    "name": "Billy Stanlake",
     "country": "Australia",
     "overseas": true,
     "role": "PACE",
@@ -717,7 +717,7 @@
     "overseas": true,
     "role": "PACE",
     "status": "capped",
-    "basePriceLakh": 150,
+    "basePriceLakh": 100,
     "ver": {
       "from": 2020,
       "to": 2020,
@@ -765,7 +765,7 @@
     "overseas": true,
     "role": "PACE",
     "status": "capped",
-    "basePriceLakh": 150,
+    "basePriceLakh": 100,
     "ver": {
       "from": 2020,
       "to": 2020,
@@ -806,15 +806,15 @@
     }
   },
   {
-    "id": "nathan-coulter-nile",
+    "id": "anrich-nortje",
     "lot": 51,
     "set": "FA1",
-    "name": "Nathan Coulter-Nile",
-    "country": "Australia",
+    "name": "Anrich Nortje",
+    "country": "South Africa",
     "overseas": true,
     "role": "PACE",
     "status": "capped",
-    "basePriceLakh": 100,
+    "basePriceLakh": 75,
     "ver": {
       "from": 2020,
       "to": 2020,
@@ -830,7 +830,7 @@
     "overseas": false,
     "role": "PACE",
     "status": "capped",
-    "basePriceLakh": 150,
+    "basePriceLakh": 100,
     "ver": {
       "from": 2020,
       "to": 2020,
@@ -983,15 +983,15 @@
     }
   },
   {
-    "id": "shimron-hetmyer",
+    "id": "rohit-sharma",
     "lot": 62,
     "set": "BA2",
-    "name": "Shimron Hetmyer",
-    "country": "West Indies",
-    "overseas": true,
+    "name": "Rohit Sharma",
+    "country": "India",
+    "overseas": false,
     "role": "BAT",
     "status": "capped",
-    "basePriceLakh": 50,
+    "basePriceLakh": 100,
     "ver": {
       "from": 2020,
       "to": 2020,
@@ -999,15 +999,15 @@
     }
   },
   {
-    "id": "eoin-morgan",
+    "id": "shimron-hetmyer",
     "lot": 63,
     "set": "BA2",
-    "name": "Eoin Morgan",
-    "country": "England",
+    "name": "Shimron Hetmyer",
+    "country": "West Indies",
     "overseas": true,
     "role": "BAT",
     "status": "capped",
-    "basePriceLakh": 75,
+    "basePriceLakh": 50,
     "ver": {
       "from": 2020,
       "to": 2020,
@@ -1031,8 +1031,24 @@
     }
   },
   {
-    "id": "josh-philippe",
+    "id": "karun-nair",
     "lot": 65,
+    "set": "BA2",
+    "name": "Karun Nair",
+    "country": "India",
+    "overseas": false,
+    "role": "BAT",
+    "status": "capped",
+    "basePriceLakh": 50,
+    "ver": {
+      "from": 2020,
+      "to": 2020,
+      "asOf": true
+    }
+  },
+  {
+    "id": "josh-philippe",
+    "lot": 66,
     "set": "BA2",
     "name": "Josh Philippe",
     "country": "Australia",
@@ -1048,7 +1064,7 @@
   },
   {
     "id": "mayank-agarwal",
-    "lot": 66,
+    "lot": 67,
     "set": "BA2",
     "name": "Mayank Agarwal",
     "country": "India",
@@ -1064,7 +1080,7 @@
   },
   {
     "id": "david-miller",
-    "lot": 67,
+    "lot": 68,
     "set": "BA2",
     "name": "David Miller",
     "country": "South Africa",
@@ -1080,7 +1096,7 @@
   },
   {
     "id": "robin-uthappa",
-    "lot": 68,
+    "lot": 69,
     "set": "BA2",
     "name": "Robin Uthappa",
     "country": "India",
@@ -1096,7 +1112,7 @@
   },
   {
     "id": "jason-roy",
-    "lot": 69,
+    "lot": 70,
     "set": "BA2",
     "name": "Jason Roy",
     "country": "England",
@@ -1113,46 +1129,14 @@
   },
   {
     "id": "steve-smith",
-    "lot": 70,
+    "lot": 71,
     "set": "BA2",
     "name": "Steve Smith",
     "country": "Australia",
     "overseas": true,
     "role": "BAT",
     "status": "capped",
-    "basePriceLakh": 75,
-    "ver": {
-      "from": 2020,
-      "to": 2020,
-      "asOf": true
-    }
-  },
-  {
-    "id": "murali-vijay",
-    "lot": 71,
-    "set": "BA2",
-    "name": "Murali Vijay",
-    "country": "India",
-    "overseas": false,
-    "role": "BAT",
-    "status": "capped",
-    "basePriceLakh": 50,
-    "ver": {
-      "from": 2020,
-      "to": 2020,
-      "asOf": true
-    }
-  },
-  {
-    "id": "hardik-pandya",
-    "lot": 72,
-    "set": "AL2",
-    "name": "Hardik Pandya",
-    "country": "India",
-    "overseas": false,
-    "role": "AR",
-    "status": "capped",
-    "basePriceLakh": 75,
+    "basePriceLakh": 100,
     "ver": {
       "from": 2020,
       "to": 2020,
@@ -1161,14 +1145,14 @@
   },
   {
     "id": "mitchell-marsh",
-    "lot": 73,
+    "lot": 72,
     "set": "AL2",
     "name": "Mitchell Marsh",
     "country": "Australia",
     "overseas": true,
     "role": "AR",
     "status": "capped",
-    "basePriceLakh": 50,
+    "basePriceLakh": 75,
     "ver": {
       "from": 2020,
       "to": 2020,
@@ -1177,7 +1161,7 @@
   },
   {
     "id": "ben-stokes",
-    "lot": 74,
+    "lot": 73,
     "set": "AL2",
     "name": "Ben Stokes",
     "country": "England",
@@ -1193,14 +1177,14 @@
   },
   {
     "id": "glenn-maxwell",
-    "lot": 75,
+    "lot": 74,
     "set": "AL2",
     "name": "Glenn Maxwell",
     "country": "Australia",
     "overseas": true,
     "role": "AR",
     "status": "capped",
-    "basePriceLakh": 75,
+    "basePriceLakh": 100,
     "ver": {
       "from": 2020,
       "to": 2020,
@@ -1209,7 +1193,7 @@
   },
   {
     "id": "moeen-ali",
-    "lot": 76,
+    "lot": 75,
     "set": "AL2",
     "name": "Moeen Ali",
     "country": "England",
@@ -1225,7 +1209,7 @@
   },
   {
     "id": "chris-green",
-    "lot": 77,
+    "lot": 76,
     "set": "AL2",
     "name": "Chris Green",
     "country": "Australia",
@@ -1240,20 +1224,35 @@
     }
   },
   {
-    "id": "chris-woakes",
+    "id": "shane-watson",
+    "lot": 77,
+    "set": "AL2",
+    "name": "Shane Watson",
+    "country": "Australia",
+    "overseas": true,
+    "role": "AR",
+    "status": "capped",
+    "basePriceLakh": 100,
+    "ver": {
+      "from": 2020,
+      "to": 2020,
+      "asOf": true
+    }
+  },
+  {
+    "id": "krunal-pandya",
     "lot": 78,
     "set": "AL2",
-    "name": "Chris Woakes",
-    "country": "England",
-    "overseas": true,
+    "name": "Krunal Pandya",
+    "country": "India",
+    "overseas": false,
     "role": "AR",
     "status": "capped",
     "basePriceLakh": 50,
     "ver": {
       "from": 2020,
       "to": 2020,
-      "asOf": true,
-      "pre": true
+      "asOf": true
     }
   },
   {
@@ -1289,11 +1288,11 @@
     }
   },
   {
-    "id": "andrew-tye",
+    "id": "mohammad-nabi",
     "lot": 81,
     "set": "AL2",
-    "name": "Andrew Tye",
-    "country": "Australia",
+    "name": "Mohammad Nabi",
+    "country": "Afghanistan",
     "overseas": true,
     "role": "AR",
     "status": "capped",
@@ -1419,24 +1418,8 @@
     }
   },
   {
-    "id": "chris-jordan",
-    "lot": 89,
-    "set": "FA2",
-    "name": "Chris Jordan",
-    "country": "England",
-    "overseas": true,
-    "role": "PACE",
-    "status": "capped",
-    "basePriceLakh": 30,
-    "ver": {
-      "from": 2020,
-      "to": 2020,
-      "asOf": true
-    }
-  },
-  {
     "id": "pat-cummins",
-    "lot": 90,
+    "lot": 89,
     "set": "FA2",
     "name": "Pat Cummins",
     "country": "Australia",
@@ -1451,11 +1434,27 @@
     }
   },
   {
-    "id": "anrich-nortje",
+    "id": "harshal-patel",
+    "lot": 90,
+    "set": "FA2",
+    "name": "Harshal Patel",
+    "country": "India",
+    "overseas": false,
+    "role": "PACE",
+    "status": "capped",
+    "basePriceLakh": 30,
+    "ver": {
+      "from": 2020,
+      "to": 2020,
+      "asOf": true
+    }
+  },
+  {
+    "id": "nathan-coulter-nile",
     "lot": 91,
     "set": "FA2",
-    "name": "Anrich Nortje",
-    "country": "South Africa",
+    "name": "Nathan Coulter-Nile",
+    "country": "Australia",
     "overseas": true,
     "role": "PACE",
     "status": "capped",
@@ -1484,10 +1483,10 @@
     }
   },
   {
-    "id": "billy-stanlake",
+    "id": "kane-richardson",
     "lot": 93,
     "set": "FA2",
-    "name": "Billy Stanlake",
+    "name": "Kane Richardson",
     "country": "Australia",
     "overseas": true,
     "role": "PACE",
@@ -1535,15 +1534,15 @@
     }
   },
   {
-    "id": "karun-nair",
+    "id": "murali-vijay",
     "lot": 96,
     "set": "BA3",
-    "name": "Karun Nair",
+    "name": "Murali Vijay",
     "country": "India",
     "overseas": false,
     "role": "BAT",
     "status": "capped",
-    "basePriceLakh": 30,
+    "basePriceLakh": 50,
     "ver": {
       "from": 2020,
       "to": 2020,
@@ -1559,7 +1558,7 @@
     "overseas": true,
     "role": "BAT",
     "status": "capped",
-    "basePriceLakh": 50,
+    "basePriceLakh": 30,
     "ver": {
       "from": 2020,
       "to": 2020,
@@ -1608,7 +1607,7 @@
     "overseas": true,
     "role": "AR",
     "status": "capped",
-    "basePriceLakh": 30,
+    "basePriceLakh": 50,
     "ver": {
       "from": 2020,
       "to": 2020,
@@ -1633,15 +1632,15 @@
     }
   },
   {
-    "id": "krunal-pandya",
+    "id": "deepak-hooda",
     "lot": 102,
     "set": "AL3",
-    "name": "Krunal Pandya",
+    "name": "Deepak Hooda",
     "country": "India",
     "overseas": false,
     "role": "AR",
     "status": "capped",
-    "basePriceLakh": 50,
+    "basePriceLakh": 30,
     "ver": {
       "from": 2020,
       "to": 2020,
@@ -1657,7 +1656,7 @@
     "overseas": false,
     "role": "AR",
     "status": "capped",
-    "basePriceLakh": 30,
+    "basePriceLakh": 50,
     "ver": {
       "from": 2020,
       "to": 2020,
@@ -1665,8 +1664,25 @@
     }
   },
   {
-    "id": "dwayne-bravo",
+    "id": "chris-woakes",
     "lot": 104,
+    "set": "AL3",
+    "name": "Chris Woakes",
+    "country": "England",
+    "overseas": true,
+    "role": "AR",
+    "status": "capped",
+    "basePriceLakh": 50,
+    "ver": {
+      "from": 2020,
+      "to": 2020,
+      "asOf": true,
+      "pre": true
+    }
+  },
+  {
+    "id": "dwayne-bravo",
+    "lot": 105,
     "set": "AL3",
     "name": "Dwayne Bravo",
     "country": "West Indies",
@@ -1682,7 +1698,7 @@
   },
   {
     "id": "daniel-sams",
-    "lot": 105,
+    "lot": 106,
     "set": "AL3",
     "name": "Daniel Sams",
     "country": "Australia",
@@ -1697,11 +1713,11 @@
     }
   },
   {
-    "id": "isuru-udana",
-    "lot": 106,
+    "id": "tom-curran",
+    "lot": 107,
     "set": "AL3",
-    "name": "Isuru Udana",
-    "country": "Sri Lanka",
+    "name": "Tom Curran",
+    "country": "England",
     "overseas": true,
     "role": "AR",
     "status": "capped",
@@ -1714,30 +1730,14 @@
   },
   {
     "id": "jason-holder",
-    "lot": 107,
+    "lot": 108,
     "set": "AL3",
     "name": "Jason Holder",
     "country": "West Indies",
     "overseas": true,
     "role": "AR",
     "status": "capped",
-    "basePriceLakh": 30,
-    "ver": {
-      "from": 2020,
-      "to": 2020,
-      "asOf": true
-    }
-  },
-  {
-    "id": "pawan-negi",
-    "lot": 108,
-    "set": "AL3",
-    "name": "Pawan Negi",
-    "country": "India",
-    "overseas": false,
-    "role": "AR",
-    "status": "capped",
-    "basePriceLakh": 30,
+    "basePriceLakh": 50,
     "ver": {
       "from": 2020,
       "to": 2020,
@@ -1778,24 +1778,8 @@
     }
   },
   {
-    "id": "harshal-patel",
-    "lot": 111,
-    "set": "FA3",
-    "name": "Harshal Patel",
-    "country": "India",
-    "overseas": false,
-    "role": "PACE",
-    "status": "capped",
-    "basePriceLakh": 30,
-    "ver": {
-      "from": 2020,
-      "to": 2020,
-      "asOf": true
-    }
-  },
-  {
     "id": "varun-aaron",
-    "lot": 112,
+    "lot": 111,
     "set": "FA3",
     "name": "Varun Aaron",
     "country": "India",
@@ -1811,7 +1795,7 @@
   },
   {
     "id": "ishant-sharma",
-    "lot": 113,
+    "lot": 112,
     "set": "FA3",
     "name": "Ishant Sharma",
     "country": "India",
@@ -1827,11 +1811,27 @@
   },
   {
     "id": "ankit-rajpoot",
-    "lot": 114,
+    "lot": 113,
     "set": "FA3",
     "name": "Ankit Rajpoot",
     "country": "India",
     "overseas": false,
+    "role": "PACE",
+    "status": "capped",
+    "basePriceLakh": 30,
+    "ver": {
+      "from": 2020,
+      "to": 2020,
+      "asOf": true
+    }
+  },
+  {
+    "id": "chris-jordan",
+    "lot": 114,
+    "set": "FA3",
+    "name": "Chris Jordan",
+    "country": "England",
+    "overseas": true,
     "role": "PACE",
     "status": "capped",
     "basePriceLakh": 30,
@@ -1938,12 +1938,12 @@
     }
   },
   {
-    "id": "deepak-hooda",
+    "id": "isuru-udana",
     "lot": 121,
     "set": "AL4",
-    "name": "Deepak Hooda",
-    "country": "India",
-    "overseas": false,
+    "name": "Isuru Udana",
+    "country": "Sri Lanka",
+    "overseas": true,
     "role": "AR",
     "status": "capped",
     "basePriceLakh": 30,
@@ -1954,12 +1954,12 @@
     }
   },
   {
-    "id": "tom-curran",
+    "id": "pawan-negi",
     "lot": 122,
     "set": "AL4",
-    "name": "Tom Curran",
-    "country": "England",
-    "overseas": true,
+    "name": "Pawan Negi",
+    "country": "India",
+    "overseas": false,
     "role": "AR",
     "status": "capped",
     "basePriceLakh": 30,
@@ -2140,7 +2140,7 @@
     "overseas": false,
     "role": "BAT",
     "status": "uncapped",
-    "basePriceLakh": 150,
+    "basePriceLakh": 100,
     "ver": {
       "from": 2020,
       "to": 2020,
@@ -2156,7 +2156,7 @@
     "overseas": false,
     "role": "BAT",
     "status": "uncapped",
-    "basePriceLakh": 30,
+    "basePriceLakh": 50,
     "ver": {
       "from": 2020,
       "to": 2020,
@@ -2230,10 +2230,10 @@
     }
   },
   {
-    "id": "rinku-singh",
+    "id": "mahipal-lomror",
     "lot": 139,
     "set": "UBA1",
-    "name": "Rinku Singh",
+    "name": "Mahipal Lomror",
     "country": "India",
     "overseas": false,
     "role": "BAT",
@@ -2468,7 +2468,7 @@
     "overseas": false,
     "role": "AR",
     "status": "uncapped",
-    "basePriceLakh": 50,
+    "basePriceLakh": 75,
     "ver": {
       "from": 2020,
       "to": 2020,
@@ -2566,7 +2566,7 @@
     "overseas": false,
     "role": "WK",
     "status": "uncapped",
-    "basePriceLakh": 50,
+    "basePriceLakh": 30,
     "ver": {
       "from": 2020,
       "to": 2020,
@@ -2598,7 +2598,7 @@
     "overseas": false,
     "role": "PACE",
     "status": "uncapped",
-    "basePriceLakh": 30,
+    "basePriceLakh": 50,
     "ver": {
       "from": 2020,
       "to": 2020,
@@ -2614,7 +2614,7 @@
     "overseas": false,
     "role": "PACE",
     "status": "uncapped",
-    "basePriceLakh": 30,
+    "basePriceLakh": 50,
     "ver": {
       "from": 2020,
       "to": 2020,
@@ -2662,7 +2662,7 @@
     "overseas": false,
     "role": "PACE",
     "status": "uncapped",
-    "basePriceLakh": 30,
+    "basePriceLakh": 50,
     "ver": {
       "from": 2020,
       "to": 2020,
@@ -2728,7 +2728,7 @@
     "overseas": false,
     "role": "PACE",
     "status": "uncapped",
-    "basePriceLakh": 50,
+    "basePriceLakh": 30,
     "ver": {
       "from": 2020,
       "to": 2020,
@@ -2809,7 +2809,7 @@
     "overseas": false,
     "role": "PACE",
     "status": "uncapped",
-    "basePriceLakh": 30,
+    "basePriceLakh": 50,
     "ver": {
       "from": 2020,
       "to": 2020,
@@ -2941,7 +2941,7 @@
     "overseas": false,
     "role": "SPIN",
     "status": "uncapped",
-    "basePriceLakh": 75,
+    "basePriceLakh": 100,
     "ver": {
       "from": 2020,
       "to": 2020,
@@ -3048,10 +3048,10 @@
     }
   },
   {
-    "id": "mahipal-lomror",
+    "id": "rinku-singh",
     "lot": 189,
     "set": "UBA2",
-    "name": "Mahipal Lomror",
+    "name": "Rinku Singh",
     "country": "India",
     "overseas": false,
     "role": "BAT",
