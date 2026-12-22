@@ -57,6 +57,7 @@ npm run build
 npm run sim -- 0.7 50 2018     # AI-only auctions vs reality (season optional)
 npm run season -- 1000 0.7 2025 # AI-only auction, then 1,000 simulated seasons
 npm run sim:draft -- 40 85,90,95 # AI-only all-time drafts at each purse (₹ Cr)
+npm run fit:ratings              # rating fit and checks: top 30, consensus check list, spread by role
 ```
 
 Season data is built by `scripts/data/` (see its README); player photos by `npm run data:photos`. See `ARCHITECTURE.md` for the architecture and the rules of the codebase.

@@ -9,7 +9,7 @@ import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import type { PoolPlayer, RealResult, Role, Rules, Status, TeamSeason } from '../../src/engine/types';
 import { franchiseOf, matchPerson, nameScore, norm, readCricsheet, readCsv, slug, type Cricsheet, type CsPerson } from './sources';
-import { phaseBowlType, ratingFromSkills, REGISTER_MID, skillsFor, t20Skills, type StatLine } from './skills';
+import { iplWindow, phaseBowlType, ratingFromSkills, REGISTER_MID, skillsFor, t20Skills, type StatLine } from './skills';
 import { COMPS, leagueFactors, readT20, recordAt, teamsBefore, type Factor, type T20 } from './t20';
 import { priorRating } from '../../src/engine/rating';
 import { REPLACEMENTS_FROM_UNSOLD, UNSOLD, unsoldSources } from './unsold';
@@ -649,6 +649,18 @@ const playedFor = (p: CsPerson | null, year: number, franchise: string) => !!p?.
 // ---------- helpers for seasons without an official register ----------
 
 /**
+ * The rating formula these register estimates were first made with (before ratings read value per match),
+ * kept so the estimated base prices, statuses and lot order stay put: they stand in for what the register
+ * said, not for how good the player is.
+ */
+function registerRating(role: Role, s: { bat: number; bowl: number }): number {
+  const bat = (s.bat - (role === 'WK' ? 0.36 : role === 'AR' ? 0.28 : 0.4)) / (role === 'AR' ? 0.45 : 0.55);
+  const bowl = (s.bowl - (role === 'AR' ? 0.3 : 0.42)) / (role === 'AR' ? 0.42 : 0.55);
+  const q = role === 'BAT' || role === 'WK' ? bat : role === 'AR' ? Math.max(bat, bowl) * 0.6 + Math.min(bat, bowl) * 0.4 : bowl;
+  return Math.round(Math.max(45, Math.min(95, 45 + 50 * q)));
+}
+
+/**
  * Base price, status and standing for a player our sources list without them, from what was known
  * before the auction only: his IPL record (Cricsheet, earlier seasons), nationality and any later list
  * that still calls him uncapped. Never from what he sold for: results feed only the AI's realism.
@@ -656,7 +668,7 @@ const playedFor = (p: CsPerson | null, year: number, franchise: string) => !!p?.
 function preAuction(name: string, S: number, role: Role, overseas: boolean, slabs: number[], cp: CsPerson | null, base?: number): { base: number; status: Status; fame: number } {
   // IPL record only, with the midpoints these estimates were first made with, so the register stays put
   const sk = cp ? skillsFor(cs, cp, S, role, 55, undefined, REGISTER_MID) : null;
-  const rec = sk ? ratingFromSkills(role, sk) : null;
+  const rec = sk ? registerRating(role, sk) : null;
   let b = base;
   if (!b) {
     const top = slabs[slabs.length - 1]!, at = (i: number) => slabs[Math.min(i, slabs.length - 1)]!;
@@ -1272,10 +1284,154 @@ function seasonEnds() {
   console.log(`  season ends: ${n} lines for players missing from the next season's lists`);
 }
 
+// ---------- peak windows for the all-time draft ----------
+
+/** A peak window must reach one of these samples (effective balls, all T20s: scripts/data/t20.ts OUTSIDE_IPL). */
+export const PEAK_MIN = { bat: 300, bowl: 240 };
+
+/**
+ * Every IPL player's best version for the all-time draft: of each run of three consecutive IPL seasons he
+ * played whose T20 record (every competition, from 1 March of the first season to the end of February after
+ * the last, every match weighted the same) reaches PEAK_MIN, the one with the best rating. A player with no
+ * such window (fewer than three seasons in a row, or too little cricket in them) is taken over his whole
+ * career, which the rating shrinks by sample size (RATE_BAT_BALLS / RATE_BOWL_BALLS in skills.ts). The IPL
+ * sheet on the card covers the window only.
+ * Output: data/peaks.json, { [id]: { from, to, whole?, line } }, and the per-competition breakdown in
+ * data/peaks-t20.json. Read by scripts/data/build-draft.ts.
+ */
+function peakLines() {
+  // who each id is: his latest contract (name, role, rating, team, season) and every franchise id by season
+  const who = new Map<string, { name: string; country?: string; overseas: boolean; role: Role; rating: number; team: string; year: number }>();
+  const idsIn = new Map<number, string[]>();
+  // his latest line with IPL matches, which says whose record the season builds gave him
+  const lineOf = new Map<string, { S: number; m: number; r: number; bf: number; w: number; bb: number }>();
+  for (let Y = 2009; Y <= 2027; Y++) {
+    const st = JSON.parse(readFileSync(join(OUT, String(Y), 'stats.json'), 'utf8')) as Record<string, StatLine>;
+    for (const [id, l] of Object.entries(st)) if (l.m > 0) lineOf.set(id, { S: Y, m: l.m, r: l.r, bf: l.bf, w: l.w, bb: l.bb });
+  }
+  // and the lines of players who left after a season (seasonEnds above), when they are later than that
+  const ends = JSON.parse(readFileSync(join(OUT, '..', 'season-ends.json'), 'utf8')) as Record<string, Record<string, StatLine>>;
+  for (const [y, st] of Object.entries(ends)) for (const [id, l] of Object.entries(st)) {
+    const S = Number(y) + 1;
+    if (l.m > 0 && S > (lineOf.get(id)?.S ?? 0)) lineOf.set(id, { S, m: l.m, r: l.r, bf: l.bf, w: l.w, bb: l.bb });
+  }
+  // IPL totals before a season → Cricsheet ids, to find a record by its numbers
+  const totalsBefore = (cp: CsPerson, S: number) => {
+    const t = { m: 0, r: 0, bf: 0, w: 0, bb: 0 };
+    for (const [y, x] of cp.seasons) if (y < S) { t.m += x.m; t.r += x.bat.r; t.bf += x.bat.b; t.w += x.bowl.w; t.bb += x.bowl.b; }
+    return t;
+  };
+  const same = (a: { m: number; r: number; bf: number; w: number; bb: number }, b: typeof a) => a.m === b.m && a.r === b.r && a.bf === b.bf && a.w === b.w && a.bb === b.bb;
+  for (let Y = 2008; Y <= 2026; Y++) {
+    const dir = join(OUT, String(Y));
+    const read = <T,>(f: string) => JSON.parse(readFileSync(join(dir, f), 'utf8')) as T;
+    const pool = read<PoolPlayer[]>('pool.json'), teams = read<TeamSeason[]>('teams.json'), results = read<RealResult[]>('results.json');
+    const minPrice = JSON.parse(readFileSync(join(dir, 'season.json'), 'utf8')).rules.minPlayerPriceLakh as number;
+    idsIn.set(Y, teams.map(t => t.id));
+    for (const t of teams) for (const r of t.retained) who.set(r.id, { name: r.name, country: r.country, overseas: r.overseas, role: r.role, rating: r.ratingEstimate, team: t.id, year: Y });
+    for (const r of results) { const p = pool.find(q => q.id === r.playerId); if (p) who.set(p.id, { name: p.name, country: p.country, overseas: p.overseas, role: p.role, rating: priorRating(p, minPrice), team: r.team, year: Y }); }
+  }
+  const out: Record<string, { from: number; to: number; whole?: true; line: StatLine }> = {}, x: Record<string, number[][]> = {};
+  let whole = 0;
+  const idOf = new Map<string, string>(); // Cricsheet id → ours
+  for (const [id, w] of who) {
+    // the record his season lines carry: the name match if its numbers agree, else the one person whose do
+    const line = lineOf.get(id);
+    if (!line) continue; // never played an IPL match
+    let cp = person(display(w.name), w.year, w.team);
+    if (!cp || !same(totalsBefore(cp, line.S), line)) {
+      const hits = [...cs.people.values()].filter(c => same(totalsBefore(c, line.S), line));
+      cp = hits.length === 1 ? hits[0]! : null;
+      if (!cp) { console.log(`  peaks: no record matches ${w.name}'s ${line.S} line`); continue; }
+    }
+    if (!idOf.has(cp.id)) idOf.set(cp.id, id);
+    if (!t20.people.has(cp.id)) continue;
+    const years = [...cp.seasons.keys()].filter(y => y <= 2026 && cp.seasons.get(y)!.m > 0).sort((a, b) => a - b);
+    if (!years.length) continue;
+    const style = info(w.name).styleType ?? csBio.get(cp.id)?.styleType;
+    const version = (a: number, b: number) => {
+      const end = `${b + 1}-03-01`;
+      const rec = recordAt(t20, cp.id, end, factorsAt(end), { from: `${a}-03-01`, flat: true });
+      if (!rec) return null;
+      const sk = t20Skills(rec, w.role, w.rating, style ?? phaseBowlType(cp, b + 1));
+      const ipl = iplWindow(cp, a, b);
+      // franchises he played for in the window, in that season's names
+      const teams: string[] = [];
+      for (const y of years) if (y >= a && y <= b) for (const key of cp.seasons.get(y)!.teams) {
+        const t = idsIn.get(y)!.find(i => franchiseOf(i) === key);
+        if (t) { const i = teams.indexOf(t); if (i >= 0) teams.splice(i, 1); teams.push(t); }
+      }
+      const line = { ...ipl, ...sk, ...(ipl.keeper || sk.keeper ? { keeper: true } : {}), ...(teams.length ? { teams } : {}) } as StatLine;
+      const enough = rec.batEff.reduce((s, v) => s + v, 0) >= PEAK_MIN.bat || rec.bowlEff.reduce((s, v) => s + v, 0) >= PEAK_MIN.bowl;
+      return { from: a, to: b, line, comps: rec.comps, enough, rating: ratingFromSkills(w.role, line) };
+    };
+    const set = new Set(years);
+    const windows = years.filter(y => set.has(y + 1) && set.has(y + 2)).map(y => version(y, y + 2)).filter(v => v?.enough) as NonNullable<ReturnType<typeof version>>[];
+    let best = windows.reduce<(typeof windows)[number] | null>((a, b) => (!a || b.rating >= a.rating ? b : a), null);
+    let isWhole = false;
+    if (!best) { best = version(years[0]!, years[years.length - 1]!); isWhole = true; }
+    if (!best) continue;
+    out[id] = { from: best.from, to: best.to, ...(isWhole ? { whole: true as const } : {}), line: best.line };
+    x[id] = best.comps;
+    if (isWhole) whole++;
+  }
+  writeChecklist(idOf, who);
+  writeFileSync(join(OUT, '..', 'peaks.json'), JSON.stringify(out) + '\n');
+  writeFileSync(join(OUT, '..', 'peaks-t20.json'), JSON.stringify(x) + '\n');
+  console.log(`  peaks: ${Object.keys(out).length} players, ${whole} on their whole career (no qualifying three-season window)`);
+}
+
+/**
+ * The players any rating model should put near the top, from public record rather than our own judgement:
+ * the IPL's Player of the Season (Wikipedia, "Indian Premier League", seasons table), each season's top
+ * run-scorer and wicket-taker (the Orange and Purple Caps, counted from Cricsheet's ball-by-ball files), and
+ * the ten leading run-scorers and wicket-takers of all time (the same files). Validation only: nothing in
+ * the rating model reads it. Written to data/rating-checklist.json; checked by scripts/fit-ratings.ts.
+ */
+const PLAYER_OF_THE_SEASON: Record<number, string> = {
+  2008: 'Shane Watson', 2009: 'Adam Gilchrist', 2010: 'Sachin Tendulkar', 2011: 'Chris Gayle', 2012: 'Sunil Narine',
+  2013: 'Shane Watson', 2014: 'Glenn Maxwell', 2015: 'Andre Russell', 2016: 'Virat Kohli', 2017: 'Ben Stokes',
+  2018: 'Sunil Narine', 2019: 'Andre Russell', 2020: 'Jofra Archer', 2021: 'Harshal Patel', 2022: 'Jos Buttler',
+  2023: 'Shubman Gill', 2024: 'Sunil Narine', 2025: 'Suryakumar Yadav',
+};
+function writeChecklist(idOf: Map<string, string>, who: Map<string, { name: string }>) {
+  const why = new Map<string, string[]>();
+  const add = (id: string | undefined, reason: string) => { if (id) why.set(id, [...(why.get(id) ?? []), reason]); };
+  const byName = new Map([...who].map(([id, w]) => [w.name, id] as const));
+  for (const [y, n] of Object.entries(PLAYER_OF_THE_SEASON)) {
+    if (!byName.has(n)) throw new Error(`Player of the Season ${y}: no player called ${n}`);
+    add(byName.get(n), `Player of the Season ${y}`);
+  }
+  const career = new Map<string, { r: number; w: number }>();
+  for (let y = 2008; y <= 2026; y++) {
+    let orange: [string, number] = ['', -1], purple: [string, number] = ['', -1];
+    for (const p of cs.people.values()) {
+      const s = p.seasons.get(y);
+      if (!s) continue;
+      if (s.bat.r > orange[1]) orange = [p.id, s.bat.r];
+      if (s.bowl.w > purple[1]) purple = [p.id, s.bowl.w];
+      const c = career.get(p.id) ?? { r: 0, w: 0 };
+      c.r += s.bat.r; c.w += s.bowl.w; career.set(p.id, c);
+    }
+    add(idOf.get(orange[0]), `Orange Cap ${y} (${orange[1]} runs)`);
+    add(idOf.get(purple[0]), `Purple Cap ${y} (${purple[1]} wickets)`);
+  }
+  const all = [...career];
+  all.sort((a, b) => b[1].r - a[1].r).slice(0, 10).forEach(([c, v], i) => add(idOf.get(c), `#${i + 1} run-scorer of all time (${v.r})`));
+  all.sort((a, b) => b[1].w - a[1].w).slice(0, 10).forEach(([c, v], i) => add(idOf.get(c), `#${i + 1} wicket-taker of all time (${v.w})`));
+  const players = [...why].map(([id, reasons]) => ({ id, name: who.get(id)!.name, reasons }));
+  writeFileSync(join(OUT, '..', 'rating-checklist.json'), JSON.stringify({
+    about: 'Players public record puts near the top: IPL Player of the Season (Wikipedia, Indian Premier League article, seasons table), Orange and Purple Cap winners and the all-time top ten run-scorers and wicket-takers (counted from Cricsheet ball-by-ball data, IPL 2008–2026). Validation only; written by npm run data:seasons -- <sources> draft.',
+    players,
+  }, null, 1) + '\n');
+  console.log(`  rating check list: ${players.length} players`);
+}
+
 // ---------- go ----------
 
 indexNames();
-if (process.argv[3] === 'ends') { seasonEnds(); process.exit(0); }
+// the all-time draft's inputs only, from the season folders as they stand
+if (process.argv[3] === 'draft' || process.argv[3] === 'ends') { seasonEnds(); peakLines(); process.exit(0); }
 const ALL = [...CONFIGS, ...LEDGER_CONFIGS].sort((a, b) => a.season - b.season);
 const ONLY = process.argv[3] ? process.argv[3].split(',').map(Number) : null;
 for (const cfg of ALL) {

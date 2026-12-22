@@ -94,7 +94,9 @@ export function seasonTitle(season: number): string {
 }
 
 /** Which version of a player the draft offers: "Peak: 2016–2018", "Peak: 2008" or "As of 2013". */
-export function versionLabel(ver: { from: number; to: number; asOf?: true; pre?: true }): string {
+export function versionLabel(ver: { from: number; to: number; asOf?: true; pre?: true; whole?: true }): string {
   if (ver.asOf) return `As of ${ver.to}`;
-  return `Peak: ${ver.from === ver.to ? ver.from : `${ver.from}–${ver.to}`}`;
+  const span = ver.from === ver.to ? String(ver.from) : `${ver.from}–${ver.to}`;
+  // no run of three seasons in a row: his whole career, rated on its sample
+  return ver.whole ? `Career: ${span}` : `Peak: ${span}`;
 }

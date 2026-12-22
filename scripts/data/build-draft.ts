@@ -1,7 +1,7 @@
 // Builds the all-time draft's player pools from the season folders: npm run data:draft
 //
 // Writes data/draft/<variant>/ as season folders the loader treats like any other season:
-//   peak/  every player at his best three-season stretch
+//   peak/  every player at his best three seasons in a row (or his whole career)
 //   2008/ … 2026/  everyone as he was in that IPL season
 // plus data/draft/index.json, their catalog entries.
 //
@@ -9,13 +9,15 @@
 // skills going into the S auction, and every season folder lists the season before's squads, so a
 // player who played in season S−1 has a line in S's stats.json covering his cricket up to the end of
 // S−1. Players who played in S−1 but are in none of S's lists get theirs from data/season-ends.json
-// (npm run data:seasons -- <sources> ends). The skills weight matches by recency (full weight for the last year, then ¾, a little over ½,
+// (npm run data:seasons -- <sources> draft). The skills weight matches by recency (full weight for the last year, then ¾, a little over ½,
 // and less before that: scripts/data/t20.ts), so that line is mostly his last three seasons: his
 // stretch S−3 to S−1. Skills are relative to each season's run environment, so eras compare fairly.
 //
-//   Peak: of his lines with at least MIN_M IPL matches behind them, the one with the highest rating;
-//         its window is the three seasons up to his last IPL season by then (usually S−1, earlier
-//         after a gap). Shown as "Peak: 2016–2018".
+//   Peak: from data/peaks.json (npm run data:seasons -- <sources> draft; build-seasons.ts peakLines): his
+//         best run of three consecutive IPL seasons with a real sample, his T20 cricket in those seasons
+//         only, or his whole career when he has no such run, rated on its sample. Shown as "Peak:
+//         2016–2018" or "Career: 2008–2011". The few players Cricsheet's T20 files can't be matched to
+//         fall back to their best season-folder line (career to date, at least MIN_M IPL matches).
 //   As of Y: the line at the end of season Y (from Y+1's stats.json) for everyone who played in Y;
 //         players under contract in Y without such a line (didn't play, or left the IPL after Y) get
 //         their line going into Y. Shown as "As of Y".
@@ -91,7 +93,7 @@ for (const [, st] of stats) for (const [id, l] of Object.entries(st)) if (l.m &&
 
 // ---------- one version of a player ----------
 
-interface Version { id: string; S: number; line?: PlayerStats; role: Role; status: Status; from: number; to: number; asOf: boolean; rating: number }
+interface Version { id: string; S: number; line?: PlayerStats; role: Role; status: Status; from: number; to: number; asOf: boolean; rating: number; whole?: boolean; t20?: unknown }
 
 /** His franchises before this line, as today's ten (Delhi Daredevils are Delhi Capitals, Kings XI are Punjab Kings). */
 function currentTeams(line: PlayerStats): string[] | undefined {
@@ -107,13 +109,23 @@ function version(id: string, S: number, from: number, to: number, asOf: boolean)
   return { id, S, line, role: w.role, status: w.status, from, to, asOf, rating: ratingFromSkills(w.role, line) };
 }
 
+/** Peak windows from build-seasons (npm run data:seasons -- <sources> draft): see peakLines() there. */
+const peaks = JSON.parse(readFileSync(join(ROOT, 'data/peaks.json'), 'utf8')) as Record<string, { from: number; to: number; whole?: true; line: PlayerStats }>;
+const peaksT20 = JSON.parse(readFileSync(join(ROOT, 'data/peaks-t20.json'), 'utf8')) as Record<string, unknown>;
+
 function peakOf(id: string): Version | null {
+  const pk = peaks[id];
+  if (pk) {
+    const w = asIn(id, Math.min(pk.to + 1, LAST));
+    return { id, S: pk.to + 1, line: pk.line, role: w.role, status: w.status, from: pk.from, to: pk.to, asOf: false, rating: ratingFromSkills(w.role, pk.line), ...(pk.whole ? { whole: true } : {}), t20: peaksT20[id] };
+  }
+  // not matched to Cricsheet's T20 files: his best season-folder line, which holds his career to that point
   const ends: Version[] = [];
   // Every line with IPL matches is a stretch ending in his last IPL season by then. Usually that is the
   // season just before, but not after a gap (Scott Styris missed 2010, Ravi Bopara 2016–2020).
   for (let S = FIRST + 1; S <= LAST; S++) {
     const l = stats.get(S)![id];
-    if (l?.m) ends.push(version(id, S, Math.max(l.last - 2, debut.get(id) ?? l.last, FIRST), l.last, false));
+    if (l?.m) ends.push({ ...version(id, S, Math.max(debut.get(id) ?? l.last, FIRST), l.last, false), whole: true });
   }
   let pick = ends.filter(v => (v.line?.m ?? 0) >= MIN_M);
   if (!pick.length) pick = ends;
@@ -130,7 +142,7 @@ for (const [S, st] of stats) if (S > FIRST) for (const [id, l] of Object.entries
 function peakPool(): Version[] {
   const out: Version[] = [];
   for (const id of everyone) { const v = peakOf(id); if (v) out.push(v); }
-  for (const id of contracted.get(FIRST)!) if (!everyone.has(id) && stats.get(FIRST)![id]) out.push(version(id, FIRST, FIRST, FIRST, false));
+  for (const id of contracted.get(FIRST)!) if (!everyone.has(id) && stats.get(FIRST)![id]) out.push({ ...version(id, FIRST, FIRST, FIRST, false), whole: true });
   return out;
 }
 
@@ -224,7 +236,7 @@ function write(key: string, year: number | null, list: Version[]) {
     return {
       id: v.id, lot: i + 1, set, name: w.name, country: w.country, overseas: w.overseas, role: v.role, status: v.status,
       basePriceLakh: base.get(v.id)!, // pre: his line is from going into that season (he has none after it)
-      ver: { ...(v.asOf ? { from: v.to, to: v.to, asOf: true as const } : { from: v.from, to: v.to }), ...(v.S === v.to ? { pre: true as const } : {}) },
+      ver: { ...(v.asOf ? { from: v.to, to: v.to, asOf: true as const } : { from: v.from, to: v.to }), ...(v.whole ? { whole: true as const } : {}), ...(v.S === v.to ? { pre: true as const } : {}) },
     };
   });
   const st: Record<string, PlayerStats> = {}, tt: Record<string, unknown> = {};
@@ -233,7 +245,7 @@ function write(key: string, year: number | null, list: Version[]) {
     const { teams: _, ...line } = v.line;
     const teams = currentTeams(v.line);
     st[v.id] = { ...line, ...(teams ? { teams } : {}) };
-    const t = t20.get(v.S)![v.id];
+    const t = v.t20 ?? t20.get(v.S)?.[v.id];
     if (t) tt[v.id] = t;
   }
   const label = year ? `As of ${year}` : 'At their peak';
@@ -243,7 +255,7 @@ function write(key: string, year: number | null, list: Version[]) {
       notes: [
         year
           ? `Everyone under an IPL contract in ${year}, as they were then: the IPL record and all-T20 skills at the end of the ${year} season (going into ${year} for those who didn't play it).`
-          : 'Every player with an IPL match in our data, at his best three-season stretch of the all-T20 ratings (at least 10 IPL matches behind it).',
+          : 'Every player with an IPL match in our data, at his best run of three consecutive IPL seasons (his T20 cricket in those seasons, at least 300 balls faced or 240 bowled), or over his whole career when he has no such run.',
         'Players who retired before the IPL began are not in the pool.',
         `The season is played with ${MODERN} scoring at neutral grounds: 14 league games each, then the playoffs.`,
       ],

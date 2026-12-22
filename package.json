@@ -19,6 +19,7 @@
     "data:photos": "NODE_USE_ENV_PROXY=1 tsx scripts/data/photos.ts",
     "data:squads": "tsx scripts/data/build-squads.ts",
     "data:draft": "tsx scripts/data/build-draft.ts",
+    "fit:ratings": "tsx scripts/fit-ratings.ts",
     "sim:draft": "tsx scripts/sim-draft.ts"
   },
   "dependencies": {

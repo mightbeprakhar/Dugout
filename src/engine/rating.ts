@@ -4,8 +4,12 @@
 // history (settings.realism). It must never feed a rating, a sim profile, anything on screen, or
 // the AI's free-market valuation. A test empties results.json and checks nothing here moves.
 //
-// - With an IPL record (stats.json, matches before the auction): the record's batting/bowling skills,
-//   which the pipeline already shrinks towards the prior below for small samples.
+// - With an IPL record (stats.json, matches before the auction): value per match from the record (all
+//   T20s, the IPL counting double), shrunk towards league average by sample size, counted from
+//   replacement level and mapped to 0–99 along a fitted curve. See the value model below.
+// - The rating curve and scales are fitted by scripts/fit-ratings.ts, which also checks the ratings
+//   against a list of players public record puts at the top (data/rating-checklist.json). Nothing in
+//   the model reads that list or any player's name.
 // - Without one: the prior, from the base price the player set, capped/uncapped status, role and
 //   whether he's in a marquee set. (Age would help; our sources don't have it.)
 //
@@ -31,22 +35,105 @@ export function priorRating(p: Facts, minPriceLakh: number): number {
   return Math.round(clamp(r, 45, 92));
 }
 
-/** Rating implied by sim skills for a role (inverse of the placeholder profile in src/sim/model.ts). */
-export function ratingFromSkills(role: Role, s: { bat: number; bowl: number }): number {
-  const bat = (s.bat - (role === 'WK' ? 0.36 : role === 'AR' ? 0.28 : 0.4)) / (role === 'AR' ? 0.45 : 0.55);
-  const bowl = (s.bowl - (role === 'AR' ? 0.3 : 0.42)) / (role === 'AR' ? 0.42 : 0.55);
-  const q = role === 'BAT' || role === 'WK' ? bat
-    : role === 'AR' ? Math.max(bat, bowl) * 0.6 + Math.min(bat, bowl) * 0.4
-    : bowl;
-  return Math.round(clamp(45 + 50 * q, 45, 95));
+/**
+ * What a rating reads from a record: the sim skills, IPL usage, and the value per match the pipeline
+ * measures (scripts/data/skills.ts t20Skills: `vb`, `vw`). Lines from before those fields existed, or with
+ * no T20 record outside Cricsheet's IPL files, fall back to the skills times IPL usage.
+ */
+export interface RatingInput { bat: number; bowl: number; m: number; bf?: number; bb?: number; vb?: number; vw?: number; bpm?: number; wpm?: number; sb?: number; sw?: number }
+
+/** Tuning overrides for scripts/fit-ratings.ts (Node only; the browser has no process). */
+const env = (k: string): string | undefined => (typeof process !== 'undefined' ? process.env?.[k] : undefined);
+
+// ---- the value model (see ARCHITECTURE.md, "Ratings") ----
+// Value per match, in "average balls" (scripts/data/t20.ts impact): league- and era-adjusted impact per ball
+// above replacement level, times balls faced (batting) or bowled (bowling) per match. So volume counts: an
+// opener who faces 30 balls a match at a good average is worth more than a hitter who faces 10 at a higher
+// strike rate; a bowler gets his economy and his wickets, over his four overs. Then the record is trusted as
+// far as its sample allows (sb, sw: effective balls / (balls + RATE_*_BALLS)) and the rest is the prior: the
+// rating his base price and status imply, or PRIOR when there are none.
+
+/** The sim's skill scale (scripts/data/skills.ts BAT_MID/BAT_K, BOWL_MID/BOWL_K): skill = MID + K × impact per ball. */
+const SKILL = { batMid: 0.575, batK: 1.3, bowlMid: 0.68, bowlK: 1.1 };
+/** Per-match value of one point on each side, fitted so elite batting and elite bowling rate alike (scripts/fit-ratings.ts). */
+export const SCALE = { bat: 7.185, bowl: 4.771 };
+/**
+ * Replacement level, in impact per ball below league average: what the next man in the squad gives. Value is
+ * counted from here, so a batter who faces 35 balls a match at a little above average is worth more than one
+ * who faces 8 at a strike rate of 200, and a bowler is credited for bowling his four overs well.
+ */
+export const REPLACEMENT = { bat: Number(env('REPL_BAT') ?? 0.2), bowl: Number(env('REPL_BOWL') ?? 0.1) };
+/** The prior where there is no register to read (the all-time draft, retained players): a fringe IPL player. */
+export const PRIOR = 58;
+/** A second skill counts this much on top of the better one, and only when it's above average. */
+export const SECOND = Number(env('SECOND') ?? 0.6);
+/**
+ * The curve from value to rating: straight lines between these points (value, rating), fitted by
+ * scripts/fit-ratings.ts. The middle keeps the old model's spread over the season pools (so register priors,
+ * free-market prices and the AI keep their footing); above that, the all-time peak pool's top 1% spreads
+ * from 88 to 99, so the elite separate instead of piling up at a cap.
+ */
+export const CURVE: [number, number][] = [[0.153,47], [0.212,58], [0.326,65], [0.519,72], [0.698,78], [1.373,88], [1.393,92], [1.595,95], [2,98.6]];
+
+/**
+ * Batting and bowling value per match from a record as it stands: above replacement (`bat`, `bowl`), above
+ * average (`batAvg`, `bowlAvg`), and how far to trust each (`sb`, `sw`). Lines from before these fields
+ * existed read the sim skills and IPL usage instead, trusted by IPL balls.
+ */
+export function valueOf(s: RatingInput): { bat: number; bowl: number; batAvg: number; bowlAvg: number; sb: number; sw: number } {
+  const usage = (balls: number | undefined) => (s.m > 0 && balls ? balls / s.m : 0);
+  const bpm = s.bpm ?? usage(s.bf), wpm = s.wpm ?? usage(s.bb);
+  const batAvg = s.vb ?? ((s.bat - SKILL.batMid) / SKILL.batK) * bpm;
+  const bowlAvg = s.vw ?? ((s.bowl - SKILL.bowlMid) / SKILL.bowlK) * wpm;
+  const sb = s.sb ?? (s.bf ?? 0) / ((s.bf ?? 0) + 600), sw = s.sw ?? (s.bb ?? 0) / ((s.bb ?? 0) + 480);
+  return {
+    bat: (batAvg + REPLACEMENT.bat * bpm) / SCALE.bat, bowl: (bowlAvg + REPLACEMENT.bowl * wpm) / SCALE.bowl,
+    batAvg: batAvg / SCALE.bat, bowlAvg: bowlAvg / SCALE.bowl, sb, sw,
+  };
 }
 
-/** The skills part of a pre-auction IPL record, as the loader attaches it to a pool player. */
-export type Skill = { bat: number; bowl: number; m: number };
+/** The value a rating corresponds to: CURVE read backwards. */
+export function valueFromRating(r: number): number {
+  let i = 1;
+  while (i < CURVE.length - 1 && r > CURVE[i]![1]) i++;
+  const [x0, y0] = CURVE[i - 1]!, [x1, y1] = CURVE[i]!;
+  return x0 + ((r - y0) * (x1 - x0)) / (y1 - y0);
+}
 
-/** A player's rating as of the auction: his IPL record if he has one, else the prior. */
+/**
+ * One number for a player: his better side plus SECOND of the other side's value above average (so an
+ * all-rounder earns the bonus only with a second skill that is actually good, not by being average twice),
+ * trusted as far as the better side's sample allows and the rest taken from the prior rating.
+ */
+export function combinedValue(s: RatingInput, prior = PRIOR): number {
+  const v = valueOf(s);
+  const batSide = v.bat + SECOND * Math.max(0, v.bowlAvg * v.sw), bowlSide = v.bowl + SECOND * Math.max(0, v.batAvg * v.sb);
+  // the side he's known for: the better one once each is weighed by its sample
+  const bat = v.sb * batSide >= v.sw * bowlSide;
+  const [obs, w] = bat ? [batSide, v.sb] : [bowlSide, v.sw];
+  return w * obs + (1 - w) * valueFromRating(prior);
+}
+
+/** Value to a 0–99 rating along CURVE (the end segments carry on past the last points). */
+export function ratingFromValue(v: number): number {
+  let i = 1;
+  while (i < CURVE.length - 1 && v > CURVE[i]![0]) i++;
+  const [x0, y0] = CURVE[i - 1]!, [x1, y1] = CURVE[i]!;
+  return Math.round(clamp(y0 + ((v - x0) * (y1 - y0)) / (x1 - x0), 0, 99));
+}
+
+/** A player's rating from his record, shrunk towards `prior`. The role doesn't enter: value decides, not the label. */
+export function ratingFromSkills(_role: Role, s: RatingInput, prior = PRIOR): number {
+  return ratingFromValue(combinedValue(s, prior));
+}
+
+/** The skills part of a pre-auction record, as the loader attaches it to a pool player. */
+export type Skill = RatingInput;
+
+/** A player's rating as of the auction: his record if he has one, shrunk towards the prior; else the prior. */
 export function preAuctionRating(p: Facts, minPriceLakh: number, skill?: Skill): number {
-  return skill ? ratingFromSkills(p.role, skill) : priorRating(p, minPriceLakh);
+  const prior = priorRating(p, minPriceLakh);
+  return skill ? ratingFromSkills(p.role, skill, prior) : prior;
 }
 
 /**
@@ -55,8 +142,12 @@ export function preAuctionRating(p: Facts, minPriceLakh: number, skill?: Skill):
  * marketScale() fits the scale to the season's purses.
  */
 export function freeMarketValue(rating: number, basePriceLakh: number, scale = 1): number {
-  return Math.max(basePriceLakh, Math.round(scale * 20 * Math.exp((rating - 50) / 8.6)));
+  // above KNEE the price grows half as fast: the ratings spread the elite over 88–99, but no franchise pays a
+  // 99 three times what it pays an 88 (one star would soak up the market and leave every other team short)
+  const r = rating > KNEE ? KNEE + (rating - KNEE) / 2 : rating;
+  return Math.max(basePriceLakh, Math.round(scale * 20 * Math.exp((r - 50) / 8.6)));
 }
+const KNEE = 85;
 
 /**
  * How much money this auction has, relative to the free-market curve: the curve is in lakh, but

@@ -66,55 +66,64 @@ describe('all-time draft: the pool', () => {
 });
 
 describe('all-time draft: peak windows', () => {
-  it('is a stretch of up to three IPL seasons from 2008 to 2026, and the record ends with it', () => {
+  it('is three IPL seasons in a row he played, or his whole career, and the record covers it', () => {
+    let whole = 0;
     for (const p of peak.pool) {
       const v = p.ver!;
       expect(v.asOf).toBeUndefined();
       expect(v.from).toBeGreaterThanOrEqual(2008);
       expect(v.to).toBeLessThanOrEqual(2026);
-      expect(v.to - v.from).toBeGreaterThanOrEqual(0);
-      expect(v.to - v.from).toBeLessThanOrEqual(2);
+      expect(v.to).toBeGreaterThanOrEqual(v.from);
+      if (v.whole) whole++;
+      else expect(v.to - v.from, p.id).toBe(2);
       const st = peakStats[p.id];
-      if (st && st.m > 0) expect(st.last).toBe(v.to);
+      if (st && st.m > 0) expect(st.last, p.id).toBe(v.to);
     }
+    // most players with three seasons in a row have a peak window; one-season players are on their career
+    expect(whole).toBeGreaterThan(100);
+    expect(peak.pool.length - whole).toBeGreaterThan(250);
   });
 
-  it('is his best version: no "as of" year rates him higher with a real sample', () => {
-    const peakRating = new Map(peak.pool.map(p => [p.id, estimateRating(peak, p)]));
-    let checked = 0;
-    for (const y of DRAFT_YEARS) {
-      const d = getSeason(draftId(y));
-      const st = getSeasonModel(draftId(y)).stats;
-      for (const p of d.pool) {
-        if ((st[p.id]?.m ?? 0) < 10) continue;
-        checked++;
-        expect(estimateRating(d, p), `${p.id} as of ${y}`).toBeLessThanOrEqual(peakRating.get(p.id)! + 1e-9);
-      }
-    }
-    expect(checked).toBeGreaterThan(2000);
+  it('needs a real sample: no single season makes a top rating', () => {
+    const rated = peak.pool.map(p => ({ p, r: estimateRating(peak, p) })).sort((a, b) => b.r - a.r);
+    const top1 = rated[Math.floor(rated.length * 0.01)]!.r;
+    for (const { p, r } of rated) if (p.ver!.whole && p.ver!.from === p.ver!.to) expect(r, `${p.id} (one season)`).toBeLessThan(top1);
+    // a short career is shrunk: under two seasons' worth of IPL matches keeps clear of the top 1%
+    for (const { p, r } of rated) if (p.ver!.whole && (peakStats[p.id]?.m ?? 0) < 20) expect(r, p.id).toBeLessThan(top1);
   });
 
   it('rates players who left the IPL after one season on that season', () => {
     // Sohail Tanvir: purple cap in 2008, never back
     const tanvir = peak.pool.find(p => p.id === 'sohail-tanvir')!;
-    expect(tanvir.ver).toEqual({ from: 2008, to: 2008 });
+    expect(tanvir.ver).toEqual({ from: 2008, to: 2008, whole: true });
     expect(peakStats['sohail-tanvir']!.m).toBeGreaterThanOrEqual(10);
     expect(peakStats['sohail-tanvir']!.last).toBe(2008);
     const asOf = getSeasonModel(draftId(2008)).stats['sohail-tanvir']!;
     expect(asOf.w).toBeGreaterThanOrEqual(20);
   });
 
-  it('finds a stretch that came before a gap', () => {
+  it('counts only the window on the card, IPL and T20s', () => {
+    // Gayle's best run of three is 2011–2013: the IPL sheet holds those seasons only
+    const g = peakStats['chris-gayle']!;
+    expect(g.last).toBe(2013);
+    expect(g.m).toBeGreaterThan(30);
+    expect(g.m).toBeLessThan(50);
+    const t20 = JSON.parse(readFileSync(join(import.meta.dirname, '../data/draft/peak/t20.json'), 'utf8')) as Record<string, number[][]>;
+    expect(t20['chris-gayle']!.reduce((a, l) => a + l[1]!, 0)).toBe(g.n);
+  });
+
+  it('takes a career with a gap whole when it has no three seasons in a row', () => {
     // Scott Styris played 2008–2009, missed 2010 and came back in 2011
     const styris = peak.pool.find(p => p.id === 'scott-styris')!;
-    expect(styris.ver).toEqual({ from: 2008, to: 2009 });
-    expect(peakStats['scott-styris']!.m).toBeGreaterThanOrEqual(10);
+    expect(styris.ver).toEqual({ from: 2008, to: 2011, whole: true });
+    expect(versionLabel(styris.ver!)).toBe('Career: 2008–2011');
   });
 
   it('labels the version on the card', () => {
     expect(versionLabel({ from: 2016, to: 2018 })).toBe('Peak: 2016–2018');
     expect(versionLabel({ from: 2008, to: 2008 })).toBe('Peak: 2008');
     expect(versionLabel({ from: 2013, to: 2013, asOf: true })).toBe('As of 2013');
+    expect(versionLabel({ from: 2008, to: 2008, whole: true })).toBe('Career: 2008');
     const gayle = cardFor(peak, peakStats, 'chris-gayle');
     expect(gayle.ver?.label).toBe('Peak: 2011–2013');
     expect(gayle.record).not.toBeNull();

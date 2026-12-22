@@ -7,11 +7,13 @@ npm run data:seasons -- <sources-dir> [2008,2011,...]
 npm run data:calibrate -- [2008,2011,...]
 npm run data:countries   # player identities and countries only, no rebuild
 npm run data:squads -- <sources-dir>   # last season's squads and retention rules (after any rebuild)
-npm run data:seasons -- <sources-dir> ends   # only data/season-ends.json: end-of-season lines for players missing from the next season's lists
+npm run data:seasons -- <sources-dir> draft  # only the draft's inputs: data/season-ends.json, data/peaks.json, data/rating-checklist.json
 npm run data:draft       # the all-time draft's pools in data/draft/ (after any rebuild)
 ```
 
-`build-draft.ts` turns the season folders into the all-time draft: `data/draft/peak/` (every player at his best stretch) and `data/draft/<year>/` (everyone as he was that season). How peaks and "as of" versions are chosen is in ARCHITECTURE.md, "All-time draft".
+`build-draft.ts` turns the season folders into the all-time draft: `data/draft/peak/` (every player at his best three seasons in a row, from `data/peaks.json`) and `data/draft/<year>/` (everyone as he was that season). How peaks and "as of" versions are chosen is in ARCHITECTURE.md, "All-time draft".
+
+The `draft` step also writes `data/rating-checklist.json`, the players public record puts at the top (IPL Player of the Season, Orange and Purple Caps, the all-time top ten run-scorers and wicket-takers), which `npm run fit:ratings` and `tests/rating.test.ts` check the ratings against. The rating model and its constants are in ARCHITECTURE.md, "Ratings"; after a rebuild, run `npm run fit:ratings`, paste the printed SCALE and CURVE into `src/engine/rating.ts` if they moved, and rebuild the draft (`draft` step, then `data:draft`).
 
 The second step fits each season's scoring shift (`sim.json` `scoring.shift`) so the simulator's average first innings matches the real one from Cricsheet; rebuilding keeps the last fitted shift. Then run `npm test`, `npm run typecheck`, and `npm run season -- 1000 0.7 <year>` for any season you changed.
 

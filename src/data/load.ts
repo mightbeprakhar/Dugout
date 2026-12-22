@@ -53,6 +53,9 @@ export const latestSeason = availableSeasons[0]!;
 /** The all-time draft's pools (src/data/draft.ts): not in the season list, but loaded like a season. */
 const draftMetas = draftCatalog as SeasonMeta[];
 
+/** What a pool player's rating reads from his stats line (src/engine/rating.ts RatingInput). */
+const skillOf = (st: PlayerStats) => ({ bat: st.bat, bowl: st.bowl, m: st.m, bf: st.bf, bb: st.bb, ...(st.vb !== undefined ? { vb: st.vb } : {}), ...(st.vw !== undefined ? { vw: st.vw } : {}), ...(st.bpm !== undefined ? { bpm: st.bpm, wpm: st.wpm, sb: st.sb, sw: st.sw } : {}) });
+
 export function getSeasonMeta(year: number): SeasonMeta {
   const m = metas.find(x => x.season === year) ?? draftMetas.find(x => x.season === year);
   if (!m) throw new Error(`No data for season ${year}`);
@@ -179,7 +182,7 @@ export function registerSeason(f: SeasonFiles): void {
     pool: f.pool.map(p => {
       const st = f.stats[p.id];
       if (!st) return p;
-      return { ...p, ...(st.teams ? { played: st.teams } : {}), skill: { bat: st.bat, bowl: st.bowl, m: st.m } };
+      return { ...p, ...(st.teams ? { played: st.teams } : {}), skill: skillOf(st) };
     }),
     results: f.results,
     ...(isDraft(year) ? { draft: true as const } : {}),
@@ -191,7 +194,7 @@ export function registerSeason(f: SeasonFiles): void {
         ...t,
         players: t.players.map(p => {
           const st = f.stats[p.id];
-          return st ? { ...p, ...(st.teams ? { played: st.teams } : {}), skill: { bat: st.bat, bowl: st.bowl, m: st.m } } : p;
+          return st ? { ...p, ...(st.teams ? { played: st.teams } : {}), skill: skillOf(st) } : p;
         }),
       };
     }

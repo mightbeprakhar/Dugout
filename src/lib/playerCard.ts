@@ -177,8 +177,11 @@ export function cardFor(data: SeasonData, stats: Record<string, PlayerStats>, id
 }
 
 /** How far a draft version's record runs: "by the end of 2016", or "before 2008" when his line is from going into that season. */
-const upTo = (v: NonNullable<PoolPlayer['ver']>) => (v.pre ? `before ${v.to}` : `by the end of ${v.to}`);
-const verNote = (v: NonNullable<PoolPlayer['ver']>) => `${v.asOf ? 'As he was then' : 'His best stretch'}: matches ${v.pre ? `before the ${v.to} season` : `to the end of the ${v.to} season`} only.`;
+const span = (v: NonNullable<PoolPlayer['ver']>) => (v.from === v.to ? `in ${v.from}` : `${v.from}–${v.to}`);
+const upTo = (v: NonNullable<PoolPlayer['ver']>) => (v.asOf ? (v.pre ? `before ${v.to}` : `by the end of ${v.to}`) : span(v));
+const verNote = (v: NonNullable<PoolPlayer['ver']>) => v.asOf
+  ? `As he was then: matches ${v.pre ? `before the ${v.to} season` : `to the end of the ${v.to} season`} only.`
+  : `${v.whole ? 'His whole IPL career' : 'His best three seasons in a row'}: matches ${v.from === v.to ? `in ${v.from}` : `from ${v.from} to ${v.to}`} only, the T20s too.`;
 
 /** How the rating was reached, for the small note under it. */
 export function basisNote(c: Pick<CardData, 'basis'>): string {

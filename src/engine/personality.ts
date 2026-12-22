@@ -74,7 +74,7 @@ export function taste(per: Personality, p: PoolPlayer, rating: number, progress:
   else m *= 1 - 0.05 * per.youth;
   if (p.overseas) m *= 1 + 0.15 * per.overseas;
   const r = per.roles?.[p.role];
-  if (r) m *= 1 + 0.12 * r;
+  if (r) m *= 1 + 0.16 * r;
   return m * (1 - 0.12 * per.thrift);
 }
 

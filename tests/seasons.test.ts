@@ -422,14 +422,15 @@ describe('Right to Match in a room', () => {
 });
 
 describe('player identity', () => {
-  const statsOf = (y: number) => JSON.parse(readFileSync(`data/seasons/${y}/stats.json`, 'utf8')) as Record<string, { m?: number }>;
+  const statsOf = (y: number) => JSON.parse(readFileSync(`data/seasons/${y}/stats.json`, 'utf8')) as Record<string, { m?: number; r?: number; bf?: number; w?: number; bb?: number; rc?: number; teams?: string[] }>;
   for (const year of availableSeasons) {
     it(`${year}: no namesake borrows another player's IPL record, and nobody is listed twice`, () => {
       const stats = statsOf(year);
       const seen = new Map<string, string>();
       for (const [id, s] of Object.entries(stats)) {
         if (!s.m) continue;
-        const key = JSON.stringify(s);
+        // the IPL totals and teams: two players can't share a career to the ball (their skills can differ by role prior)
+        const key = JSON.stringify([s.m, s.r, s.bf, s.w, s.bb, s.rc, s.teams]);
         expect(seen.get(key), `${id} has the same record as ${seen.get(key)}`).toBeUndefined();
         seen.set(key, id);
       }

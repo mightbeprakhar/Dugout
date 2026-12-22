@@ -39,6 +39,15 @@ const FULL_MEMBERS = new Set(['India', 'Australia', 'England', 'South Africa', '
 
 /** Run value of a wicket in the powerplay, middle and death overs. */
 export const W = [7.5, 6, 3] as const;
+/**
+ * The same, for ratings: what a wicket is worth when judging a player rather than simulating a ball. The
+ * sim's W is the runs a wicket costs the rest of that innings, which falls to 3 by the death; a rating also
+ * credits the batter who doesn't get out (he faces more balls, which is the volume ratings count) and the
+ * bowler who takes wickets, so it weighs a wicket the same in every phase. Tuned with scripts/fit-ratings.ts.
+ */
+export const W_RATE = (process.env.W_RATE ?? '10,10,10').split(',').map(Number) as [number, number, number];
+/** How much a match outside the IPL counts in a rating's value per match (the IPL is what's being judged). */
+export const RATE_OUTSIDE = Number(process.env.RATE_OUTSIDE ?? 0.5);
 
 /**
  * Prior gap to the IPL (δ, per ball) before any overlap: full internationals about level, the big
@@ -216,9 +225,9 @@ export function readT20(root: string): T20 {
 // ---------- impact ----------
 
 /** Batting and bowling impact of one match line, per phase, in "average balls" (see the header). */
-export function impact(l: PM, e: Env): { bat: number[]; bowl: number[] } {
-  const bat = [0, 1, 2].map(p => (e.rpb[p]! > 0 ? (l.br[p]! - e.rpb[p]! * l.bb[p]! + W[p]! * (e.opb[p]! * l.bb[p]! - l.bo[p]!)) / e.rpb[p]! : 0));
-  const bowl = [0, 1, 2].map(p => (e.epb[p]! > 0 ? (e.epb[p]! * l.wb[p]! - l.wr[p]! + W[p]! * (l.ww[p]! - e.wpb[p]! * l.wb[p]!)) / e.epb[p]! : 0));
+export function impact(l: PM, e: Env, w: readonly number[] = W): { bat: number[]; bowl: number[] } {
+  const bat = [0, 1, 2].map(p => (e.rpb[p]! > 0 ? (l.br[p]! - e.rpb[p]! * l.bb[p]! + w[p]! * (e.opb[p]! * l.bb[p]! - l.bo[p]!)) / e.rpb[p]! : 0));
+  const bowl = [0, 1, 2].map(p => (e.epb[p]! > 0 ? (e.epb[p]! * l.wb[p]! - l.wr[p]! + w[p]! * (l.ww[p]! - e.wpb[p]! * l.wb[p]!)) / e.epb[p]! : 0));
   return { bat, bowl };
 }
 
@@ -303,6 +312,10 @@ export const OUTSIDE_IPL = 0.8;
 export interface T20Record {
   /** T20 matches before the auction, all competitions. */
   n: number;
+  /** The same matches, recency-weighted: what balls faced and bowled per match are measured against. */
+  wm: number;
+  /** Impact per ball for ratings (wickets weighed by W_RATE), recency- and league-adjusted like bat and bowl. */
+  rate: { bat: number; bowl: number; bpm: number; wpm: number };
   /** Recency-weighted, league-adjusted impact per ball by phase; the recency-weighted balls behind each; and the
    *  effective balls for shrinkage (balls outside the IPL count OUTSIDE_IPL each). */
   bat: number[]; batBalls: number[]; batEff: number[];
@@ -314,21 +327,31 @@ export interface T20Record {
   comps: number[][];
 }
 
-/** A player's T20 record as of `before` (YYYY-MM-DD), with matches on or after that date ignored. */
-export function recordAt(t: T20, id: string, before: string, factors: Factor[]): T20Record | null {
+/**
+ * A player's T20 record as of `before` (YYYY-MM-DD), with matches on or after that date ignored.
+ * `from` drops matches before it (a peak window); `flat` weights every match the same instead of by recency.
+ */
+export function recordAt(t: T20, id: string, before: string, factors: Factor[], opts: { from?: string; flat?: boolean } = {}): T20Record | null {
   const list = t.people.get(id);
   if (!list) return null;
   const end = Date.parse(before);
   const bat = z3(), batEff = z3(), bowl = z3(), bowlEff = z3(), batBalls = z3(), bowlBalls = z3();
+  let rateBat = 0, rateBowl = 0, rateBb = 0, rateWb = 0, rateM = 0;
   const comps = new Map<number, number[]>();
-  let n = 0, mid = 0, bowled = 0, st = 0;
+  let n = 0, wm = 0, mid = 0, bowled = 0, st = 0;
   for (const l of list) {
     if (l.date >= before) break;
+    if (opts.from && l.date < opts.from) continue;
     n++;
-    const k = recency((end - Date.parse(l.date)) / DAY);
-    const im = impact(l, envAt(t, l.env, before));
+    const k = opts.flat ? 1 : recency((end - Date.parse(l.date)) / DAY);
+    wm += k;
+    const env = envAt(t, l.env, before);
+    const im = impact(l, env), ir = impact(l, env, W_RATE);
     const f = factors[l.c]!;
     const q = l.c === IPL ? 1 : OUTSIDE_IPL;
+    const kr = k * (l.c === IPL ? 1 : RATE_OUTSIDE);
+    rateBat += kr * (sum(ir.bat) - f.bat * sum(l.bb)); rateBowl += kr * (sum(ir.bowl) - f.bowl * sum(l.wb));
+    rateBb += kr * sum(l.bb); rateWb += kr * sum(l.wb); rateM += kr;
     for (let p = 0; p < 3; p++) {
       bat[p]! += k * (im.bat[p]! - f.bat * l.bb[p]!); batEff[p]! += k * q * l.bb[p]!; batBalls[p]! += k * l.bb[p]!;
       bowl[p]! += k * (im.bowl[p]! - f.bowl * l.wb[p]!); bowlEff[p]! += k * q * l.wb[p]!; bowlBalls[p]! += k * l.wb[p]!;
@@ -346,7 +369,8 @@ export function recordAt(t: T20, id: string, before: string, factors: Factor[]):
   // impact per recency-weighted ball; the effective balls (with the outside-IPL discount) are for shrinkage only
   const per = (s: number[], raw: number[]) => s.map((x, p) => (raw[p]! > 0 ? x / raw[p]! : 0));
   return {
-    n,
+    n, wm,
+    rate: { bat: rateBb > 0 ? rateBat / rateBb : 0, bowl: rateWb > 0 ? rateBowl / rateWb : 0, bpm: rateM > 0 ? rateBb / rateM : 0, wpm: rateM > 0 ? rateWb / rateM : 0 },
     bat: per(bat, batBalls), batBalls, batEff,
     bowl: per(bowl, bowlBalls), bowlBalls, bowlEff,
     midShare: bowled ? mid / bowled : 0, bowled, stumpings: st,

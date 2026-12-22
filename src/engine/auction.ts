@@ -10,7 +10,7 @@ import type { AuctionState, PlayerId, PoolPlayer, Retentions, Role, SeasonData, 
 import { applyRetentions } from './retention';
 import { gauss, next, rand, seedFrom } from './rng';
 import { hesitation, personalityOf, taste } from './personality';
-import { freeMarketValue, marketScale, preAuctionRating } from './rating';
+import { freeMarketValue, marketScale, preAuctionRating, ratingFromSkills } from './rating';
 
 export type Result = { ok: true } | { ok: false; reason: BidRefusal };
 export type BidRefusal = 'not-running' | 'no-open-lot' | 'unknown-team' | 'already-leading' | 'squad-full' | 'overseas-full' | 'purse';
@@ -41,6 +41,11 @@ const DRAFT_STAR_DECAY = 0.55;
 /** The accelerated round offers the best unsold players: this many per open squad slot (at least DRAFT_ROUND2_MIN). */
 const DRAFT_ROUND2_PER_SLOT = 3;
 const DRAFT_ROUND2_MIN = 40;
+/**
+ * The free market values draft players this much higher than marketScale alone: a draft pool is deep (every
+ * IPL player at his best), so without it squads fill with good cheap players and purses go unspent.
+ */
+const DRAFT_MARKET = Number((typeof process !== 'undefined' && process.env?.DRAFT_MARKET) || 1.2);
 
 const starLines = new WeakMap<SeasonData, number>();
 /** The rating a player needs to be one of the draft's stars. */
@@ -125,6 +130,8 @@ export function bid(data: SeasonData, state: AuctionState, teamId: TeamId): Resu
  * Never the real result (results.json): see src/engine/rating.ts.
  */
 export function estimateRating(data: SeasonData, p: PoolPlayer): number {
+  // a draft's base prices come from the ratings themselves, so its records shrink towards the fixed prior
+  if (data.draft && p.skill) return ratingFromSkills(p.role, p.skill);
   return preAuctionRating(p, data.rules.minPlayerPriceLakh, p.skill);
 }
 
@@ -170,7 +177,7 @@ export function createAuction(base: SeasonData, settings: Settings, seed: number
   const rated = data.pool.map(p => ({ p, rating: estimateRating(data, p), basePriceLakh: p.basePriceLakh }));
   const purse = data.teams.reduce((sum, t) => sum + t.purseLakh, 0);
   const open = data.teams.reduce((sum, t) => sum + Math.max(0, data.rules.squadMax - t.retained.length), 0);
-  const scale = marketScale(rated, purse, open);
+  const scale = marketScale(rated, purse, open) * (data.draft ? DRAFT_MARKET : 1);
   for (const { p, rating } of rated) {
     const noise = Math.exp(gauss(state) * 0.3);
     state.market[p.id] = { valueLakh: Math.round(freeMarketValue(rating, p.basePriceLakh, scale) * noise), rating };

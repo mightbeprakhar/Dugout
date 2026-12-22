@@ -21,9 +21,9 @@ export interface PoolPlayer {
   /** Teams in this auction he played for in earlier IPL seasons, most recent last (from Cricsheet). */
   played?: TeamId[];
   /** Sim skills from his IPL record before the auction (stats.json), when he has one. */
-  skill?: { bat: number; bowl: number; m: number };
+  skill?: { bat: number; bowl: number; m: number; bf?: number; bb?: number; vb?: number; vw?: number; bpm?: number; wpm?: number; sb?: number; sw?: number };
   /** All-time draft: which version of him this is. Peak: his best stretch, from–to; asOf: as he was in one season (from = to). */
-  ver?: { from: number; to: number; asOf?: true; pre?: true };
+  ver?: { from: number; to: number; asOf?: true; pre?: true; whole?: true };
 }
 
 export interface RetainedPlayer {
@@ -153,7 +153,7 @@ export interface SquadPlayer {
   /** Real pick order among the kept players (mega). */
   order?: number;
   /** Sim skills from his IPL record before this auction (added by the loader from stats.json). */
-  skill?: { bat: number; bowl: number; m: number };
+  skill?: { bat: number; bowl: number; m: number; bf?: number; bb?: number; vb?: number; vw?: number; bpm?: number; wpm?: number; sb?: number; sw?: number };
   played?: TeamId[];
 }
 

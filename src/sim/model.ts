@@ -61,6 +61,10 @@ export interface PlayerStats {
   bowlType: BowlType;
   /** T20 matches (every competition) the skills are based on. */
   n?: number;
+  /** Batting and bowling value per match, what ratings read (scripts/data/skills.ts t20Skills). */
+  vb?: number; vw?: number;
+  /** Balls faced and bowled per T20 match in the same record, and how far a rating trusts each side (0–1). */
+  bpm?: number; wpm?: number; sb?: number; sw?: number;
   /** Phase adjustments added to bat/bowl: batting [powerplay, middle, death], then bowling. */
   ph?: number[];
   keeper?: boolean;
