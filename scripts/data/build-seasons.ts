@@ -744,6 +744,10 @@ function finishSeason(cfg: Config, drafts: { p: Draft; set: string }[], retained
   const ids = new Set<string>();
   const uniq = (name: string) => { let id = slug(name); let i = 2; while (ids.has(id)) id = `${slug(name)}-${i++}`; ids.add(id); return id; };
   const stats: Record<string, StatLine> = {};
+  // One IPL record per real player per season: a namesake later in the list (a second Rohit Sharma,
+  // an uncapped Amit Mishra) must not borrow it. Retentions come first, then the pool in lot order.
+  const claimed = new Set<string>();
+  const claim = (cp: CsPerson | null) => { if (!cp || claimed.has(cp.id)) return null; claimed.add(cp.id); return cp; };
   const resultsByName = new Map<string, (typeof results)[number]>();
   for (const r of results) {
     const d = fuzzyFind(r.name, drafts.map(x => ({ id: norm(x.p.name), name: x.p.name })));
@@ -754,7 +758,7 @@ function finishSeason(cfg: Config, drafts: { p: Draft; set: string }[], retained
     const ret = (retained[id] ?? []).map(r => {
       const k = info(r.name);
       const pid = uniq(k.name);
-      const cp = person(k.name, S, id, id);
+      const cp = claim(person(k.name, S, id, id));
       const st = k.styleType ?? (cp && csBio.get(cp.id)?.styleType) ?? phaseBowlType(cp, S);
       let role = k.role ?? roleFromCs(cp, S) ?? 'BAT';
       if ((role === 'PACE' || role === 'SPIN') && st) role = st === 'spin' ? 'SPIN' : 'PACE';
@@ -779,7 +783,7 @@ function finishSeason(cfg: Config, drafts: { p: Draft; set: string }[], retained
   const pool: PoolPlayer[] = drafts.map(({ p, set }, i) => {
     const id = uniq(p.name);
     const real = resultsByName.get(norm(p.name));
-    const cp = person(p.name, S, real?.team, p.prevTeam);
+    const cp = claim(person(p.name, S, real?.team, p.prevTeam));
     const st = info(p.name).styleType ?? phaseBowlType(cp, S);
     let role = p.role;
     if ((role === 'PACE' || role === 'SPIN') && st) role = st === 'spin' ? 'SPIN' : 'PACE';

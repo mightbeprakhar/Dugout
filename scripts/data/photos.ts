@@ -98,16 +98,17 @@ async function get(url: string, { json = true, gap = 1100 } = {}): Promise<Buffe
       if (looksOk) {
         const body = json ? JSON.parse(buf.toString('utf8')) : null;
         if (!body?.error) { writeFileSync(file, buf); return buf; }
-        if (body.error.code !== 'maxlag' && body.error.code !== 'ratelimited') throw new Error(`${body.error.code} ${url}`);
+        // busy, not wrong: wait it out (Wikidata's maxlag can last minutes; search reports too-busy)
+        if (!['maxlag', 'ratelimited', 'cirrussearch-too-busy'].includes(body.error.code)) throw new Error(`${body.error.code} ${url}`);
       } else if (res.status === 404) throw new Error(`404 ${url}`);
       retryAfter = Number(res.headers.get('retry-after')) || 0;
     }
     const why = res instanceof Error ? res.message : res.status;
-    if (attempt >= 6) throw new Error(`gave up: ${why} ${url}`);
+    if (attempt >= 10) throw new Error(`gave up: ${why} ${url}`);
     console.warn(`  retry ${attempt + 1} after ${why} from ${new URL(url).host}`);
     // The image server blocks bursts for a while: back off harder there.
     const floor = json ? 2000 : 30000;
-    await sleep(Math.max(retryAfter * 1000, floor * 2 ** attempt));
+    await sleep(Math.min(120_000, Math.max(retryAfter * 1000, floor * 2 ** attempt)));
   }
 }
 const api = async (host: string, params: Record<string, string>) => {

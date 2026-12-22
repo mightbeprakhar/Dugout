@@ -1,4 +1,4 @@
-import { readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 // One player, one id and one name in every season.
@@ -170,10 +170,54 @@ const SPLIT: { id: string; season: number; to: string; why: string }[] = [
   { id: 'mohammad-kaif', season: 2024, to: 'mohammad-kaif-2', why: 'an uncapped all-rounder in the 2024 list, not the India batter who retired in 2018' },
 ];
 
-/** A role a source got wrong. */
-const ROLE: { id: string; season: number; role: string; why: string }[] = [
-  { id: 'allah-ghazanfar', season: 2023, role: 'SPIN', why: 'off-spinner (2023 list has him as a pace bowler)' },
+/**
+ * Same-name players in one season's list that are one person listed twice (a duplicate lot): the
+ * later entry becomes the earlier one, and the season keeps one.
+ */
+const SAME: { id: string; season: number; is: string; why: string }[] = [
+  { id: 'amit-mishra-2', season: 2014, is: 'amit-mishra', why: 'the 2014 list has the leg-spinner twice in the marquee set (lots 3 and 8)' },
+  { id: 'shivam-sharma-2', season: 2022, is: 'shivam-sharma', why: 'listed twice in a row (lots 577 and 578), same set and base price' },
 ];
+
+/**
+ * A different player who shares a famous name: our name match gave him the famous player's IPL
+ * record, so the record goes (he is rated from the prior). Same-season namesakes whose record is
+ * identical to the other's are caught without being listed here.
+ */
+const NOT_HIM: { id: string; season: number; why: string }[] = [
+  { id: 'mohammad-kaif-2', season: 2024, why: 'an uncapped all-rounder, not the India batter (last IPL game 2012)' },
+  { id: 'rohit-sharma-2', season: 2021, why: 'an uncapped batter; Rohit Sharma was retained by MI' },
+  { id: 'amit-mishra-2', season: 2022, why: 'an uncapped spinner; the leg-spinner is in the 2022 list too' },
+  { id: 'akash-singh-2', season: 2025, why: 'an uncapped keeper, not the left-arm seamer' },
+  { id: 'lalit-yadav-2', season: 2022, why: 'a second Lalit Yadav in the 2022 list' },
+  { id: 'lalit-yadav-2', season: 2024, why: 'Lalit Yadav was retained by DC in 2024' },
+  { id: 'akash-choudhary', season: 2022, why: 'name-matched to Aniket Choudhary, who is in the 2022 list too' },
+  { id: 'sumit-kumar-beniwal', season: 2025, why: 'name-matched to Sumit Kumar (DC), who is in the 2025 list too' },
+];
+
+/** A role a source got wrong, in one season or (no season) every season. PACE and SPIN also set the stat line's bowling type. */
+const ROLE: { id: string; season?: number; seasons?: number[]; role: string; why: string }[] = [
+  { id: 'allah-ghazanfar', season: 2023, role: 'SPIN', why: 'off-spinner (2023 list has him as a pace bowler)' },
+  // 2008: bowlers with no IPL record yet defaulted to pace
+  ...['harbhajan-singh', 'muttiah-muralitharan', 'anil-kumble', 'shane-warne', 'murali-kartik', 'ramesh-powar'].map(id => ({ id, season: 2008, role: 'SPIN', why: 'spinner; 2008 had no IPL record to read the bowling style from' })),
+  { id: 'brad-hogg', season: 2012, role: 'SPIN', why: 'left-arm wrist spinner' },
+  { id: 'ajantha-mendis', season: 2013, role: 'SPIN', why: 'mystery spinner' },
+  { id: 'imran-tahir', season: 2014, role: 'SPIN', why: 'leg-spinner' },
+  { id: 'karanveer-singh', season: 2014, role: 'SPIN', why: 'leg-spinner' },
+  { id: 'shivam-sharma', season: 2014, role: 'SPIN', why: 'leg-spinner' },
+  { id: 'konganda-charamanna-cariappa', seasons: [2015, 2016], role: 'SPIN', why: 'leg-spinner' },
+  { id: 'shivil-kaushik', season: 2016, role: 'SPIN', why: 'left-arm wrist spinner' },
+  { id: 'iqbal-abdulla', season: 2016, role: 'SPIN', why: 'left-arm orthodox spinner' },
+  { id: 'ish-sodhi', season: 2018, role: 'SPIN', why: 'leg-spinner' },
+  { id: 'zahir-khan-pakteen', seasons: [2018, 2022], role: 'SPIN', why: 'left-arm wrist spinner' },
+  { id: 'tejas-baroka', season: 2021, role: 'SPIN', why: 'leg-spinner' },
+  { id: 'maheesh-theekshana', season: 2021, role: 'SPIN', why: 'off-spinner' },
+  { id: 'digvesh-rathi', season: 2026, role: 'SPIN', why: 'leg-spinner' },
+  { id: 'raghu-sharma', season: 2026, role: 'SPIN', why: 'leg-spinner' },
+  { id: 'akash-singh', seasons: [2020, 2021, 2022, 2023, 2024, 2025, 2026, 2027], role: 'PACE', why: 'left-arm seamer; a spinner of the same name gave him a spin style' },
+  { id: 'lalit-yadav', season: 2027, role: 'AR', why: 'off-spinning all-rounder, as in 2025 and 2026' },
+];
+const roleFor = (id: string, y: number) => ROLE.find(r => r.id === id && (r.season === y || r.seasons?.includes(y) || (r.season === undefined && !r.seasons)));
 
 export const CANON = new Map<string, { id: string; name: string }>();
 for (const [id, name, also] of GROUPS) for (const v of [id, ...also]) CANON.set(v, { id, name });
@@ -192,14 +236,20 @@ export function unifyPlayers(outDir: string, seasons: number[]): string[] {
     };
     const raw = (f: string) => readFileSync(join(dir, f), 'utf8');
     const rename = new Map<string, string>();
+    const bowlType = new Map<string, 'pace' | 'spin'>();
     const fix = (p: Named) => {
       const split = SPLIT.find(s => s.id === p.id && s.season === y);
-      const to = split ? { id: split.to, name: p.name } : CANON.get(p.id);
-      if (!to) return;
-      if (to.id !== p.id) rename.set(p.id, to.id);
-      p.id = to.id; p.name = to.name;
-      const role = ROLE.find(r => r.id === p.id && r.season === y);
-      if (role) p.role = role.role;
+      const same = SAME.find(s => s.id === p.id && s.season === y);
+      const to = split ? { id: split.to, name: p.name } : same ? { id: same.is, name: p.name } : CANON.get(p.id);
+      if (to) {
+        if (to.id !== p.id) rename.set(p.id, to.id);
+        p.id = to.id; p.name = to.name;
+      }
+      const role = roleFor(p.id, y);
+      if (role) {
+        p.role = role.role;
+        if (role.role === 'PACE' || role.role === 'SPIN') bowlType.set(p.id, role.role === 'SPIN' ? 'spin' : 'pace');
+      }
     };
 
     const poolRaw = raw('pool.json'), teamsRaw = raw('teams.json'), resRaw = raw('results.json'), statsRaw = raw('stats.json');
@@ -220,6 +270,8 @@ export function unifyPlayers(outDir: string, seasons: number[]): string[] {
       log.push(`${y}: ${p.name} listed twice in the pool, kept one`);
       return false;
     });
+    // keep lots numbered 1..n after dropping one
+    pool.forEach((p, i) => { if ('lot' in p) (p as Named & { lot: number }).lot = i + 1; });
     const inPool = new Set(pool.map(p => p.id));
     const kept = new Set<string>();
     for (const t of teams) t.retained = t.retained.filter(p => {
@@ -231,8 +283,28 @@ export function unifyPlayers(outDir: string, seasons: number[]): string[] {
 
     const merged: Record<string, Stat> = {};
     for (const [k, v] of Object.entries(stats)) {
+      // a duplicate lot's entry (SAME) goes, its twin keeps its own line
+      if (SAME.some(s => s.id === k && s.season === y)) continue;
       const id = rename.get(k) ?? CANON.get(k)?.id ?? k, had = merged[id];
       if (!had || (v.m ?? 0) > (had.m ?? 0) || ((v.m ?? 0) === (had.m ?? 0) && (v.n ?? 0) > (had.n ?? 0))) merged[id] = v;
+    }
+    // A namesake's borrowed record: listed, or identical to the other player's line this season.
+    const dropped: string[] = [];
+    for (const id of Object.keys(merged)) {
+      const base = id.replace(/-\d+$/, '');
+      const borrowed = base !== id && merged[base] && (merged[id]!.m ?? 0) > 0 && JSON.stringify(merged[id]) === JSON.stringify(merged[base]);
+      if (borrowed || NOT_HIM.some(n => n.id === id && n.season === y)) {
+        delete merged[id]; dropped.push(id);
+        log.push(`${y}: ${id} had a namesake's record, dropped it`);
+      }
+    }
+    for (const [id, t] of bowlType) { const st = merged[id] as Stat & { bowlType?: string } | undefined; if (st && st.bowlType) st.bowlType = t; }
+    if (existsSync(join(dir, 't20.json'))) {
+      const t20Raw = raw('t20.json');
+      const t20 = JSON.parse(t20Raw) as Record<string, unknown>;
+      for (const id of dropped) delete t20[id];
+      for (const s of SAME) if (s.season === y) delete t20[s.id];
+      save('t20.json', t20Raw, t20, true);
     }
     save('pool.json', poolRaw, pool);
     save('teams.json', teamsRaw, teams);

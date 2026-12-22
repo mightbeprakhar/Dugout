@@ -420,3 +420,36 @@ describe('Right to Match in a room', () => {
     expect(core.handle('a', { t: 'claim', team: 'KXIP' })).toBeNull();
   });
 });
+
+describe('player identity', () => {
+  const statsOf = (y: number) => JSON.parse(readFileSync(`data/seasons/${y}/stats.json`, 'utf8')) as Record<string, { m?: number }>;
+  for (const year of availableSeasons) {
+    it(`${year}: no namesake borrows another player's IPL record, and nobody is listed twice`, () => {
+      const stats = statsOf(year);
+      const seen = new Map<string, string>();
+      for (const [id, s] of Object.entries(stats)) {
+        if (!s.m) continue;
+        const key = JSON.stringify(s);
+        expect(seen.get(key), `${id} has the same record as ${seen.get(key)}`).toBeUndefined();
+        seen.set(key, id);
+      }
+      const lots = new Set<string>();
+      for (const p of getSeason(year).pool) {
+        const k = `${p.name}|${p.set}|${p.basePriceLakh}|${p.status}|${p.role}`;
+        expect(lots.has(k), `${p.name} listed twice`).toBe(false);
+        lots.add(k);
+      }
+    });
+  }
+
+  it('keeps spinners as spinners and seamers as seamers', () => {
+    const roleIn = (y: number, id: string) => {
+      const d = getSeason(y);
+      return d.pool.find(p => p.id === id)?.role ?? d.teams.flatMap(t => t.retained).find(r => r.id === id)?.role;
+    };
+    for (const id of ['shane-warne', 'anil-kumble', 'harbhajan-singh', 'muttiah-muralitharan']) expect(roleIn(2008, id), id).toBe('SPIN');
+    expect(roleIn(2014, 'imran-tahir')).toBe('SPIN');
+    expect(roleIn(2018, 'ish-sodhi')).toBe('SPIN');
+    expect(roleIn(2025, 'akash-singh')).toBe('PACE');
+  });
+});
