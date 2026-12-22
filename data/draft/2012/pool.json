@@ -1043,12 +1043,12 @@
     }
   },
   {
-    "id": "darren-bravo",
+    "id": "robin-uthappa",
     "lot": 66,
     "set": "BA2",
-    "name": "Darren Bravo",
-    "country": "West Indies",
-    "overseas": true,
+    "name": "Robin Uthappa",
+    "country": "India",
+    "overseas": false,
     "role": "BAT",
     "status": "capped",
     "basePriceLakh": 75,
@@ -1243,7 +1243,7 @@
     "overseas": true,
     "role": "AR",
     "status": "capped",
-    "basePriceLakh": 50,
+    "basePriceLakh": 75,
     "ver": {
       "from": 2012,
       "to": 2012,
@@ -1371,7 +1371,7 @@
     "overseas": true,
     "role": "PACE",
     "status": "capped",
-    "basePriceLakh": 50,
+    "basePriceLakh": 75,
     "ver": {
       "from": 2012,
       "to": 2012,
@@ -1444,15 +1444,15 @@
     }
   },
   {
-    "id": "robin-uthappa",
+    "id": "callum-ferguson",
     "lot": 91,
     "set": "BA3",
-    "name": "Robin Uthappa",
-    "country": "India",
-    "overseas": false,
+    "name": "Callum Ferguson",
+    "country": "Australia",
+    "overseas": true,
     "role": "BAT",
     "status": "capped",
-    "basePriceLakh": 75,
+    "basePriceLakh": 30,
     "ver": {
       "from": 2012,
       "to": 2012,
@@ -1629,7 +1629,7 @@
     "overseas": true,
     "role": "AR",
     "status": "capped",
-    "basePriceLakh": 50,
+    "basePriceLakh": 30,
     "ver": {
       "from": 2012,
       "to": 2012,
@@ -1677,7 +1677,7 @@
     "overseas": true,
     "role": "AR",
     "status": "capped",
-    "basePriceLakh": 50,
+    "basePriceLakh": 30,
     "ver": {
       "from": 2012,
       "to": 2012,
@@ -1895,24 +1895,8 @@
     }
   },
   {
-    "id": "callum-ferguson",
-    "lot": 119,
-    "set": "BA4",
-    "name": "Callum Ferguson",
-    "country": "Australia",
-    "overseas": true,
-    "role": "BAT",
-    "status": "capped",
-    "basePriceLakh": 30,
-    "ver": {
-      "from": 2012,
-      "to": 2012,
-      "asOf": true
-    }
-  },
-  {
     "id": "daniel-harris",
-    "lot": 120,
+    "lot": 119,
     "set": "BA4",
     "name": "Daniel Harris",
     "country": "Australia",
@@ -1928,7 +1912,7 @@
   },
   {
     "id": "unmukt-chand",
-    "lot": 121,
+    "lot": 120,
     "set": "BA4",
     "name": "Unmukt Chand",
     "country": "USA",
@@ -1940,6 +1924,23 @@
       "from": 2012,
       "to": 2012,
       "asOf": true
+    }
+  },
+  {
+    "id": "darren-bravo",
+    "lot": 121,
+    "set": "BA4",
+    "name": "Darren Bravo",
+    "country": "West Indies",
+    "overseas": true,
+    "role": "BAT",
+    "status": "capped",
+    "basePriceLakh": 30,
+    "ver": {
+      "from": 2012,
+      "to": 2012,
+      "asOf": true,
+      "pre": true
     }
   },
   {
@@ -2833,7 +2834,7 @@
     "overseas": false,
     "role": "SPIN",
     "status": "uncapped",
-    "basePriceLakh": 50,
+    "basePriceLakh": 75,
     "ver": {
       "from": 2012,
       "to": 2012,

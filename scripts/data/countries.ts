@@ -97,7 +97,7 @@ export const COUNTRIES: Record<string, { country: string; source: string }> = {
   'jake-weatherald': { country: 'Australia', source: '2022 auction list (M-A-D-A-R-A/Sem-6, IPL_Auction_2022_FullList.csv)' },
   'james-faulkner': { country: 'Australia', source: '2022 auction list (M-A-D-A-R-A/Sem-6, IPL_Auction_2022_FullList.csv)' },
   'james-fuller': { country: 'England', source: 'Wikidata Q6134293 (New Zealand-born, plays for Hampshire)' },
-  'james-neesham': { country: 'New Zealand', source: 'auction ledger (Akshitha133/ipl-moneyball, nationality)' },
+  'jimmy-neesham': { country: 'New Zealand', source: 'auction ledger (Akshitha133/ipl-moneyball, nationality)' },
   'janneman-malan': { country: 'South Africa', source: '2022 auction list (M-A-D-A-R-A/Sem-6, IPL_Auction_2022_FullList.csv)' },
   'jason-roy': { country: 'England', source: 'auction ledger (Akshitha133/ipl-moneyball, nationality)' },
   'jason-sangha': { country: 'Australia', source: '2022 auction list (M-A-D-A-R-A/Sem-6, IPL_Auction_2022_FullList.csv)' },

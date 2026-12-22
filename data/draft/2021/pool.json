@@ -386,8 +386,24 @@
     }
   },
   {
-    "id": "ravichandran-ashwin",
+    "id": "andre-russell",
     "lot": 25,
+    "set": "AL1",
+    "name": "Andre Russell",
+    "country": "West Indies",
+    "overseas": true,
+    "role": "AR",
+    "status": "capped",
+    "basePriceLakh": 75,
+    "ver": {
+      "from": 2021,
+      "to": 2021,
+      "asOf": true
+    }
+  },
+  {
+    "id": "ravichandran-ashwin",
+    "lot": 26,
     "set": "AL1",
     "name": "Ravichandran Ashwin",
     "country": "India",
@@ -399,23 +415,6 @@
       "from": 2021,
       "to": 2021,
       "asOf": true
-    }
-  },
-  {
-    "id": "andrew-tye",
-    "lot": 26,
-    "set": "AL1",
-    "name": "Andrew Tye",
-    "country": "Australia",
-    "overseas": true,
-    "role": "AR",
-    "status": "capped",
-    "basePriceLakh": 75,
-    "ver": {
-      "from": 2021,
-      "to": 2021,
-      "asOf": true,
-      "pre": true
     }
   },
   {
@@ -1205,24 +1204,8 @@
     }
   },
   {
-    "id": "andre-russell",
-    "lot": 76,
-    "set": "AL2",
-    "name": "Andre Russell",
-    "country": "West Indies",
-    "overseas": true,
-    "role": "AR",
-    "status": "capped",
-    "basePriceLakh": 75,
-    "ver": {
-      "from": 2021,
-      "to": 2021,
-      "asOf": true
-    }
-  },
-  {
     "id": "moeen-ali",
-    "lot": 77,
+    "lot": 76,
     "set": "AL2",
     "name": "Moeen Ali",
     "country": "England",
@@ -1238,7 +1221,7 @@
   },
   {
     "id": "jason-holder",
-    "lot": 78,
+    "lot": 77,
     "set": "AL2",
     "name": "Jason Holder",
     "country": "West Indies",
@@ -1254,7 +1237,7 @@
   },
   {
     "id": "chris-woakes",
-    "lot": 79,
+    "lot": 78,
     "set": "AL2",
     "name": "Chris Woakes",
     "country": "England",
@@ -1270,7 +1253,7 @@
   },
   {
     "id": "shahbaz-ahmed",
-    "lot": 80,
+    "lot": 79,
     "set": "AL2",
     "name": "Shahbaz Ahmed",
     "country": "India",
@@ -1286,7 +1269,7 @@
   },
   {
     "id": "liam-livingstone",
-    "lot": 81,
+    "lot": 80,
     "set": "AL2",
     "name": "Liam Livingstone",
     "country": "England",
@@ -1302,7 +1285,7 @@
   },
   {
     "id": "mohammad-nabi",
-    "lot": 82,
+    "lot": 81,
     "set": "AL2",
     "name": "Mohammad Nabi",
     "country": "Afghanistan",
@@ -1314,6 +1297,23 @@
       "from": 2021,
       "to": 2021,
       "asOf": true
+    }
+  },
+  {
+    "id": "andrew-tye",
+    "lot": 82,
+    "set": "AL2",
+    "name": "Andrew Tye",
+    "country": "Australia",
+    "overseas": true,
+    "role": "AR",
+    "status": "capped",
+    "basePriceLakh": 75,
+    "ver": {
+      "from": 2021,
+      "to": 2021,
+      "asOf": true,
+      "pre": true
     }
   },
   {
@@ -2398,12 +2398,12 @@
     }
   },
   {
-    "id": "riyan-parag",
+    "id": "jimmy-neesham",
     "lot": 150,
     "set": "AL5",
-    "name": "Riyan Parag",
-    "country": "India",
-    "overseas": false,
+    "name": "Jimmy Neesham",
+    "country": "New Zealand",
+    "overseas": true,
     "role": "AR",
     "status": "capped",
     "basePriceLakh": 30,
@@ -2414,12 +2414,12 @@
     }
   },
   {
-    "id": "james-neesham",
+    "id": "riyan-parag",
     "lot": 151,
     "set": "AL5",
-    "name": "James Neesham",
-    "country": "New Zealand",
-    "overseas": true,
+    "name": "Riyan Parag",
+    "country": "India",
+    "overseas": false,
     "role": "AR",
     "status": "capped",
     "basePriceLakh": 30,
@@ -2946,7 +2946,7 @@
     "overseas": false,
     "role": "WK",
     "status": "uncapped",
-    "basePriceLakh": 30,
+    "basePriceLakh": 50,
     "ver": {
       "from": 2021,
       "to": 2021,
@@ -2963,7 +2963,7 @@
     "overseas": false,
     "role": "WK",
     "status": "uncapped",
-    "basePriceLakh": 30,
+    "basePriceLakh": 50,
     "ver": {
       "from": 2021,
       "to": 2021,

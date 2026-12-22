@@ -1263,6 +1263,10 @@ function seasonEnds() {
     const next = JSON.parse(readFileSync(join(OUT, String(Y + 1), 'stats.json'), 'utf8')) as Record<string, StatLine>;
     const minPrice = JSON.parse(readFileSync(join(dir, 'season.json'), 'utf8')).rules.minPlayerPriceLakh as number;
     const ids = teams.map(t => t.id);
+    // a record already someone's: a line in the next lists with the same IPL totals, or one handed out here
+    const key = (l: StatLine) => [l.m, l.r, l.bf, l.w, l.bb, l.rc].join(',');
+    const owned = new Set(Object.values(next).filter(l => l.m > 0).map(key));
+    const before = read<Record<string, StatLine>>('stats.json');
     const signed: { id: string; name: string; country?: string; overseas: boolean; role: Role; rating: number; team: string }[] = [
       ...teams.flatMap(t => t.retained.map(r => ({ id: r.id, name: r.name, country: r.country, overseas: r.overseas, role: r.role, rating: r.ratingEstimate, team: t.id }))),
       ...results.flatMap(r => { const p = pool.find(q => q.id === r.playerId); return p ? [{ id: p.id, name: p.name, country: p.country, overseas: p.overseas, role: p.role, rating: priorRating(p, minPrice), team: r.team }] : []; }),
@@ -1271,9 +1275,17 @@ function seasonEnds() {
       if (next[w.id]) continue;
       const cp = person(display(w.name), Y, w.team);
       if (!cp?.seasons.has(Y)) continue; // didn't play: his line going into Y says it all
+      // the name match must be the record his line going into Y was built on (namesakes: Sanjay and Suryakumar Yadav)
+      const was = before[w.id];
+      if (was?.m) {
+        let m = 0, r = 0;
+        for (const [y, ps] of cp.seasons) if (y < Y) { m += ps.m; r += ps.bat.r; }
+        if (m !== was.m || r !== was.r) continue;
+      }
       const k = info(w.name);
       const line = withTeams(rate(display(w.name), w.country ?? (w.overseas ? undefined : 'India'), w.overseas, cp, Y + 1, w.role, w.rating, k.styleType ?? csBio.get(cp.id)?.styleType ?? phaseBowlType(cp, Y + 1)), cp, Y + 1, ids) as (StatLine & { x?: number[][] }) | null;
-      if (!line || line.last !== Y) continue;
+      if (!line || line.last !== Y || owned.has(key(line))) continue;
+      owned.add(key(line));
       if (line.x) { (x[Y] ??= {})[w.id] = line.x; delete line.x; }
       (out[Y] ??= {})[w.id] = line;
       n++;

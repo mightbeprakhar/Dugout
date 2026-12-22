@@ -20,6 +20,9 @@ type Group = [id: string, name: string, also: string[], source?: string];
 const GROUPS: Group[] = [
   // Name variants across seasons
   ['steve-smith', 'Steve Smith', ['steven-smith']],
+  ['axar-patel', 'Axar Patel', ['akshar-rajesh-patel']],
+  ['jimmy-neesham', 'Jimmy Neesham', ['james-neesham']],
+  ['rasikh-salam', 'Rasikh Salam', ['rasikh-dar']],
   ['manoj-tiwary', 'Manoj Tiwary', ['manoj-tiwari']],
   ['arun-karthik', 'Arun Karthik', ['arun-karthick'], 'en.wikipedia.org/wiki/Arun_Karthik (Kerala, then Puducherry; in the 2021 auction list as Arun Karthick)'],
   ['siddarth-kaul', 'Siddarth Kaul', ['siddharth-kaul']],

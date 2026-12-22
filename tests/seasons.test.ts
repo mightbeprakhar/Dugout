@@ -422,6 +422,21 @@ describe('Right to Match in a room', () => {
 });
 
 describe('player identity', () => {
+  it('no IPL record is carried by two players in any seasons (namesakes: Gautam and Gaurav Gambhir)', () => {
+    type L = { m?: number; r?: number; bf?: number; w?: number; bb?: number; rc?: number; ls?: { y?: number } };
+    const key = (l: L) => JSON.stringify([l.m, l.r, l.bf, l.w, l.bb, l.rc, l.ls?.y]);
+    const owner = new Map<string, string>();
+    const see = (id: string, l: L, where: string) => {
+      if ((l.m ?? 0) < 3) return;
+      const k = key(l), o = owner.get(k);
+      expect(o === undefined || o === id, `${where}: ${id} has ${o}'s record`).toBe(true);
+      owner.set(k, id);
+    };
+    for (const y of availableSeasons) for (const [id, l] of Object.entries(JSON.parse(readFileSync(`data/seasons/${y}/stats.json`, 'utf8')) as Record<string, L>)) see(id, l, String(y));
+    const ends = JSON.parse(readFileSync('data/season-ends.json', 'utf8')) as Record<string, Record<string, L>>;
+    for (const [y, st] of Object.entries(ends)) for (const [id, l] of Object.entries(st)) see(id, l, `end of ${y}`);
+  });
+
   const statsOf = (y: number) => JSON.parse(readFileSync(`data/seasons/${y}/stats.json`, 'utf8')) as Record<string, { m?: number; r?: number; bf?: number; w?: number; bb?: number; rc?: number; teams?: string[] }>;
   for (const year of availableSeasons) {
     it(`${year}: no namesake borrows another player's IPL record, and nobody is listed twice`, () => {
