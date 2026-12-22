@@ -9,9 +9,10 @@ import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import type { PoolPlayer, RealResult, Role, Rules, Status, TeamSeason } from '../../src/engine/types';
 import { franchiseOf, matchPerson, nameScore, norm, readCricsheet, readCsv, slug, type Cricsheet, type CsPerson } from './sources';
-import { iplWindow, phaseBowlType, ratingFromSkills, REGISTER_MID, skillsFor, t20Skills, type StatLine } from './skills';
+import { iplWindow, phaseBowlType, REGISTER_MID, skillsFor, t20Skills, type StatLine } from './skills';
 import { COMPS, leagueFactors, readT20, recordAt, teamsBefore, type Factor, type T20 } from './t20';
-import { priorRating } from '../../src/engine/rating';
+import { peakWindows, rateAt, type RateFields } from './rate';
+import { combinedValue, priorRating, ratingFromSkills, ratingFromValue } from '../../src/engine/rating';
 import { REPLACEMENTS_FROM_UNSOLD, UNSOLD, unsoldSources } from './unsold';
 import { FULL_NAMES } from './names';
 import { fillCountries } from './countries';
@@ -609,7 +610,7 @@ const COMMON_SURNAMES = new Set(['singh', 'kumar', 'sharma', 'yadav', 'khan', 'p
  * from all his T20 cricket before the auction. `x` carries the per-competition breakdown until
  * splitT20() moves it to t20.json.
  */
-function rate(name: string, country: string | undefined, overseas: boolean, cp: CsPerson | null, S: number, role: Role, rating: number, styleType?: 'pace' | 'spin'): StatLine | null {
+function rate(name: string, country: string | undefined, overseas: boolean, cp: CsPerson | null, S: number, role: Role, rating: number, styleType?: 'pace' | 'spin', status?: Status): StatLine | null {
   const ipl = skillsFor(cs, cp, S, role, rating, styleType);
   const before = auctionDateOf(S);
   const id = cp && t20.people.has(cp.id) ? cp.id : findT20(name, country, overseas, before);
@@ -617,7 +618,7 @@ function rate(name: string, country: string | undefined, overseas: boolean, cp: 
   if (!rec) { if (ipl) t20Unmatched.push(`${S} ${name} (IPL record, no T20 match)`); return ipl; }
   const sk = t20Skills(rec, role, rating, styleType ?? (ipl ? ipl.bowlType : undefined));
   const base: StatLine = ipl ?? { m: 0, r: 0, bf: 0, o: 0, w: 0, bb: 0, rc: 0, last: 0, bat: 0, bowl: 0, bowlType: 'pace' };
-  const out: StatLine & { x?: number[][] } = { ...base, ...sk, ...(base.keeper || sk.keeper ? { keeper: true } : {}), x: rec.comps };
+  const out: StatLine & { x?: number[][] } = { ...base, ...sk, ...rateAt(t20, id!, before, { status, country }), ...(base.keeper || sk.keeper ? { keeper: true } : {}), x: rec.comps };
   return out;
 }
 
@@ -782,7 +783,7 @@ function finishSeason(cfg: Config, drafts: { p: Draft; set: string }[], retained
       const sk = withTeams(rate(k.name, k.overseas ? undefined : 'India', k.overseas ?? csOverseas(cp) ?? false, cp, S, role, rating, st), cp, S, cfg.teams);
       if (sk) { stats[pid] = sk; if (!r.priceLakh) rating = ordered ? Math.round((ratingFromSkills(role, sk) + tier) / 2) : ratingFromSkills(role, sk); }
       else if (!cp) unmatched.push(`${S} retained ${k.name} (${id})`);
-      return { id: pid, name: k.name, role, overseas: k.overseas ?? csOverseas(cp) ?? false, ratingEstimate: rating };
+      return { id: pid, name: k.name, role, overseas: k.overseas ?? csOverseas(cp) ?? false, ratingEstimate: rating, ...(sk && !r.priceLakh ? { byRecord: true as const } : {}) };
     });
     return {
       id, name: teamName(id, S),
@@ -801,7 +802,7 @@ function finishSeason(cfg: Config, drafts: { p: Draft; set: string }[], retained
     if ((role === 'PACE' || role === 'SPIN') && st) role = st === 'spin' ? 'SPIN' : 'PACE';
     // The stats prior: pre-auction facts only (results.json must never reach a rating).
     const rating = priorRating({ basePriceLakh: p.base, status: p.status, role, set }, cfg.rules.minPlayerPriceLakh);
-    const sk = withTeams(rate(p.name, p.country, p.overseas, cp, S, role, rating, st), cp, S, cfg.teams);
+    const sk = withTeams(rate(p.name, p.country, p.overseas, cp, S, role, rating, st, p.status), cp, S, cfg.teams);
     if (sk) stats[id] = sk;
     else if (!cp && (real?.priceLakh ?? 0) >= 100) unmatched.push(`${S} ${p.name} (${real?.team} ${real?.priceLakh})`);
     const out: PoolPlayer & { prevTeam?: string } = {
@@ -1225,7 +1226,7 @@ function stats2027() {
     const real = results.find(r => r.playerId === p.id);
     const cp = person(display(p.name), 2027, real?.team);
     const rating = priorRating(p, 30); // pre-auction facts only
-    const sk = withTeams(rate(display(p.name), p.country, p.overseas, cp, 2027, p.role, rating, info(p.name).styleType ?? phaseBowlType(cp, 2027)), cp, 2027, teams.map(t => t.id));
+    const sk = withTeams(rate(display(p.name), p.country, p.overseas, cp, 2027, p.role, rating, info(p.name).styleType ?? phaseBowlType(cp, 2027), p.status), cp, 2027, teams.map(t => t.id));
     if (sk) stats[p.id] = sk; else if (!cp && (real?.priceLakh ?? 0) >= 100) unmatched.push(`2027 ${p.name}`);
   }
   writeStats(2027, stats);
@@ -1267,9 +1268,9 @@ function seasonEnds() {
     const key = (l: StatLine) => [l.m, l.r, l.bf, l.w, l.bb, l.rc].join(',');
     const owned = new Set(Object.values(next).filter(l => l.m > 0).map(key));
     const before = read<Record<string, StatLine>>('stats.json');
-    const signed: { id: string; name: string; country?: string; overseas: boolean; role: Role; rating: number; team: string }[] = [
+    const signed: { id: string; name: string; country?: string; overseas: boolean; role: Role; rating: number; team: string; status?: Status }[] = [
       ...teams.flatMap(t => t.retained.map(r => ({ id: r.id, name: r.name, country: r.country, overseas: r.overseas, role: r.role, rating: r.ratingEstimate, team: t.id }))),
-      ...results.flatMap(r => { const p = pool.find(q => q.id === r.playerId); return p ? [{ id: p.id, name: p.name, country: p.country, overseas: p.overseas, role: p.role, rating: priorRating(p, minPrice), team: r.team }] : []; }),
+      ...results.flatMap(r => { const p = pool.find(q => q.id === r.playerId); return p ? [{ id: p.id, name: p.name, country: p.country, overseas: p.overseas, role: p.role, rating: priorRating(p, minPrice), team: r.team, status: p.status }] : []; }),
     ];
     for (const w of signed) {
       if (next[w.id]) continue;
@@ -1283,7 +1284,7 @@ function seasonEnds() {
         if (m !== was.m || r !== was.r) continue;
       }
       const k = info(w.name);
-      const line = withTeams(rate(display(w.name), w.country ?? (w.overseas ? undefined : 'India'), w.overseas, cp, Y + 1, w.role, w.rating, k.styleType ?? csBio.get(cp.id)?.styleType ?? phaseBowlType(cp, Y + 1)), cp, Y + 1, ids) as (StatLine & { x?: number[][] }) | null;
+      const line = withTeams(rate(display(w.name), w.country ?? (w.overseas ? undefined : 'India'), w.overseas, cp, Y + 1, w.role, w.rating, k.styleType ?? csBio.get(cp.id)?.styleType ?? phaseBowlType(cp, Y + 1), w.status), cp, Y + 1, ids) as (StatLine & { x?: number[][] }) | null;
       if (!line || line.last !== Y || owned.has(key(line))) continue;
       owned.add(key(line));
       if (line.x) { (x[Y] ??= {})[w.id] = line.x; delete line.x; }
@@ -1298,16 +1299,12 @@ function seasonEnds() {
 
 // ---------- peak windows for the all-time draft ----------
 
-/** A peak window must reach one of these samples (effective balls, all T20s: scripts/data/t20.ts OUTSIDE_IPL). */
-export const PEAK_MIN = { bat: 300, bowl: 240 };
-
 /**
- * Every IPL player's best version for the all-time draft: of each run of three consecutive IPL seasons he
- * played whose T20 record (every competition, from 1 March of the first season to the end of February after
- * the last, every match weighted the same) reaches PEAK_MIN, the one with the best rating. A player with no
- * such window (fewer than three seasons in a row, or too little cricket in them) is taken over his whole
- * career, which the rating shrinks by sample size (RATE_BAT_BALLS / RATE_BOWL_BALLS in skills.ts). The IPL
- * sheet on the card covers the window only.
+ * Every IPL player's best version for the all-time draft: of each run of three years of T20 cricket (every
+ * competition, IPL or not, from 1 March of the first year to the end of February after the last, every match
+ * weighted the same) with a real sample (rate.ts PEAK_MIN), the one with the best rating; of equal ones, the
+ * one with the most IPL matches, then the latest. A player with no such window is taken over his whole T20
+ * career. The IPL sheet on the card covers the window only.
  * Output: data/peaks.json, { [id]: { from, to, whole?, line } }, and the per-competition breakdown in
  * data/peaks-t20.json. Read by scripts/data/build-draft.ts.
  */
@@ -1315,6 +1312,7 @@ function peakLines() {
   // who each id is: his latest contract (name, role, rating, team, season) and every franchise id by season
   const who = new Map<string, { name: string; country?: string; overseas: boolean; role: Role; rating: number; team: string; year: number }>();
   const idsIn = new Map<number, string[]>();
+  const capped = new Set<string>(); // capped in any season's lists
   // his latest line with IPL matches, which says whose record the season builds gave him
   const lineOf = new Map<string, { S: number; m: number; r: number; bf: number; w: number; bb: number }>();
   for (let Y = 2009; Y <= 2027; Y++) {
@@ -1340,6 +1338,7 @@ function peakLines() {
     const pool = read<PoolPlayer[]>('pool.json'), teams = read<TeamSeason[]>('teams.json'), results = read<RealResult[]>('results.json');
     const minPrice = JSON.parse(readFileSync(join(dir, 'season.json'), 'utf8')).rules.minPlayerPriceLakh as number;
     idsIn.set(Y, teams.map(t => t.id));
+    for (const p of pool) if (p.status === 'capped') capped.add(p.id);
     for (const t of teams) for (const r of t.retained) who.set(r.id, { name: r.name, country: r.country, overseas: r.overseas, role: r.role, rating: r.ratingEstimate, team: t.id, year: Y });
     for (const r of results) { const p = pool.find(q => q.id === r.playerId); if (p) who.set(p.id, { name: p.name, country: p.country, overseas: p.overseas, role: p.role, rating: priorRating(p, minPrice), team: r.team, year: Y }); }
   }
@@ -1361,28 +1360,29 @@ function peakLines() {
     const years = [...cp.seasons.keys()].filter(y => y <= 2026 && cp.seasons.get(y)!.m > 0).sort((a, b) => a - b);
     if (!years.length) continue;
     const style = info(w.name).styleType ?? csBio.get(cp.id)?.styleType;
-    const version = (a: number, b: number) => {
+    const year = (d: string) => Number(d.slice(0, 4)) - (d.slice(5, 7) < '03' ? 1 : 0);
+    const played = t20.people.get(cp.id)!, me = cp;
+    const version = (a: number, b: number, fields: RateFields) => {
       const end = `${b + 1}-03-01`;
-      const rec = recordAt(t20, cp.id, end, factorsAt(end), { from: `${a}-03-01`, flat: true });
-      if (!rec) return null;
-      const sk = t20Skills(rec, w.role, w.rating, style ?? phaseBowlType(cp, b + 1));
-      const ipl = iplWindow(cp, a, b);
+      const rec = recordAt(t20, me.id, end, factorsAt(end), { from: `${a}-03-01`, flat: true })!;
+      const sk = t20Skills(rec, w.role, w.rating, style ?? phaseBowlType(me, b + 1));
+      const ipl = iplWindow(me, a, b);
       // franchises he played for in the window, in that season's names
       const teams: string[] = [];
-      for (const y of years) if (y >= a && y <= b) for (const key of cp.seasons.get(y)!.teams) {
+      for (const y of years) if (y >= a && y <= b) for (const key of me.seasons.get(y)!.teams) {
         const t = idsIn.get(y)!.find(i => franchiseOf(i) === key);
         if (t) { const i = teams.indexOf(t); if (i >= 0) teams.splice(i, 1); teams.push(t); }
       }
-      const line = { ...ipl, ...sk, ...(ipl.keeper || sk.keeper ? { keeper: true } : {}), ...(teams.length ? { teams } : {}) } as StatLine;
-      const enough = rec.batEff.reduce((s, v) => s + v, 0) >= PEAK_MIN.bat || rec.bowlEff.reduce((s, v) => s + v, 0) >= PEAK_MIN.bowl;
-      return { from: a, to: b, line, comps: rec.comps, enough, rating: ratingFromSkills(w.role, line) };
+      const line = { ...ipl, ...sk, ...fields, ...(ipl.keeper || sk.keeper ? { keeper: true } : {}), ...(teams.length ? { teams } : {}) } as StatLine;
+      return { from: a, to: b, line, comps: rec.comps };
     };
-    const set = new Set(years);
-    const windows = years.filter(y => set.has(y + 1) && set.has(y + 2)).map(y => version(y, y + 2)).filter(v => v?.enough) as NonNullable<ReturnType<typeof version>>[];
-    let best = windows.reduce<(typeof windows)[number] | null>((a, b) => (!a || b.rating >= a.rating ? b : a), null);
-    let isWhole = false;
-    if (!best) { best = version(years[0]!, years[years.length - 1]!); isWhole = true; }
-    if (!best) continue;
+    const country = w.country && (T20_TEAM[w.country] ?? w.country);
+    const all = peakWindows(t20, cp.id, '2027-03-01', { status: capped.has(id) ? 'capped' : undefined, country });
+    if (!all) continue;
+    const rated = all.windows.map(x => ({ ...x, rating: ratingFromValue(combinedValue({ bat: 0, bowl: 0, m: 0, ...x.rate })) }));
+    rated.sort((a, b) => b.rating - a.rating || b.rec.ipl - a.rec.ipl || b.to - a.to);
+    const pick = rated[0], isWhole = !pick;
+    const best = pick ? version(pick.from, pick.to, pick.rate) : version(year(played[0]!.date), year(played[played.length - 1]!.date), all.whole);
     out[id] = { from: best.from, to: best.to, ...(isWhole ? { whole: true as const } : {}), line: best.line };
     x[id] = best.comps;
     if (isWhole) whole++;
@@ -1390,7 +1390,7 @@ function peakLines() {
   writeChecklist(idOf, who);
   writeFileSync(join(OUT, '..', 'peaks.json'), JSON.stringify(out) + '\n');
   writeFileSync(join(OUT, '..', 'peaks-t20.json'), JSON.stringify(x) + '\n');
-  console.log(`  peaks: ${Object.keys(out).length} players, ${whole} on their whole career (no qualifying three-season window)`);
+  console.log(`  peaks: ${Object.keys(out).length} players, ${whole} on their whole career (no three years with a real sample)`);
 }
 
 /**

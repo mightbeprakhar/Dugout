@@ -22,8 +22,8 @@ export interface StatLine {
   teams?: string[];
   /** T20 matches (all competitions) the skills are based on. */
   n?: number;
-  /** What ratings read (see t20Skills): value per match above average, balls per match and sample weights. */
-  vb?: number; vw?: number; bpm?: number; wpm?: number; sb?: number; sw?: number;
+  /** What ratings read (rate.ts). */
+  vb?: number; vw?: number; bpm?: number; wpm?: number; sb?: number; sw?: number; long?: number[]; g?: number; pick?: true;
   /** Phase adjustments to the skills: batting [powerplay, middle, death], then bowling, added on top of bat/bowl. */
   ph?: number[];
   // ---- stat sheet (career before the auction; any field that would be 0 is left out) ----
@@ -194,18 +194,11 @@ export const BOWL_K = Number(process.env.BOWL_K ?? 1.1);
 /** Balls at which the record and the prior count equally. */
 const BAT_HALF = 140, BOWL_HALF = 170, PHASE_HALF = 400;
 /**
- * For ratings, a record counts in full only with a real sample: the rating shrinks it towards a prior with
- * these many effective balls on the other side (at the defaults a 600-ball batting record counts half), so one
- * hot season can't make an elite rating. Tuned with scripts/fit-ratings.ts against the consensus check list.
- */
-export const RATE_BAT_BALLS = Number(process.env.RATE_BAT_BALLS ?? 600), RATE_BOWL_BALLS = Number(process.env.RATE_BOWL_BALLS ?? 480);
-
-/**
  * Skills from a player's whole T20 record before the auction (scripts/data/t20.ts): league- and
  * environment-adjusted impact per ball, recent seasons weighted more, shrunk towards the role-and-status
  * prior by sample size. Phase adjustments say how much better or worse he is in each phase than overall.
  */
-export function t20Skills(rec: T20Record, role: Role, rating: number, styleType?: 'pace' | 'spin'): Pick<StatLine, 'bat' | 'bowl' | 'bowlType' | 'keeper' | 'n' | 'ph' | 'vb' | 'vw' | 'bpm' | 'wpm' | 'sb' | 'sw'> {
+export function t20Skills(rec: T20Record, role: Role, rating: number, styleType?: 'pace' | 'spin'): Pick<StatLine, 'bat' | 'bowl' | 'bowlType' | 'keeper' | 'n' | 'ph'> {
   const prior = priorSkills(role, rating);
   const tot = (a: number[]) => a[0]! + a[1]! + a[2]!;
   const mean = (v: number[], b: number[]) => (tot(b) > 0 ? (v[0]! * b[0]! + v[1]! * b[1]! + v[2]! * b[2]!) / tot(b) : 0);
@@ -219,15 +212,10 @@ export function t20Skills(rec: T20Record, role: Role, rating: number, styleType?
   const ph = [...off(rec.bat, rec.batEff, batIdx, BAT_K, wb), ...off(rec.bowl, rec.bowlEff, bowlIdx, BOWL_K, ww)].map(x => Math.round(x * 100) / 100);
   let bowlType: 'pace' | 'spin' = styleType ?? (role === 'SPIN' ? 'spin' : 'pace');
   if (!styleType && rec.bowled >= 60 && role !== 'SPIN' && role !== 'PACE') bowlType = rec.midShare > 0.62 ? 'spin' : 'pace';
-  // value per match for ratings: shrunk impact per ball × balls per match (recency-weighted, like the impact)
-  const perMatch = (balls: number[]) => (rec.wm > 0 ? tot(balls) / rec.wm : 0);
-  // the record as it stands, and how far to trust it (the rating shrinks towards a prior by these weights)
-  const vb = rec.rate.bat * rec.rate.bpm, vw = rec.rate.bowl * rec.rate.wpm;
-  const sb = bEff / (bEff + RATE_BAT_BALLS), sw = wEff / (wEff + RATE_BOWL_BALLS);
   return {
     bat: round(clamp(bat, 0.03, 1.05)), bowl: round(clamp(bowl, 0, 1.05)), bowlType,
     ...(rec.stumpings >= 3 ? { keeper: true } : {}),
-    n: rec.n, vb: round(vb), vw: round(vw), bpm: round(rec.rate.bpm), wpm: round(rec.rate.wpm), sb: round(sb), sw: round(sw),
+    n: rec.n,
     ...(ph.some(x => Math.abs(x) >= 0.01) ? { ph } : {}),
   };
 }
@@ -239,7 +227,5 @@ export function phaseBowlType(p: CsPerson | null, before: number): 'pace' | 'spi
   for (const [y, s] of p.seasons) if (y < before) { b += s.bowl.b; mid += s.bowl.mid; }
   return b >= 60 ? (mid / b > 0.62 ? 'spin' : 'pace') : undefined;
 }
-
-export { ratingFromSkills } from '../../src/engine/rating';
 
 const round = (x: number) => Math.round(x * 1000) / 1000;

@@ -1,7 +1,7 @@
 // Builds the all-time draft's player pools from the season folders: npm run data:draft
 //
 // Writes data/draft/<variant>/ as season folders the loader treats like any other season:
-//   peak/  every player at his best three seasons in a row (or his whole career)
+//   peak/  every player at his best three years of T20 cricket (or his whole career)
 //   2008/ … 2026/  everyone as he was in that IPL season
 // plus data/draft/index.json, their catalog entries.
 //
@@ -14,10 +14,10 @@
 // stretch S−3 to S−1. Skills are relative to each season's run environment, so eras compare fairly.
 //
 //   Peak: from data/peaks.json (npm run data:seasons -- <sources> draft; build-seasons.ts peakLines): his
-//         best run of three consecutive IPL seasons with a real sample, his T20 cricket in those seasons
-//         only, or his whole career when he has no such run, rated on its sample. Shown as "Peak:
-//         2016–2018" or "Career: 2008–2011". The few players Cricsheet's T20 files can't be matched to
-//         fall back to their best season-folder line (career to date, at least MIN_M IPL matches).
+//         best three years of T20 cricket with a real sample, whether or not he played the IPL in them, or
+//         his whole career when he has no such run, rated on its sample. Shown as "Peak: 2016–2018" or
+//         "Career: 2008–2011". The few players Cricsheet's T20 files can't be matched to fall back to their
+//         best season-folder line (career to date, at least MIN_M IPL matches).
 //   As of Y: the line at the end of season Y (from Y+1's stats.json) for everyone who played in Y;
 //         players under contract in Y without such a line (didn't play, or left the IPL after Y) get
 //         their line going into Y. Shown as "As of Y".
@@ -290,7 +290,7 @@ function write(key: string, year: number | null, list: Version[]) {
       notes: [
         year
           ? `Everyone under an IPL contract in ${year}, as they were then: the IPL record and all-T20 skills at the end of the ${year} season (going into ${year} for those who didn't play it).`
-          : 'Every player with an IPL match in our data, at his best run of three consecutive IPL seasons (his T20 cricket in those seasons, at least 300 balls faced or 240 bowled), or over his whole career when he has no such run.',
+          : 'Every player with an IPL match in our data, at his best three years in a row of T20 cricket anywhere (at least 300 balls faced or 240 bowled), or over his whole career when he has no such run.',
         'Players who retired before the IPL began are not in the pool.',
         `The season is played with ${MODERN} scoring at neutral grounds: 14 league games each, then the playoffs.`,
       ],
@@ -324,7 +324,7 @@ export default { season, teams, pool, results, sim, stats } as unknown as Season
     season: id, type: 'mega', auctionDate: '2026-12-22', venue: 'All-time draft',
     teams: modernTeams.map(t => ({ id: t.id, name: t.name, colors: t.colors })),
     pool: pool.length, sold: 0, purseLakh: purse, retained: 0, rtm: false, impactPlayer: true, soldOnly: false,
-    blurb: year ? `Everyone who was in the IPL in ${year}, as they were that season.` : 'Every IPL player at his best three seasons. Build the all-time XI.',
+    blurb: year ? `Everyone who was in the IPL in ${year}, as they were that season.` : 'Every IPL player at his best three years. Build the all-time XI.',
   };
 }
 

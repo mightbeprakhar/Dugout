@@ -96,7 +96,7 @@ function Setup({ shared, initialSeason, onStart }: { shared: boolean; initialSea
           {shared ? 'Pick up to three franchises' : 'Pick your franchise'}
         </h1>
         <p className="copy mt-3 max-w-[64ch] text-base text-fg-2 lg:text-lg">
-          {all && `The all-time draft: ${draftYear(season) ? `everyone who was in the IPL in ${draftYear(season)}, as they were that season` : 'every IPL player at his best three-season stretch'}, for today’s ten franchises with empty squads. `}
+          {all && `The all-time draft: ${draftYear(season) ? `everyone who was in the IPL in ${draftYear(season)}, as they were that season` : 'every IPL player at his best three years'}, for today’s ten franchises with empty squads. `}
           {shared
             ? 'Everyone shares this screen. Each player bids with their own key: 1, 2 or 3, or their own button.'
             : all

@@ -19,7 +19,7 @@ To play online rooms with phones on the same Wi‑Fi, open `http://<your-compute
 - **Pass and play**: up to three people on one screen, each with their own bid button and key (1, 2, 3).
 - **Online rooms**: create a room, share the link or the 5-letter code, friends claim franchises from their phones. Unclaimed franchises are AI. The room server runs the hammer clock so everyone sees the same countdown; if the host leaves, someone else becomes host and the auction carries on. Dropped connections rejoin as the same person.
 
-**All-time draft**: every IPL player from 2008 to 2026 in one auction, for today's ten franchises with empty squads: build the all-time XI. Each player comes at his best three-season stretch ("Peak: 2016–2018") or, if the host picks a year, as he was that season ("As of 2013"); his card shows that version's record. Players who retired before the IPL began aren't in the pool yet. The host sets the squad size (12–25, default 18), overseas players in the squad (8) and in an XI (4), the purse (default ₹90 Cr) and the timer. Marquee sets come first, then capped players by role, then the rest, with an accelerated round for the unsold. The season after uses today's scoring at neutral grounds: a 14-game league and the playoffs. Pick the "All-time draft" card on the home page or in any season picker; it works solo, on one screen and online.
+**All-time draft**: every IPL player from 2008 to 2026 in one auction, for today's ten franchises with empty squads: build the all-time XI. Each player comes at his best three years of T20 cricket ("Peak: 2016–2018") or, if the host picks a year, as he was that season ("As of 2013"); his card shows that version's record. Players who retired before the IPL began aren't in the pool yet. The host sets the squad size (12–25, default 18), overseas players in the squad (8) and in an XI (4), the purse (default ₹90 Cr) and the timer. Marquee sets come first, then capped players by role, then the rest, with an accelerated round for the unsold. The season after uses today's scoring at neutral grounds: a 14-game league and the playoffs. Pick the "All-time draft" card on the home page or in any season picker; it works solo, on one screen and online.
 
 **Retentions**: before the hammer, choose "As it really happened" (real squads and purses) or "Pick your own" (the default in rooms). With Pick your own, every human franchise gets last season's squad with each player's contract salary, rating and record, and decides who stays:
 
@@ -58,7 +58,7 @@ npm run build
 npm run sim -- 0.7 50 2018     # AI-only auctions vs reality (season optional)
 npm run season -- 1000 0.7 2025 # AI-only auction, then 1,000 simulated seasons
 npm run sim:draft -- 40 85,90,95 # AI-only all-time drafts at each purse (₹ Cr)
-npm run fit:ratings              # rating fit and checks: top 30, consensus check list, spread by role
+npm run fit:ratings              # rating fit and checks: spread per season, capped players under 60 and why, top 30, check list
 ```
 
 Season data is built by `scripts/data/` (see its README); player photos by `npm run data:photos`. See `ARCHITECTURE.md` for the architecture and the rules of the codebase.

@@ -61,10 +61,12 @@ export interface PlayerStats {
   bowlType: BowlType;
   /** T20 matches (every competition) the skills are based on. */
   n?: number;
-  /** Batting and bowling value per match, what ratings read (scripts/data/skills.ts t20Skills). */
+  /** What ratings read (scripts/data/rate.ts; engine/rating.ts RatingInput): batting and bowling value per match in his recent record. */
   vb?: number; vw?: number;
   /** Balls faced and bowled per T20 match in the same record, and how far a rating trusts each side (0–1). */
   bpm?: number; wpm?: number; sb?: number; sw?: number;
+  /** His longer record [vb, vw, bpm, wpm, balls faced, balls bowled], his standing (rating.ts BASELINE), and whether the recent record is a peak window. */
+  long?: number[]; g?: number; pick?: true;
   /** Phase adjustments added to bat/bowl: batting [powerplay, middle, death], then bowling. */
   ph?: number[];
   /** All-time draft legends: the [bat, bowl] the sim plays him at instead (rating.ts legendSkills). */

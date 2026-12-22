@@ -1,6 +1,8 @@
 // Shared types for season data and auction state.
 // Money is always an integer number of lakh (1 crore = 100 lakh). Never use floats for money.
 
+import type { RatingInput } from './rating';
+
 export type Role = 'BAT' | 'WK' | 'AR' | 'PACE' | 'SPIN';
 export type Status = 'capped' | 'uncapped' | 'associate';
 export type TeamId = string;
@@ -20,8 +22,8 @@ export interface PoolPlayer {
   prevTeam?: TeamId;
   /** Teams in this auction he played for in earlier IPL seasons, most recent last (from Cricsheet). */
   played?: TeamId[];
-  /** Sim skills from his IPL record before the auction (stats.json), when he has one. */
-  skill?: { bat: number; bowl: number; m: number; bf?: number; bb?: number; vb?: number; vw?: number; bpm?: number; wpm?: number; sb?: number; sw?: number };
+  /** What his rating reads from his T20 record before the auction (stats.json), when he has one. */
+  skill?: RatingInput;
   /** All-time draft: which version of him this is. Peak: his best stretch, from–to; asOf: as he was in one season (from = to). */
   ver?: { from: number; to: number; asOf?: true; pre?: true; whole?: true };
   /** All-time draft, peak pool: why he counts as a legend, which lifts his rating (rating.ts legendRating). */
@@ -37,6 +39,8 @@ export interface RetainedPlayer {
   role: Role;
   overseas: boolean;
   ratingEstimate: number; // from his record or retention price, both known before the auction
+  /** The estimate comes from his record (no price was announced): npm run data:ratings refreshes it with the rating model. */
+  byRecord?: true;
 }
 
 export interface TeamSeason {
@@ -156,8 +160,8 @@ export interface SquadPlayer {
   free?: true;
   /** Real pick order among the kept players (mega). */
   order?: number;
-  /** Sim skills from his IPL record before this auction (added by the loader from stats.json). */
-  skill?: { bat: number; bowl: number; m: number; bf?: number; bb?: number; vb?: number; vw?: number; bpm?: number; wpm?: number; sb?: number; sw?: number };
+  /** What his rating reads from his T20 record before this auction (added by the loader from stats.json). */
+  skill?: RatingInput;
   played?: TeamId[];
 }
 

@@ -6,6 +6,7 @@ import { availableSeasons, getSeason, getSeasonModel } from '../src/data/all';
 import { COMPS } from '../src/data/comps';
 import { buildT20, envAt, leagueFactors, ratingImpact, recordAt, SET_FROM, settledAt, type CsMatch, type PM } from '../scripts/data/t20';
 import { t20Skills } from '../scripts/data/skills';
+import { peakWindows, rateAt, rateRecord, standingAt } from '../scripts/data/rate';
 import { profileFor } from '../src/sim/model';
 
 const DIR = join(import.meta.dirname, '../data/seasons');
@@ -95,6 +96,44 @@ describe('all-T20 ratings use matches before the auction only', () => {
       expect(rb, id).toEqual(ra);
       if (ra) expect(t20Skills(rb!, 'BAT', 60)).toEqual(t20Skills(ra, 'BAT', 60));
     }
+  });
+
+  it('nor does it change what ratings read: the recent record, the longer one and his standing', () => {
+    const a = buildT20(before), b = buildT20([...before, ...after]);
+    for (const id of ['id-Ace', 'id-Rookie', 'id-Spinner', 'id-Quick']) expect(rateAt(b, id, D, { status: 'capped' }), id).toEqual(rateAt(a, id, D, { status: 'capped' }));
+  });
+
+  it('weighs a match by its age in the recent record, and not in the longer one', () => {
+    const t = buildT20([
+      { dir: 'ipl', m: match('2021-04-10', ['Mumbai Indians', 'Chennai Super Kings'], 'Fader', 'X', 2, 1) },
+      { dir: 'ipl', m: match('2024-04-11', ['Mumbai Indians', 'Chennai Super Kings'], 'Fader', 'Y', 0, 4) },
+      { dir: 'ipl', m: match('2024-04-12', ['Mumbai Indians', 'Chennai Super Kings'], 'Par', 'Z', 1, 2) },
+    ]);
+    const recent = rateRecord(t, 'id-Fader', D, { halfLife: 365 })!, flat = rateRecord(t, 'id-Fader', D)!;
+    expect(recent.vb).toBeLessThan(flat.vb);
+    expect(recent.n).toBe(flat.n);
+    const f = rateAt(t, 'id-Fader', D, { status: 'uncapped' })!;
+    expect(f.vb).toBeLessThan(f.long![0]!);
+  });
+
+  it('standing comes from T20Is before the date, then the register', () => {
+    const t20i = Array.from({ length: 20 }, (_, i) => ({ dir: 't20s', m: match(`2023-01-${String(i + 1).padStart(2, '0')}`, ['India', 'Australia'], 'Regular', 'Foe', 1, 2) }));
+    const t = buildT20([...before, ...t20i]);
+    expect(standingAt(t, 'id-Regular', D, {})).toBe(0);
+    expect(standingAt(t, 'id-Regular', '2023-01-05', {})).toBe(1); // four so far
+    expect(standingAt(t, 'id-Ace', D, { status: 'capped' })).toBe(1);
+    expect(standingAt(t, 'id-Ace', D, { status: 'uncapped' })).toBe(3);
+  });
+
+  it('a peak is any three years with a real sample, IPL or not; without one, the whole career', () => {
+    const run = (from: number, n: number, dir: string, teams: [string, string]) => Array.from({ length: n }, (_, i) => ({ dir, m: match(`${from + (i % 3)}-12-${String(1 + (i % 28)).padStart(2, '0')}`, teams, 'Peaker', 'Foe', 2, 1) }));
+    const t = buildT20([...run(2014, 24, 'bbl', ['Perth Scorchers', 'Sydney Sixers']), { dir: 'ipl', m: match('2024-04-10', ['Mumbai Indians', 'Chennai Super Kings'], 'Peaker', 'Q', 1, 2) }]);
+    const w = peakWindows(t, 'id-Peaker', '2027-03-01', { status: 'capped' })!;
+    expect(w.windows.length).toBeGreaterThan(0);
+    for (const x of w.windows) { expect(x.to - x.from).toBe(2); expect(x.rate.pick).toBe(true); expect(x.rate.long).toBeDefined(); }
+    expect(w.windows.some(x => x.from === 2014 && x.rec.ipl === 0)).toBe(true);
+    expect(w.whole.long).toBeUndefined();
+    expect(peakWindows(t, 'id-Q', '2027-03-01', {})!.windows).toEqual([]);
   });
 
   it('counts every competition and keeps their records apart', () => {

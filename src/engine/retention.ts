@@ -11,7 +11,7 @@
 // on: released players join the pool, kept ones leave it, purses and RTM cards follow the choices.
 
 import type { PlayerId, PoolPlayer, Retentions, RetainedPlayer, Role, SeasonData, SquadPlayer, TeamId, TeamSeason, TeamSquad } from './types';
-import { freeMarketValue, marketScale, preAuctionRating } from './rating';
+import { freeMarketValue, marketScale, preAuctionRating, ratingFromSkills } from './rating';
 
 export const choosable = (p: SquadPlayer) => p.real !== 'traded' && p.real !== 'left';
 
@@ -37,7 +37,7 @@ export function realRetentions(data: SeasonData): Retentions {
 
 const ratings = new WeakMap<SeasonData, Map<PlayerId, number>>();
 
-/** A squad player's rating as of the auction: his IPL record before it, else his retention or pool rating, else his salary. */
+/** A squad player's rating as of the auction: his T20 record before it, else his retention or pool rating, else his salary. */
 export function squadRating(data: SeasonData, p: SquadPlayer): number {
   let m = ratings.get(data);
   if (!m) {
@@ -46,7 +46,7 @@ export function squadRating(data: SeasonData, p: SquadPlayer): number {
     for (const q of data.pool) m.set(q.id, preAuctionRating(q, data.rules.minPlayerPriceLakh, q.skill));
     ratings.set(data, m);
   }
-  if (p.skill) return preAuctionRating({ basePriceLakh: 0, status: p.status, role: p.role, set: '' }, data.rules.minPlayerPriceLakh, p.skill);
+  if (p.skill) return ratingFromSkills(p.role, p.skill); // no base price: he isn't in the register
   return m.get(p.id) ?? preAuctionRating({ basePriceLakh: Math.min(200, Math.max(data.rules.minPlayerPriceLakh, p.salaryLakh)), status: p.status, role: p.role, set: '' }, data.rules.minPlayerPriceLakh);
 }
 

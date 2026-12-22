@@ -7,6 +7,7 @@
 // The room server, scripts and tests import src/data/all.ts, which registers every season up front.
 
 import type { PoolPlayer, RealResult, RetentionRules, Rules, SeasonData, TeamSeason, TeamSquad } from '../engine/types';
+import type { RatingInput } from '../engine/rating';
 import type { PlayerStats, SeasonModel, SimFile, Venue } from '../sim/model';
 import catalog from '../../data/seasons/index.json';
 import draftCatalog from '../../data/draft/index.json';
@@ -54,7 +55,13 @@ export const latestSeason = availableSeasons[0]!;
 const draftMetas = draftCatalog as SeasonMeta[];
 
 /** What a pool player's rating reads from his stats line (src/engine/rating.ts RatingInput). */
-const skillOf = (st: PlayerStats) => ({ bat: st.bat, bowl: st.bowl, m: st.m, bf: st.bf, bb: st.bb, ...(st.vb !== undefined ? { vb: st.vb } : {}), ...(st.vw !== undefined ? { vw: st.vw } : {}), ...(st.bpm !== undefined ? { bpm: st.bpm, wpm: st.wpm, sb: st.sb, sw: st.sw } : {}) });
+const skillOf = (st: PlayerStats): RatingInput => {
+  const out: RatingInput = { bat: st.bat, bowl: st.bowl, m: st.m, bf: st.bf, bb: st.bb };
+  for (const k of ['vb', 'vw', 'bpm', 'wpm', 'sb', 'sw', 'g'] as const) if (st[k] !== undefined) out[k] = st[k];
+  if (st.long) out.long = st.long;
+  if (st.pick) out.pick = true;
+  return out;
+};
 
 export function getSeasonMeta(year: number): SeasonMeta {
   const m = metas.find(x => x.season === year) ?? draftMetas.find(x => x.season === year);

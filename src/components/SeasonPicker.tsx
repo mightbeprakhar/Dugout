@@ -160,7 +160,7 @@ function DraftCard({ selected, disabled, compact, onClick }: { selected: boolean
       <span className="mt-2.5 flex h-1.5 gap-px" aria-hidden="true">
         {m.teams.map(t => <span key={t.id} className="flex-1" style={{ background: t.colors.primary }} />)}
       </span>
-      {!compact && <span className="copy mt-2 line-clamp-3 text-sm leading-snug text-fg-2">Every IPL player at his best three seasons, for today’s ten franchises. Build the all-time XI.</span>}
+      {!compact && <span className="copy mt-2 line-clamp-3 text-sm leading-snug text-fg-2">Every IPL player at his best three years, for today’s ten franchises. Build the all-time XI.</span>}
       <span className="mt-auto pt-2.5 text-[13px] font-semibold text-muted">{m.teams.length} teams · {m.pool} players</span>
     </button>
   );

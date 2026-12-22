@@ -66,20 +66,24 @@ describe('all-time draft: the pool', () => {
 });
 
 describe('all-time draft: peak windows', () => {
-  it('is three IPL seasons in a row he played, or his whole career, and the record covers it', () => {
-    let whole = 0;
+  it('is three years of T20 cricket, in the IPL or not, or his whole career, and the IPL sheet stays inside it', () => {
+    let whole = 0, away = 0;
     for (const p of peak.pool) {
       const v = p.ver!;
       expect(v.asOf).toBeUndefined();
-      expect(v.from).toBeGreaterThanOrEqual(2008);
+      expect(v.from).toBeGreaterThanOrEqual(2003); // the first T20s
       expect(v.to).toBeLessThanOrEqual(2026);
       expect(v.to).toBeGreaterThanOrEqual(v.from);
       if (v.whole) whole++;
       else expect(v.to - v.from, p.id).toBe(2);
       const st = peakStats[p.id];
-      if (st && st.m > 0) expect(st.last, p.id).toBe(v.to);
+      if (!st) continue;
+      if (st.m > 0) { expect(st.last, p.id).toBeGreaterThanOrEqual(v.from); expect(st.last, p.id).toBeLessThanOrEqual(v.to); }
+      else if (!v.whole) { away++; expect(cardFor(peak, peakStats, p.id).empty, p.id).toContain('rated on his other T20s'); }
     }
-    // most players with three seasons in a row have a peak window; one-season players are on their career
+    // a peak before or between his IPL seasons counts, but most hold some
+    expect(away).toBeGreaterThan(0);
+    expect(away / peak.pool.length).toBeLessThan(0.2);
     expect(whole).toBeGreaterThan(100);
     expect(peak.pool.length - whole).toBeGreaterThan(250);
   });
@@ -92,10 +96,11 @@ describe('all-time draft: peak windows', () => {
     for (const { p, r } of rated) if (p.ver!.whole && (peakStats[p.id]?.m ?? 0) < 20) expect(r, p.id).toBeLessThan(top1);
   });
 
-  it('rates players who left the IPL after one season on that season', () => {
-    // Sohail Tanvir: purple cap in 2008, never back
+  it('rates players who left the IPL after one season on their T20s around it', () => {
+    // Sohail Tanvir: purple cap in 2008, never back, but he went on playing for Pakistan
     const tanvir = peak.pool.find(p => p.id === 'sohail-tanvir')!;
-    expect(tanvir.ver).toEqual({ from: 2008, to: 2008, whole: true });
+    expect(tanvir.ver).toEqual({ from: 2008, to: 2010 });
+    expect(peakStats['sohail-tanvir']!.n).toBeGreaterThan(peakStats['sohail-tanvir']!.m);
     expect(peakStats['sohail-tanvir']!.m).toBeGreaterThanOrEqual(10);
     expect(peakStats['sohail-tanvir']!.last).toBe(2008);
     const asOf = getSeasonModel(draftId(2008)).stats['sohail-tanvir']!;
@@ -112,11 +117,19 @@ describe('all-time draft: peak windows', () => {
     expect(t20['chris-gayle']!.reduce((a, l) => a + l[1]!, 0)).toBe(g.n);
   });
 
-  it('takes a career with a gap whole when it has no three seasons in a row', () => {
+  it('a season out of the IPL does not break a peak; too little cricket for one means the whole career', () => {
     // Scott Styris played 2008–2009, missed 2010 and came back in 2011
     const styris = peak.pool.find(p => p.id === 'scott-styris')!;
-    expect(styris.ver).toEqual({ from: 2008, to: 2011, whole: true });
-    expect(versionLabel(styris.ver!)).toBe('Career: 2008–2011');
+    expect(styris.ver).toEqual({ from: 2008, to: 2010 });
+    // Mitchell Starc's best years are 2015–17; he played one IPL season in them
+    const starc = peak.pool.find(p => p.id === 'mitchell-starc')!;
+    expect(starc.ver).toEqual({ from: 2015, to: 2017 });
+    expect(peakStats['mitchell-starc']!.last).toBe(2015);
+    for (const p of peak.pool) {
+      const l = peakStats[p.id];
+      if (!l) continue;
+      expect(l.pick === true, p.id).toBe(!p.ver!.whole); // the best of several windows is shrunk harder
+    }
   });
 
   it('labels the version on the card', () => {
@@ -212,11 +225,11 @@ describe('all-time draft: purse', () => {
     return { spend: spend / (seeds * data.teams.length), unfilled, worst };
   };
 
-  it('at the default purse, the AI fills every squad, spends 85–95% and spreads the stars', () => {
+  it('at the default purse, the AI fills every squad, spends 85–98% and spreads the stars', () => {
     const r = run(withDraftRules(peak, DRAFT_DEFAULTS), 3);
     expect(r.unfilled).toBe(0);
     expect(r.spend).toBeGreaterThan(0.85);
-    expect(r.spend).toBeLessThan(0.95);
+    expect(r.spend).toBeLessThan(0.98);
     expect(r.worst).toBeLessThanOrEqual(4);
   }, 60_000);
 

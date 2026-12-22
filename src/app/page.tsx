@@ -42,7 +42,7 @@ export default function Home() {
           <h1 className="mt-2 text-[44px] font-bold leading-[0.95] lg:text-[72px]">{all ? 'The all-time draft' : `The IPL ${meta.season} auction`}</h1>
           <p className="copy mt-4 max-w-[60ch] text-lg text-fg-2">
             {all
-              ? `${meta.pool} players at their best three-season stretch, ${meta.teams.length} franchises with empty squads and ${money(DRAFT_DEFAULTS.purseLakh)} each. Build the all-time XI with your friends, then a season played with today’s scoring decides who got it right.`
+              ? `${meta.pool} players at their best three years, ${meta.teams.length} franchises with empty squads and ${money(DRAFT_DEFAULTS.purseLakh)} each. Build the all-time XI with your friends, then a season played with today’s scoring decides who got it right.`
               : <>Run the real auction again with your friends. {meta.soldOnly ? `All ${meta.pool} players who were sold` : `${meta.pool} players`}, {meta.teams.length} franchises with their real {meta.type === 'mega' ? 'retentions' : 'squads'} and purses, and AI war rooms that bid like the real ones did.</>}
           </p>
         </section>

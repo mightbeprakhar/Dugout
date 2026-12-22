@@ -18,6 +18,7 @@
     "data:calibrate": "tsx scripts/data/calibrate.ts",
     "data:countries": "tsx scripts/data/fill-countries.ts",
     "data:photos": "NODE_USE_ENV_PROXY=1 tsx scripts/data/photos.ts",
+    "data:ratings": "tsx scripts/data/rate-lines.ts",
     "data:squads": "tsx scripts/data/build-squads.ts",
     "data:draft": "tsx scripts/data/build-draft.ts",
     "fit:ratings": "tsx scripts/fit-ratings.ts",

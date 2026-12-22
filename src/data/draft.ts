@@ -97,6 +97,6 @@ export function seasonTitle(season: number): string {
 export function versionLabel(ver: { from: number; to: number; asOf?: true; pre?: true; whole?: true }): string {
   if (ver.asOf) return `As of ${ver.to}`;
   const span = ver.from === ver.to ? String(ver.from) : `${ver.from}–${ver.to}`;
-  // no run of three seasons in a row: his whole career, rated on its sample
+  // no three years with a real sample: his whole T20 career, rated on its sample
   return ver.whole ? `Career: ${span}` : `Peak: ${span}`;
 }

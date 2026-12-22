@@ -126,7 +126,7 @@ export function bid(data: SeasonData, state: AuctionState, teamId: TeamId): Resu
 // ---------- setup ----------
 
 /**
- * A player's rating as of the auction: his IPL record before it, else base price, status, role and set.
+ * A player's rating as of the auction: his T20 record before it, else base price, status, role and set.
  * Never the real result (results.json): see src/engine/rating.ts.
  */
 export function estimateRating(data: SeasonData, p: PoolPlayer): number {
@@ -136,7 +136,7 @@ export function estimateRating(data: SeasonData, p: PoolPlayer): number {
 
 /** The same without the all-time draft's lift for legends: what his record alone says. */
 export function recordRating(data: SeasonData, p: PoolPlayer): number {
-  // a draft's base prices come from the ratings themselves, so its records shrink towards the fixed prior
+  // a draft's base prices come from the ratings themselves, so they can't be a part of them
   if (data.draft && p.skill) return ratingFromSkills(p.role, p.skill);
   return preAuctionRating(p, data.rules.minPlayerPriceLakh, p.skill);
 }

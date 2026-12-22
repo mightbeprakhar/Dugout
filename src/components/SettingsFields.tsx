@@ -102,7 +102,7 @@ export function DraftOptions({ season, rules, onSeason, onRules, disabled }: {
           <span className="text-sm font-semibold text-muted">{meta.pool} in the pool</span>
         </span>
         <div className="grid grid-cols-2 gap-1.5" role="radiogroup" aria-label="Which version of each player">
-          {([[null, 'At their peak', 'Best three-season stretch'], [year ?? lastYear, 'As of a year', 'Everyone as they were then']] as const).map(([y, t, sub]) => {
+          {([[null, 'At their peak', 'Best three years of T20s'], [year ?? lastYear, 'As of a year', 'Everyone as they were then']] as const).map(([y, t, sub]) => {
             const on = (y === null) === (year === null);
             return (
               <button key={t} role="radio" aria-checked={on} disabled={disabled} onClick={() => onSeason(draftId(y))}

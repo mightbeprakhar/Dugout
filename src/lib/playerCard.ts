@@ -172,7 +172,7 @@ export function cardFor(data: SeasonData, stats: Record<string, PlayerStats>, id
     ex,
     headline: st && st.m > 0 ? headline(role, st) : null,
     record: st && st.m > 0 ? recordFor(role, st) : null,
-    empty: st && st.m > 0 ? null : pool?.ver ? `No IPL matches ${upTo(pool.ver)}` : `No IPL matches before this auction${status ? ` · ${STATUS[status]}` : ''}`,
+    empty: st && st.m > 0 ? null : pool?.ver ? `No IPL matches ${upTo(pool.ver)}${pool.ver.asOf ? '' : ': rated on his other T20s then'}` : `No IPL matches before this auction${status ? ` · ${STATUS[status]}` : ''}`,
     sections: st ? sections(st) : [],
     ...(pool?.ver ? { ver: { label: versionLabel(pool.ver), to: pool.ver.to, upTo: upTo(pool.ver), note: verNote(pool.ver) } } : {}),
     ...(pool?.legend ? { legend: { why: pool.legend, record: recordRating(data, pool) } } : {}),
@@ -184,7 +184,7 @@ const span = (v: NonNullable<PoolPlayer['ver']>) => (v.from === v.to ? `in ${v.f
 const upTo = (v: NonNullable<PoolPlayer['ver']>) => (v.asOf ? (v.pre ? `before ${v.to}` : `by the end of ${v.to}`) : span(v));
 const verNote = (v: NonNullable<PoolPlayer['ver']>) => v.asOf
   ? `As he was then: matches ${v.pre ? `before the ${v.to} season` : `to the end of the ${v.to} season`} only.`
-  : `${v.whole ? 'His whole IPL career' : 'His best three seasons in a row'}: matches ${v.from === v.to ? `in ${v.from}` : `from ${v.from} to ${v.to}`} only, the T20s too.`;
+  : `${v.whole ? 'His whole T20 career' : 'His best three years in T20 cricket, in the IPL or not'}: matches ${v.from === v.to ? `in ${v.from}` : `from ${v.from} to ${v.to}`} only.`;
 
 /** How the rating was reached, for the small note under it. */
 export function basisNote(c: Pick<CardData, 'basis' | 'legend'>): string {
