@@ -83,7 +83,7 @@ interface Delivery {
 export interface CsMatch {
   info: {
     dates: string[]; season: string | number; teams: string[]; players: Record<string, string[]>;
-    registry: { people: Record<string, string> }; balls_per_over?: number; overs?: number; gender?: string;
+    registry: { people: Record<string, string> }; balls_per_over?: number; overs?: number; gender?: string; event?: { name?: string };
   };
   innings: { team: string; super_over?: boolean; overs: { over: number; deliveries: Delivery[] }[] }[];
 }
@@ -103,6 +103,8 @@ export interface PM {
   /** Bowling: runs conceded, legal balls, wickets by phase. */
   wr: number[]; wb: number[]; ww: number[];
   st: number;
+  /** A T20 World Cup match (the finals tournament, not the qualifiers). */
+  wc?: true;
 }
 
 export interface Env {
@@ -147,6 +149,9 @@ export function compOf(dir: string, m: CsMatch): number {
   return i;
 }
 
+/** The T20 World Cup under its three names; qualifiers have longer ones. */
+const WORLD_CUP = /^(ICC Men['’]s T20 World Cup|ICC World Twenty20|World T20)$/;
+
 /** Folds matches into per-player match lines and per-environment totals. Pure: tests feed it made-up matches. */
 export function buildT20(matches: { dir: string; m: CsMatch }[]): T20 {
   const people = new Map<string, PM[]>();
@@ -163,13 +168,13 @@ export function buildT20(matches: { dir: string; m: CsMatch }[]): T20 {
     const key = `${COMPS[c]!.code}|${m.info.season}`;
     const T = { br: z3(), bb: z3(), bo: z3(), wr: z3(), wb: z3(), ww: z3() };
     const S = new Array(9 * BANDS).fill(0) as number[];
-    const reg = m.info.registry.people;
+    const reg = m.info.registry.people, wc = WORLD_CUP.test(m.info.event?.name ?? '');
     const lines = new Map<string, PM>();
     const line = (name: string, team = ''): PM => {
       const id = reg[name] ?? `name:${name}`;
       let l = lines.get(id);
       if (!l) {
-        l = { date: m.info.dates[0]!, c, env: key, team, br: z3(), bb: z3(), bo: z3(), bs: new Array(3 * BANDS).fill(0) as number[], inn: 0, hs: 0, wr: z3(), wb: z3(), ww: z3(), st: 0 };
+        l = { date: m.info.dates[0]!, c, env: key, team, br: z3(), bb: z3(), bo: z3(), bs: new Array(3 * BANDS).fill(0) as number[], inn: 0, hs: 0, wr: z3(), wb: z3(), ww: z3(), st: 0, ...(wc ? { wc: true as const } : {}) };
         lines.set(id, l);
         let s = names.get(id);
         if (!s) names.set(id, (s = new Set()));
@@ -373,6 +378,60 @@ export function leagueFactors(t: T20, before: string): Factor[] {
     };
   });
 }
+
+/**
+ * The same gaps for ratings, from everyone who moved between any two competitions, not only those with an IPL
+ * season: a man who plays the Blast and T20Is ties those two together, and T20Is are tied to the IPL. Each
+ * player's year (1 March to the end of February) has one level, each competition one gap, and the gaps are the
+ * least-squares fit of impact per ball = level + gap, weighted by balls, in ratingImpact's units. That is ten
+ * times the pairs for leagues few IPL players visit, and it doesn't rest on the few the IPL picked from them.
+ * Shrunk towards PRIOR by PRIOR_BALLS like leagueFactors(), which the sim's skills keep using.
+ */
+export function rateFactors(t: T20, before: string): { bat: number; bowl: number; movers: number }[] {
+  const settled = settledAt(t, before), n = COMPS.length;
+  const side = () => ({ A: COMPS.map(() => new Array<number>(n).fill(0)), b: new Array<number>(n).fill(0) });
+  const eq = { bat: side(), bowl: side() }, movers = COMPS.map(() => new Set<string>());
+  for (const [id, list] of t.people) {
+    if (!list.length || list[0]!.date >= before || list.every(l => l.c === list[0]!.c)) continue;
+    const years = new Map<number, Map<number, { bat: number; bb: number; bowl: number; wb: number }>>();
+    for (const l of list) {
+      if (l.date >= before) break;
+      const y = Number(l.date.slice(0, 4)) - (l.date.slice(5, 7) < '03' ? 1 : 0);
+      let m = years.get(y);
+      if (!m) years.set(y, (m = new Map()));
+      let q = m.get(l.c);
+      if (!q) m.set(l.c, (q = { bat: 0, bb: 0, bowl: 0, wb: 0 }));
+      const im = ratingImpact(l, envAt(t, l.env, before), settled);
+      q.bat += im.bat; q.bb += sum(l.bb); q.bowl += im.bowl; q.wb += sum(l.wb);
+    }
+    for (const m of years.values()) {
+      if (m.size < 2) continue;
+      for (const [k, v, w] of [['bat', 'bat', 'bb'], ['bowl', 'bowl', 'wb']] as const) {
+        const xs = [...m].filter(([, q]) => q[w] >= MOVER_MIN).map(([c, q]) => ({ c, v: q[v] / q[w], w: q[w] }));
+        if (xs.length < 2) continue;
+        const total = xs.reduce((a, x) => a + x.w, 0), mean = xs.reduce((a, x) => a + x.w * x.v, 0) / total;
+        for (const x of xs) {
+          movers[x.c]!.add(id);
+          eq[k].A[x.c]![x.c]! += x.w; eq[k].b[x.c]! += x.w * (x.v - mean);
+          for (const z of xs) eq[k].A[x.c]![z.c]! -= (x.w * z.w) / total;
+        }
+      }
+    }
+  }
+  const solve = ({ A, b }: ReturnType<typeof side>) => {
+    // the IPL's gap is 0; the prior counts as PRIOR_BALLS balls for each of the others
+    const M = A.slice(1).map((row, i) => [...row.slice(1).map((v, j) => v + (i === j ? PRIOR_BALLS : 0)), b[i + 1]! + PRIOR_BALLS * PRIOR[COMPS[i + 1]!.code]]);
+    for (let i = 0; i < M.length; i++) for (let k = 0; k < M.length; k++) if (k !== i) {
+      const f = M[k]![i]! / M[i]![i]!;
+      for (let j = i; j <= M.length; j++) M[k]![j]! -= f * M[i]![j]!;
+    }
+    return [0, ...M.map((row, i) => round4(row[M.length]! / row[i]!))];
+  };
+  const bat = solve(eq.bat), bowl = solve(eq.bowl);
+  return COMPS.map((_, c) => ({ bat: bat[c]!, bowl: bowl[c]!, movers: movers[c]!.size }));
+}
+/** A competition counts for a player's year with this many balls in it. */
+const MOVER_MIN = 30;
 
 // ---------- one player as of an auction ----------
 

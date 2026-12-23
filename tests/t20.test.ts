@@ -4,9 +4,10 @@ import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { availableSeasons, getSeason, getSeasonModel } from '../src/data/all';
 import { COMPS } from '../src/data/comps';
-import { buildT20, envAt, leagueFactors, ratingImpact, recordAt, SET_FROM, settledAt, type CsMatch, type PM } from '../scripts/data/t20';
+import { STATUS_FIX } from '../scripts/data/status';
+import { buildT20, COMP_INDEX, envAt, leagueFactors, PRIOR, rateFactors, ratingImpact, recordAt, SET_FROM, settledAt, type CsMatch, type PM } from '../scripts/data/t20';
 import { t20Skills } from '../scripts/data/skills';
-import { peakWindows, rateAt, rateRecord, standingAt } from '../scripts/data/rate';
+import { leagueWeight, peakWindows, rateAt, rateRecord, standingAt } from '../scripts/data/rate';
 import { profileFor } from '../src/sim/model';
 
 const DIR = join(import.meta.dirname, '../data/seasons');
@@ -123,6 +124,43 @@ describe('all-T20 ratings use matches before the auction only', () => {
     expect(standingAt(t, 'id-Regular', '2023-01-05', {})).toBe(1); // four so far
     expect(standingAt(t, 'id-Ace', D, { status: 'capped' })).toBe(1);
     expect(standingAt(t, 'id-Ace', D, { status: 'uncapped' })).toBe(3);
+  });
+
+  it("ratings' league gaps come from everyone who moved between leagues, and only from before the date", () => {
+    const d = (i: number) => String(1 + (i % 28)).padStart(2, '0');
+    // Mover bats far better in the Blast than in T20Is, never plays the IPL; Link ties T20Is to the IPL at the same level
+    const games = Array.from({ length: 60 }, (_, i) => [
+      { dir: 'ntb', m: match(`2022-06-${d(i)}`, ['Kent', 'Surrey'], 'Mover', 'Foe', 3, 1) },
+      { dir: 't20s', m: match(`2022-07-${d(i)}`, ['England', 'India'], 'Mover', 'Foe2', 1, 1) },
+      { dir: 't20s', m: match(`2022-08-${d(i)}`, ['England', 'India'], 'Link', 'Foe2', 1, 1) },
+      { dir: 'ipl', m: match(`2022-04-${d(i)}`, ['Mumbai Indians', 'Chennai Super Kings'], 'Link', 'Foe3', 1, 1) },
+      // filler, so the Blast's average isn't Mover's own
+      { dir: 'ntb', m: match(`2022-06-${d(i)}`, ['Essex', 'Sussex'], 'Local', 'Foe4', 1, 1) },
+    ]).flat();
+    for (const g of games) Object.assign(g.m.info.registry.people, { Partner: `id-partner-${g.dir}`, Other: `id-other-${g.dir}` }); // fillers don't travel
+    const later = [{ dir: 'ntb', m: match('2025-06-01', ['Kent', 'Surrey'], 'Mover', 'Foe', 0, 10) }];
+    const f = rateFactors(buildT20(games), D), blast = f[COMP_INDEX.BLAST]!;
+    expect(f[COMP_INDEX.IPL]).toMatchObject({ bat: 0, bowl: 0 });
+    expect(blast.bat).toBeGreaterThan(PRIOR.BLAST + 0.1);
+    expect(blast.movers).toBe(1);
+    expect(leagueFactors(buildT20(games), D)[COMP_INDEX.BLAST]!.players).toBe(0); // the IPL-only pairs can't see him
+    expect(rateFactors(buildT20([...games, ...later]), D)).toEqual(f);
+    expect(f[COMP_INDEX.PSL]!.bat).toBeCloseTo(PRIOR.PSL, 4); // nobody there: the prior
+    // and the further below the IPL, the less a ball there counts
+    expect(leagueWeight({ bat: 0, bowl: 0 })).toBe(1);
+    expect(leagueWeight(f[COMP_INDEX.BLAST]!)).toBeLessThan(leagueWeight(f[COMP_INDEX.T20I]!));
+    expect(leagueWeight({ bat: 0.4, bowl: 0.2 })).toBe(0);
+  });
+
+  it('corrected statuses are in the registers, each player in a set of his kind', () => {
+    for (const [y, fix] of Object.entries(STATUS_FIX)) {
+      const pool = json<{ id: string; status: string; set: string; lot: number }[]>(join(import.meta.dirname, `../data/seasons/${y}/pool.json`)), at = new Map(pool.map(p => [p.id, p]));
+      for (const id of fix.capped ?? []) expect(at.get(id)?.status, `${y} ${id}`).toBe('capped');
+      for (const id of fix.uncapped ?? []) expect(at.get(id)?.status, `${y} ${id}`).toBe('uncapped');
+      for (const id of [...(fix.capped ?? []), ...(fix.uncapped ?? [])]) expect(at.get(id)!.set.startsWith('U'), `${y} ${id}`).toBe(at.get(id)!.status === 'uncapped');
+      expect(pool.map(p => p.lot)).toEqual(pool.map((_, i) => i + 1));
+      expect(pool.filter((p, i) => i > 0 && p.set !== pool[i - 1]!.set).length, y).toBe(new Set(pool.map(p => p.set)).size - 1); // sets stay whole
+    }
   });
 
   it('a peak is any three years with a real sample, IPL or not; without one, the whole career', () => {

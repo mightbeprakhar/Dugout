@@ -131,7 +131,8 @@ export function bid(data: SeasonData, state: AuctionState, teamId: TeamId): Resu
  */
 export function estimateRating(data: SeasonData, p: PoolPlayer): number {
   const r = recordRating(data, p);
-  return data.draft && p.legend ? legendRating(r, p.legendLift) : r;
+  if (!data.draft) return r;
+  return p.legend ? legendRating(r, p.legendLift) : r + (p.intlLift ?? 0);
 }
 
 /** The same without the all-time draft's lift for legends: what his record alone says. */
@@ -180,10 +181,11 @@ export function createAuction(base: SeasonData, settings: Settings, seed: number
   }
   // The free market's view of each player: rating and base price only. The real price comes in only
   // through realism, in aiLimitsFor.
-  const rated = data.pool.map(p => ({ p, rating: estimateRating(data, p), basePriceLakh: p.basePriceLakh }));
+  const rated = data.pool.map(p => ({ p, rating: estimateRating(data, p), basePriceLakh: p.basePriceLakh, overseas: p.overseas }));
   const purse = data.teams.reduce((sum, t) => sum + t.purseLakh, 0);
   const open = data.teams.reduce((sum, t) => sum + Math.max(0, data.rules.squadMax - t.retained.length), 0);
-  const scale = marketScale(rated, purse, open) * (data.draft ? DRAFT_MARKET : 1);
+  const abroad = data.teams.reduce((sum, t) => sum + Math.max(0, data.rules.overseasMax - t.retained.filter(r => r.overseas).length), 0);
+  const scale = marketScale(rated, purse, open, abroad, data.teams.length) * (data.draft ? DRAFT_MARKET : 1);
   for (const { p, rating } of rated) {
     const noise = Math.exp(gauss(state) * 0.3);
     state.market[p.id] = { valueLakh: Math.round(freeMarketValue(rating, p.basePriceLakh, scale) * noise), rating };

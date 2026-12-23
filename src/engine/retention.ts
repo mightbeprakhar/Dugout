@@ -163,9 +163,9 @@ export function aiRetention(data: SeasonData, team: TeamId, realism: number, rnd
   const sq = squadOf(data, team);
   if (!sq) return [];
   const mega = data.retention!.rules.kind === 'mega';
-  const rated = data.pool.map(p => ({ rating: preAuctionRating(p, data.rules.minPlayerPriceLakh, p.skill), basePriceLakh: p.basePriceLakh }));
+  const rated = data.pool.map(p => ({ rating: preAuctionRating(p, data.rules.minPlayerPriceLakh, p.skill), basePriceLakh: p.basePriceLakh, overseas: p.overseas }));
   const purse = Object.values(data.retention!.teams).reduce((a, t) => a + t.capLakh, 0);
-  const scale = marketScale(rated, purse * (mega ? 0.85 : 0.35), data.teams.length * (mega ? data.rules.squadMax - 3 : 8));
+  const scale = marketScale(rated, purse * (mega ? 0.85 : 0.35), data.teams.length * (mega ? data.rules.squadMax - 3 : 8), data.teams.length * (mega ? data.rules.overseasMax - 1 : 3), data.teams.length);
   const cands = sq.players.filter(choosable).map(p => {
     const rating = squadRating(data, p);
     const worth = freeMarketValue(rating, data.rules.minPlayerPriceLakh, scale) * (0.85 + 0.3 * rnd());

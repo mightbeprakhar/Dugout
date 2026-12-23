@@ -11,13 +11,14 @@ import type { PoolPlayer, RealResult, Role, Rules, Status, TeamSeason } from '..
 import { franchiseOf, matchPerson, nameScore, norm, readCricsheet, readCsv, slug, type Cricsheet, type CsPerson } from './sources';
 import { iplWindow, phaseBowlType, REGISTER_MID, skillsFor, t20Skills, type StatLine } from './skills';
 import { COMPS, leagueFactors, readT20, recordAt, teamsBefore, type Factor, type T20 } from './t20';
-import { peakWindows, rateAt, type RateFields } from './rate';
-import { combinedValue, priorRating, ratingFromSkills, ratingFromValue } from '../../src/engine/rating';
+import { internationalAt, peakWindows, rateAt, type RateFields } from './rate';
+import { type IntlRecord, combinedValue, PEAK_CURVE, priorRating, ratingFromSkills, ratingFromValue } from '../../src/engine/rating';
 import { REPLACEMENTS_FROM_UNSOLD, UNSOLD, unsoldSources } from './unsold';
 import { FULL_NAMES } from './names';
 import { fillCountries } from './countries';
 import { CANON, unifyPlayers } from './identity';
 import { clash, pinned, readNames } from './people';
+import { fixStatuses } from './status';
 
 const SRC = process.argv[2];
 if (!SRC) { console.error('usage: tsx scripts/data/build-seasons.ts <sources-dir>'); process.exit(1); }
@@ -1313,7 +1314,7 @@ function seasonEnds() {
  * weighted the same) with a real sample (rate.ts PEAK_MIN), the one with the best rating; of equal ones, the
  * one with the most IPL matches, then the latest. A player with no such window is taken over his whole T20
  * career. The IPL sheet on the card covers the window only.
- * Output: data/peaks.json, { [id]: { from, to, whole?, line } }, and the per-competition breakdown in
+ * Output: data/peaks.json, { [id]: { from, to, whole?, line, intl? } }, and the per-competition breakdown in
  * data/peaks-t20.json. Read by scripts/data/build-draft.ts.
  */
 function peakLines() {
@@ -1350,7 +1351,7 @@ function peakLines() {
     for (const t of teams) for (const r of t.retained) who.set(r.id, { name: r.name, country: r.country, overseas: r.overseas, role: r.role, rating: r.ratingEstimate, team: t.id, year: Y });
     for (const r of results) { const p = pool.find(q => q.id === r.playerId); if (p) who.set(p.id, { name: p.name, country: p.country, overseas: p.overseas, role: p.role, rating: priorRating(p, minPrice), team: r.team, year: Y }); }
   }
-  const out: Record<string, { from: number; to: number; whole?: true; line: StatLine }> = {}, x: Record<string, number[][]> = {};
+  const out: Record<string, { from: number; to: number; whole?: true; line: StatLine; intl?: IntlRecord }> = {}, x: Record<string, number[][]> = {};
   let whole = 0;
   const idOf = new Map<string, string>(); // Cricsheet id → ours
   for (const [id, w] of who) {
@@ -1387,11 +1388,12 @@ function peakLines() {
     const country = w.country && (T20_TEAM[w.country] ?? w.country);
     const all = peakWindows(t20, cp.id, '2027-03-01', { status: capped.has(id) ? 'capped' : undefined, country });
     if (!all) continue;
-    const rated = all.windows.map(x => ({ ...x, rating: ratingFromValue(combinedValue({ bat: 0, bowl: 0, m: 0, ...x.rate })) }));
+    const rated = all.windows.map(x => ({ ...x, rating: ratingFromValue(combinedValue({ bat: 0, bowl: 0, m: 0, ...x.rate }), PEAK_CURVE) }));
     rated.sort((a, b) => b.rating - a.rating || b.rec.ipl - a.rec.ipl || b.to - a.to);
     const pick = rated[0], isWhole = !pick;
     const best = pick ? version(pick.from, pick.to, pick.rate) : version(year(played[0]!.date), year(played[played.length - 1]!.date), all.whole);
-    out[id] = { from: best.from, to: best.to, ...(isWhole ? { whole: true as const } : {}), line: best.line };
+    const intl = internationalAt(t20, cp.id, '2027-03-01');
+    out[id] = { from: best.from, to: best.to, ...(isWhole ? { whole: true as const } : {}), line: best.line, ...(intl ? { intl } : {}) };
     x[id] = best.comps;
     if (isWhole) whole++;
   }
@@ -1462,6 +1464,7 @@ for (const cfg of ALL) {
 }
 fullNames2027();
 for (const line of unifyPlayers(OUT, ALL.map(c => c.season))) console.log(`  ${line}`);
+for (const line of fixStatuses(OUT, ALL.map(c => c.season))) console.log(`  ${line}`); // then npm run data:ratings
 reportCountries(fillCountries(OUT, ALL.map(c => c.season)));
 stats2027();
 splitT20([...ALL.map(c => c.season), 2027]);
@@ -1492,7 +1495,7 @@ function writeFactors(seasons: number[]) {
     about: [
       'League strength against the IPL, one set per auction, measured from matches before that auction only (scripts/data/t20.ts).',
       'Units: impact per ball, relative to an average player in the same competition, season and phase, as a share of that environment\'s runs per ball (a wicket is worth 7.5, 6 and 3 runs in the powerplay, middle and death overs).',
-      'delta: how much better an IPL-average player looks in that competition, per ball. factor = 1 − delta: what an average ball there is worth in IPL terms. Ratings subtract delta from every ball outside the IPL.',
+      'delta: how much better an IPL-average player looks in that competition, per ball. factor = 1 − delta: what an average ball there is worth in IPL terms. The season sim\'s skills subtract delta from every ball outside the IPL; ratings use the gaps under ratings.',
       'Pairs: a player\'s IPL season Y against his matches in the competition from 1 March of Y to the end of February of Y+1, both sides with at least ' + 60 + ' balls; weighted by 1 / (1/IPL balls + 1/other balls). raw is the weighted mean gap; delta shrinks it towards a prior worth 2500 balls (prior in t20.ts PRIOR).',
       'Source: Cricsheet ball-by-ball JSON (cricsheet.org/downloads), Open Data Commons Attribution License.',
     ],

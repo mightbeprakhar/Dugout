@@ -9,9 +9,9 @@
 //
 // Used by build-seasons.ts (a full build) and rate-lines.ts (the rating fields alone, in place).
 
-import { RATE_BALLS } from '../../src/engine/rating';
+import { INTL, RATE_BALLS, type IntlRecord } from '../../src/engine/rating';
 import type { Status } from '../../src/engine/types';
-import { COMP_INDEX, envAt, FULL_MEMBERS, leagueFactors, RATE_OUTSIDE, ratingImpact, settledAt, type Factor, type T20 } from './t20';
+import { COMP_INDEX, envAt, FULL_MEMBERS, leagueFactors, RATE_OUTSIDE, rateFactors, ratingImpact, settledAt, type T20 } from './t20';
 
 const DAY = 86_400_000;
 /** Half-life of a match in the recent record, in days: about one season. */
@@ -32,22 +32,35 @@ const sum = (a: number[]) => a[0]! + a[1]! + a[2]!;
 const round = (x: number) => Math.round(x * 1000) / 1000;
 export const yearsBefore = (date: string, n: number) => `${Number(date.slice(0, 4)) - n}${date.slice(4)}`;
 
-const factorCache = new WeakMap<T20, Map<string, Factor[]>>();
-function factorsAt(t: T20, date: string): Factor[] {
+type Gap = { bat: number; bowl: number };
+const factorCache = new WeakMap<T20, Map<string, Gap[]>>();
+/** League gaps as of a date; OLD_GAPS=1 (tuning only) takes the sim's. */
+function factorsAt(t: T20, date: string): Gap[] {
   let m = factorCache.get(t);
   if (!m) factorCache.set(t, (m = new Map()));
   let f = m.get(date);
-  if (!f) m.set(date, (f = leagueFactors(t, date)));
+  if (!f) m.set(date, (f = process.env.OLD_GAPS ? leagueFactors(t, date) : rateFactors(t, date)));
   return f;
 }
+
+/**
+ * What a ball in a competition says about a player going into an auction, next to 1 in the IPL: less the
+ * further below the IPL it is, nothing at LEAGUE_NIL runs' worth a ball (T20Is about 0.85, BBL 0.75, the Blast
+ * 0.4, SMAT 0.25). Counting balls this way predicts the next 12 months a little better than half for every
+ * league (ARCHITECTURE.md, "Ratings").
+ */
+const LEAGUE_NIL = 0.2;
+export const leagueWeight = (g: Gap): number => Math.min(1, Math.max(0, 1 - (g.bat + g.bowl) / 2 / LEAGUE_NIL));
 
 export interface RateRecord {
   /** Matches, and IPL matches. */
   n: number; ipl: number;
   /** Batting and bowling value per match above average; balls faced and bowled per match. */
   vb: number; vw: number; bpm: number; wpm: number;
-  /** Effective balls faced and bowled: outside the IPL each counts RATE_OUTSIDE. */
+  /** Effective balls faced and bowled: outside the IPL each counts RATE_OUTSIDE. What an all-time peak is trusted by. */
   eb: number; ew: number;
+  /** League-weighted balls (leagueWeight): what a player going into an auction is trusted by. */
+  lb: number; lw: number;
   /** Balls counted for PEAK_MIN. */
   pb: number; pw: number;
 }
@@ -55,7 +68,7 @@ export interface RateRecord {
 /** His record from `from` up to (not including) `before`. `halfLife` in days weighs matches by age; without it all count the same. */
 export function rateRecord(t: T20, id: string, before: string, opts: { from?: string; halfLife?: number } = {}): RateRecord | null {
   const f = factorsAt(t, before), settled = settledAt(t, before), end = Date.parse(before);
-  let b = 0, w = 0, bb = 0, wb = 0, m = 0, n = 0, ipl = 0, pb = 0, pw = 0;
+  let b = 0, w = 0, bb = 0, wb = 0, m = 0, n = 0, ipl = 0, pb = 0, pw = 0, lb = 0, lw = 0;
   for (const l of t.people.get(id) ?? []) {
     if (l.date >= before) break;
     if (opts.from && l.date < opts.from) continue;
@@ -67,9 +80,11 @@ export function rateRecord(t: T20, id: string, before: string, opts: { from?: st
     const im = ratingImpact(l, envAt(t, l.env, before), settled), B = sum(l.bb), W = sum(l.wb);
     b += k * (im.bat - f[l.c]!.bat * B); w += k * (im.bowl - f[l.c]!.bowl * W);
     bb += k * B; wb += k * W; m += k;
+    const lk = age * (home ? 1 : leagueWeight(f[l.c]!));
+    lb += lk * B; lw += lk * W;
     pb += (home ? 1 : RATE_OUTSIDE_PEAK) * B; pw += (home ? 1 : RATE_OUTSIDE_PEAK) * W;
   }
-  return m > 0 ? { n, ipl, vb: b / m, vw: w / m, bpm: bb / m, wpm: wb / m, eb: bb, ew: wb, pb, pw } : null;
+  return m > 0 ? { n, ipl, vb: b / m, vw: w / m, bpm: bb / m, wpm: wb / m, eb: bb, ew: wb, lb, lw, pb, pw } : null;
 }
 
 const isT20I = (c: number) => c === COMP_INDEX.T20I || c === COMP_INDEX.T20IA;
@@ -107,14 +122,32 @@ export function standingAt(t: T20, id: string, date: string, who: { status?: Sta
   return capped ? 1 : list.length >= LITTLE ? 2 : 3;
 }
 
+/**
+ * His T20Is for a full member before a date, World Cup matches counting INTL.worldCup times, for the all-time
+ * draft's optional international standing (engine/rating.ts internationalLift). Null under INTL.min of them.
+ */
+export function internationalAt(t: T20, id: string, before: string): IntlRecord | null {
+  const f = factorsAt(t, before), settled = settledAt(t, before);
+  let n = 0, wc = 0, m = 0, b = 0, w = 0, bb = 0, wb = 0;
+  for (const l of t.people.get(id) ?? []) {
+    if (l.date >= before) break;
+    if (!isT20I(l.c) || !FULL_MEMBERS.has(l.team)) continue;
+    const k = l.wc ? INTL.worldCup : 1, im = ratingImpact(l, envAt(t, l.env, before), settled), B = sum(l.bb), W = sum(l.wb);
+    n++; if (l.wc) wc++;
+    m += k; b += k * (im.bat - f[l.c]!.bat * B); w += k * (im.bowl - f[l.c]!.bowl * W); bb += k * B; wb += k * W;
+  }
+  return n >= INTL.min ? { n, wc, line: [round(b / m), round(w / m), round(bb / m), round(wb / m), Math.round(bb), Math.round(wb)] } : null;
+}
+
 /** The rating fields of a stats line (engine/rating.ts RatingInput). */
 export interface RateFields { vb: number; vw: number; bpm: number; wpm: number; sb: number; sw: number; long?: number[]; g: number; pick?: true }
 
-function fields(recent: RateRecord, long: RateRecord | null, g: number, pick: boolean): RateFields {
-  const long6 = (r: RateRecord) => [round(r.vb), round(r.vw), round(r.bpm), round(r.wpm), Math.round(r.eb), Math.round(r.ew)];
+function fields(recent: RateRecord, long: RateRecord | null, g: number, pick: boolean, peak = pick): RateFields {
+  const eb = (r: RateRecord) => (peak ? r.eb : r.lb), ew = (r: RateRecord) => (peak ? r.ew : r.lw);
+  const long6 = (r: RateRecord) => [round(r.vb), round(r.vw), round(r.bpm), round(r.wpm), Math.round(eb(r)), Math.round(ew(r))];
   return {
     vb: round(recent.vb), vw: round(recent.vw), bpm: round(recent.bpm), wpm: round(recent.wpm),
-    sb: round(recent.eb / (recent.eb + RATE_BALLS.bat)), sw: round(recent.ew / (recent.ew + RATE_BALLS.bowl)),
+    sb: round(eb(recent) / (eb(recent) + RATE_BALLS.bat)), sw: round(ew(recent) / (ew(recent) + RATE_BALLS.bowl)),
     ...(long ? { long: long6(long) } : {}), g, ...(pick ? { pick: true as const } : {}),
   };
 }
@@ -144,5 +177,5 @@ export function peakWindows(t: T20, id: string, end: string, who: { status?: Sta
     g = Math.min(g, standingAt(t, id, before, who)); // his best standing: a regular for three years stays one
     if (rec && (rec.pb >= PEAK_MIN.bat || rec.pw >= PEAK_MIN.bowl)) found.push({ from: y, to: y + 2, rec });
   }
-  return { windows: found.map(w => ({ ...w, rate: fields(w.rec, career, g, true) })), whole: fields(career, null, g, false) };
+  return { windows: found.map(w => ({ ...w, rate: fields(w.rec, career, g, true) })), whole: fields(career, null, g, false, true) };
 }

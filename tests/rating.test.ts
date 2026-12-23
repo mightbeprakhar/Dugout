@@ -6,7 +6,7 @@ import { getSeason, getSeasonModel } from '../src/data/all';
 import { availableSeasons } from '../src/data/load';
 import { DRAFT_PEAK, DRAFT_YEARS, draftId } from '../src/data/draft';
 import { estimateRating as shownRating, recordRating as estimateRating } from '../src/engine/auction';
-import { BASELINE, combinedValue, CURVE, freeMarketValue, layersOf, LEGEND_MIN, LEGEND_T20S, legendLift, legendRating, RATE_BALLS, ratingFromSkills, ratingFromValue, type RatingInput } from '../src/engine/rating';
+import { BASELINE, combinedValue, CURVE, curveOf, freeMarketValue, INTL, internationalLift, internationalRating, layersOf, LEGEND_MIN, LEGEND_T20S, legendLift, legendRating, marketScale, PEAK_CURVE, priorRating, RATE_BALLS, ratingFromSkills, ratingFromValue, TRUST, type IntlRecord, type RatingInput } from '../src/engine/rating';
 import type { Role } from '../src/engine/types';
 import { profileFor } from '../src/sim/model';
 
@@ -16,13 +16,13 @@ const rank = new Map(rows.map((x, i) => [x.p.id, i + 1]));
 const quantile = (xs: number[], q: number) => { const s = xs.slice().sort((a, b) => a - b); return s[Math.min(s.length - 1, Math.floor(q * s.length))]!; };
 
 describe('ratings: the curve', () => {
-  it('rises everywhere and stays in 0–99', () => {
+  it.each([['seasons', CURVE], ['peaks', PEAK_CURVE]] as const)('rises everywhere and stays in 0–99: %s', (_, CURVE) => {
     for (let i = 1; i < CURVE.length; i++) {
       expect(CURVE[i]![0]).toBeGreaterThan(CURVE[i - 1]![0]);
       expect(CURVE[i]![1]).toBeGreaterThan(CURVE[i - 1]![1]);
     }
     let last = -1;
-    for (let v = -3; v <= 4; v += 0.01) { const r = ratingFromValue(v); expect(r).toBeGreaterThanOrEqual(last); expect(r).toBeLessThanOrEqual(99); expect(r).toBeGreaterThanOrEqual(0); last = r; }
+    for (let v = -3; v <= 4; v += 0.01) { const r = ratingFromValue(v, CURVE); expect(r).toBeGreaterThanOrEqual(last); expect(r).toBeLessThanOrEqual(99); expect(r).toBeGreaterThanOrEqual(0); last = r; }
   });
 
   it('separates the elite: the top 1% spreads over 88–99 with few ties', () => {
@@ -37,6 +37,16 @@ describe('ratings: the curve', () => {
     expect(freeMarketValue(55, 30)).toBeLessThan(40);
     expect(freeMarketValue(72, 30)).toBeGreaterThan(180); expect(freeMarketValue(72, 30)).toBeLessThan(280);
     expect(freeMarketValue(85, 30)).toBeGreaterThan(900); expect(freeMarketValue(85, 30)).toBeLessThan(1250);
+  });
+
+  it('prices only the overseas players there are slots for, and a mini-auction a little higher', () => {
+    const many = Array.from({ length: 200 }, (_, i) => ({ rating: i < 100 ? 80 : 65, basePriceLakh: 30, overseas: i < 100 }));
+    const all = marketScale(many, 50000, 150, 150, 10), few = marketScale(many, 50000, 150, 30, 10);
+    expect(few).toBeGreaterThan(all * 1.3);
+    // room for every overseas name: the slots don't matter
+    expect(marketScale(many, 50000, 150, 100, 10)).toBe(all);
+    // 11 open slots a team against 12, the same money and nearly the same players
+    expect(marketScale(many, 50000, 119, 30, 10)).toBeGreaterThan(marketScale(many, 50000, 120, 30, 10) * 1.25);
   });
 });
 
@@ -68,6 +78,22 @@ describe('ratings: where each kind of player lands', () => {
     expect(u.length).toBeGreaterThan(700);
     expect(u.filter(r => r >= 45 && r <= 62).length / u.length).toBeGreaterThan(0.9);
   });
+
+  it('a thin record with no IPL in it moves a player only a little from his baseline, in every season', () => {
+    for (const { y, rows } of seasons) {
+      const top = new Set(rows.slice().sort((a, b) => b.r - a.r).slice(0, 20));
+      let thinOnTop = 0;
+      for (const x of rows) {
+        const l = layersOf(x.l, priorRating(x.p, getSeason(y).rules.minPlayerPriceLakh));
+        if (x.l.m || l.balls >= 300) continue;
+        const own = ratingFromValue(l.base);
+        expect(Math.abs(x.r - own), `${y} ${x.p.name}: ${own} → ${x.r}`).toBeLessThanOrEqual(6);
+        if (top.has(x)) thinOnTop++;
+      }
+      // one at most, on his standing and base price (the first IPL auctions and the smallest had little else to go on)
+      if (y >= 2011 && rows.length >= 150) expect(thinOnTop, String(y)).toBeLessThanOrEqual(1);
+    }
+  });
 });
 
 describe('ratings: three layers', () => {
@@ -92,10 +118,21 @@ describe('ratings: three layers', () => {
   it('counts no ball twice: the longer layer gets only what the recent one did not use', () => {
     for (const balls of [100, 400, 1500]) {
       const same = layersOf(batter(4, balls, 4, balls)), more = layersOf(batter(4, balls, 4, balls + 600));
-      const left = balls * (1 - same.wr);
-      expect(same.wl / (1 - same.wl)).toBeCloseTo(left / (2 * B), 2);
-      expect(more.wl / (1 - more.wl)).toBeCloseTo((left + 600) / (2 * B), 2);
+      const left = balls * (1 - same.wr), { long, p } = TRUST.season;
+      expect(same.wl / (1 - same.wl)).toBeCloseTo((left / (long * B)) ** p, 2);
+      expect(more.wl / (1 - more.wl)).toBeCloseTo(((left + 600) / (long * B)) ** p, 2);
     }
+  });
+
+  it("under a season's worth of balls he is mostly his baseline; an all-time peak is trusted sooner", () => {
+    for (const balls of [50, 200, 400, 600]) {
+      const l = layersOf(batter(4, balls, 4, balls));
+      expect((1 - l.wr) * (1 - l.wl), String(balls)).toBeGreaterThan(0.7);
+      expect(layersOf({ ...batter(4, balls, 4, balls), pick: true }).wr).toBeGreaterThan(l.wr);
+    }
+    expect(layersOf(batter(4, 1800, 4, 6000)).wr).toBeGreaterThan(0.5); // years of cricket: his record
+    expect(curveOf(batter(0, 1, 0, 1))).toBe(CURVE);
+    expect(curveOf({ ...batter(0, 1, 0, 1), pick: true })).toBe(PEAK_CURVE);
   });
 
   it('one bad season after years of good ones costs a few points; a lasting collapse costs a lot', () => {
@@ -109,7 +146,7 @@ describe('ratings: three layers', () => {
     const collapse = ratingFromSkills('BAT', years([-0.3, -0.25, 0, 0.05, 0.05]));
     expect(steady - oneBad).toBeGreaterThanOrEqual(2);
     expect(steady - oneBad).toBeLessThanOrEqual(8);
-    expect(collapse).toBeLessThan(62);
+    expect(collapse).toBeLessThan(64);
     expect(steady - collapse).toBeGreaterThan(15);
   });
 });
@@ -232,5 +269,30 @@ describe('ratings: the consensus check list', () => {
     // Players of the Season, the headline award, sit higher still
     const pos = list.players.filter(c => c.reasons.some(r => r.startsWith('Player of the Season'))).map(c => rank.get(c.id) ?? Infinity);
     expect(quantile(pos, 0.5)).toBeLessThanOrEqual(35);
+  });
+});
+
+describe('ratings: the optional international standing', () => {
+  const peaks = JSON.parse(readFileSync(join(import.meta.dirname, '../data/peaks.json'), 'utf8')) as Record<string, { intl?: IntlRecord }>;
+  const star: IntlRecord = { n: 90, wc: 20, line: [6, 0, 24, 0, 2600, 0] };
+
+  it('is off: no pool carries it', () => {
+    expect(JSON.parse(readFileSync(join(import.meta.dirname, '../data/rating-config.json'), 'utf8')).internationalStanding).toBe(false);
+    for (const S of [DRAFT_PEAK, ...DRAFT_YEARS.map(y => draftId(y)), ...availableSeasons]) expect(getSeason(S).pool.some(p => p.intlLift !== undefined)).toBe(false);
+  });
+
+  it('would be a small lift that never reaches the legends, for players with many T20Is who did well in them', () => {
+    expect(internationalRating(star)).toBeGreaterThanOrEqual(INTL.to);
+    expect(internationalLift(80, star)).toBe(INTL.max);
+    expect(internationalLift(LEGEND_MIN - 2, star)).toBe(1);
+    expect(internationalLift(95, star)).toBe(0); // never lowers
+    expect(internationalLift(80, { ...star, n: INTL.min - 1 })).toBe(0);
+    expect(internationalLift(80, { ...star, line: [-4, 0, 24, 0, 2600, 0] })).toBe(0);
+    expect(internationalLift(80, undefined)).toBe(0);
+    for (const { p, r } of rows) {
+      const up = internationalLift(r, peaks[p.id]?.intl);
+      expect(up, p.name).toBeGreaterThanOrEqual(0); expect(up, p.name).toBeLessThanOrEqual(INTL.max);
+      if (up) expect(r + up, p.name).toBeLessThan(LEGEND_MIN);
+    }
   });
 });

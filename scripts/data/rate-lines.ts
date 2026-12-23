@@ -19,8 +19,8 @@ import { BASELINE, longValueOf, RATE_BALLS, ratingFromSkills, STANDING, valueOf 
 import type { PoolPlayer, Role, Status, TeamSeason } from '../../src/engine/types';
 import type { StatLine } from './skills';
 import { clash, pinned, readNames } from './people';
-import { rateAt, rateRecord, standingAt } from './rate';
-import { COMP_INDEX, readT20, type PM } from './t20';
+import { leagueWeight, rateAt, rateRecord, standingAt } from './rate';
+import { COMP_INDEX, COMPS, rateFactors, readT20, type PM } from './t20';
 
 const SRC = process.argv[2];
 if (!SRC) throw new Error('usage: npm run data:ratings -- <sources-dir>');
@@ -113,6 +113,16 @@ for (const y of years) {
 }
 writeFileSync(join(DATA, 'season-ends.json'), JSON.stringify(ends) + '\n');
 console.log(`${done} lines refreshed, ${retained} retained ratings changed; no T20 record found for ${missing.length}: ${missing.join(', ') || '–'}`);
+
+// ---------- the league gaps these ratings used, for checking ----------
+
+const factors = read<Record<string, unknown>>('league-factors.json');
+factors.ratings = {
+  about: 'What ratings use, per auction: [batting gap, bowling gap, weight, players]. A gap is how much better the same player looks there than in the IPL, in average balls per ball, fitted over everyone who played two or more competitions in a year (t20.ts rateFactors). Weight is what a ball there counts when deciding how far to trust a record, against 1 in the IPL (rate.ts leagueWeight).',
+  seasons: Object.fromEntries(years.map(y => [y, Object.fromEntries(rateFactors(t20, read<{ auctionDate: string }>(`seasons/${y}`, 'season.json').auctionDate)
+    .map((f, i) => [COMPS[i]!.code, [f.bat, f.bowl, Math.round(leagueWeight(f) * 100) / 100, f.movers]] as const).filter(([c, f]) => c !== 'IPL' && f[3]! > 0))])),
+};
+writeFileSync(join(DATA, 'league-factors.json'), JSON.stringify(factors, null, 1) + '\n');
 
 // ---------- what each standing is worth ----------
 

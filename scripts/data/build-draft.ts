@@ -26,7 +26,7 @@
 
 import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { legendLift, legendRating, legendSkills, priorRating, ratingFromSkills } from '../../src/engine/rating';
+import { type IntlRecord, internationalLift, legendLift, legendRating, legendSkills, priorRating, ratingFromSkills } from '../../src/engine/rating';
 import type { PoolPlayer, Role, Rules, Status, TeamSeason } from '../../src/engine/types';
 import type { PlayerStats, SimFile } from '../../src/sim/model';
 import { DRAFT_DEFAULTS, DRAFT_YEARS, draftId, FRANCHISE } from '../../src/data/draft';
@@ -93,7 +93,7 @@ for (const [, st] of stats) for (const [id, l] of Object.entries(st)) if (l.m &&
 
 // ---------- one version of a player ----------
 
-interface Version { id: string; S: number; line?: PlayerStats; role: Role; status: Status; from: number; to: number; asOf: boolean; rating: number; whole?: boolean; t20?: unknown; legend?: { why: string; lift: number; record: number } }
+interface Version { id: string; S: number; line?: PlayerStats; role: Role; status: Status; from: number; to: number; asOf: boolean; rating: number; whole?: boolean; t20?: unknown; legend?: { why: string; lift: number; record: number }; intl?: number }
 
 /** His franchises before this line, as today's ten (Delhi Daredevils are Delhi Capitals, Kings XI are Punjab Kings). */
 function currentTeams(line: PlayerStats): string[] | undefined {
@@ -110,7 +110,9 @@ function version(id: string, S: number, from: number, to: number, asOf: boolean)
 }
 
 /** Peak windows from build-seasons (npm run data:seasons -- <sources> draft): see peakLines() there. */
-const peaks = JSON.parse(readFileSync(join(ROOT, 'data/peaks.json'), 'utf8')) as Record<string, { from: number; to: number; whole?: true; line: PlayerStats }>;
+const peaks = JSON.parse(readFileSync(join(ROOT, 'data/peaks.json'), 'utf8')) as Record<string, { from: number; to: number; whole?: true; line: PlayerStats; intl?: IntlRecord }>;
+/** Optional inputs, off by default: see rating.ts INTL. */
+const CONFIG = JSON.parse(readFileSync(join(ROOT, 'data/rating-config.json'), 'utf8')) as { internationalStanding: boolean };
 const peaksT20 = JSON.parse(readFileSync(join(ROOT, 'data/peaks-t20.json'), 'utf8')) as Record<string, unknown>;
 
 function peakOf(id: string): Version | null {
@@ -173,7 +175,10 @@ function peakPool(): Version[] {
   const legend = legends();
   return out.map(v => {
     const l = legend.get(v.id);
-    if (!l) return v;
+    if (!l) {
+      const up = CONFIG.internationalStanding ? internationalLift(v.rating, peaks[v.id]?.intl) : 0;
+      return up ? { ...v, intl: up, rating: v.rating + up } : v;
+    }
     const lift = legendLift(v.line?.n ?? 0, l.earned);
     return { ...v, legend: { why: l.why, lift, record: v.rating }, rating: legendRating(v.rating, lift) };
   });
@@ -271,6 +276,7 @@ function write(key: string, year: number | null, list: Version[]) {
       basePriceLakh: base.get(v.id)!, // pre: his line is from going into that season (he has none after it)
       ver: { ...(v.asOf ? { from: v.to, to: v.to, asOf: true as const } : { from: v.from, to: v.to }), ...(v.whole ? { whole: true as const } : {}), ...(v.S === v.to ? { pre: true as const } : {}) },
       ...(v.legend ? { legend: v.legend.why, ...(v.legend.lift < 1 ? { legendLift: v.legend.lift } : {}) } : {}),
+      ...(v.intl ? { intlLift: v.intl } : {}),
     };
   });
   const st: Record<string, PlayerStats> = {}, tt: Record<string, unknown> = {};

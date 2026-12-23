@@ -30,6 +30,8 @@ export interface PoolPlayer {
   legend?: string;
   /** The share of that lift his T20 record earns, when it isn't all of it (rating.ts legendLift). */
   legendLift?: number;
+  /** All-time draft, peak pool: points for his T20I record, when data/rating-config.json turns that on (rating.ts internationalLift). */
+  intlLift?: number;
 }
 
 export interface RetainedPlayer {

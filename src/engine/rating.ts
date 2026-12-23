@@ -48,7 +48,7 @@ export interface RatingInput {
   long?: number[];
   /** Standing before the date: an index into BASELINE. */
   g?: number;
-  /** The recent record is the best of several windows (an all-time peak), so it's shrunk harder. */
+  /** The recent record is an all-time peak window: see TRUST. */
   pick?: true;
 }
 
@@ -69,7 +69,7 @@ const env = (k: string): string | undefined => (typeof process !== 'undefined' ?
 /** The sim's skill scale (scripts/data/skills.ts BAT_MID/BAT_K, BOWL_MID/BOWL_K): skill = MID + K × impact per ball. */
 const SKILL = { batMid: 0.575, batK: 1.3, bowlMid: 0.68, bowlK: 1.1 };
 /** Per-match value of one point on each side, fitted so elite batting and elite bowling rate alike (scripts/fit-ratings.ts). */
-export const SCALE = { bat: 6.142, bowl: 4.766 };
+export const SCALE = { bat: 6.12, bowl: 4.759 };
 /**
  * Replacement level, in impact per ball below league average: what the next man in the squad gives. Value is
  * counted from here, so a batter who faces 35 balls a match at a little above average is worth more than one
@@ -81,23 +81,38 @@ export const REPLACEMENT = { bat: Number(env('REPL_BAT') ?? 0.2), bowl: Number(e
  * players with 20 or more T20s, and uncapped players with less than that. The median value of each group, as
  * npm run data:ratings (scripts/data/rate-lines.ts) measures and prints it.
  */
-export const BASELINE = [0.7, 0.48, 0.42, 0.02] as const;
+export const BASELINE = [0.69, 0.48, 0.41, 0.02] as const;
 export const STANDING = ['established international', 'capped', 'uncapped, 20+ T20s', 'uncapped, little record'] as const;
 /** Effective balls faced and bowled at which a recent record counts as much as what's behind it. */
 export const RATE_BALLS = { bat: Number(env('RATE_BAT_BALLS') ?? 600), bowl: Number(env('RATE_BOWL_BALLS') ?? 480) };
-/** The same for the longer record against the baseline, and for a peak window (the best of many, so partly luck): times RATE_BALLS. */
-const LONG_K = Number(env('LONG_K') ?? 2), PICK_K = Number(env('PICK_K') ?? 2);
+/**
+ * How much of a record it takes to be believed: a record of e effective balls counts e^p / (e^p + K^p) against
+ * what's behind it (the longer record, then the baseline), K in RATE_BALLS. Going into an auction, set by how
+ * well records of each size predicted the same players' next 12 months (2012–2025; ARCHITECTURE.md, "Ratings"):
+ * a batter needs about 1,200 recent balls and 4,800 in the longer record to count half, and `p` above 1 keeps
+ * less than a season's worth close to the baseline. An all-time peak isn't a forecast but a description of
+ * three years, so it takes less.
+ */
+export const TRUST = {
+  season: { recent: Number(env('RECENT_K') ?? 2), long: Number(env('LONG_K') ?? 8), p: Number(env('TRUST_P') ?? 1.5) },
+  peak: { recent: 2, long: 2, p: 1 },
+};
+const believed = (balls: number, k: number, p: number) => balls ** p / (balls ** p + k ** p);
 /** The base price's share of the last layer in an auction; the rest is the baseline. */
 const PRICE_SHARE = 0.5;
 /** A second skill counts this much on top of the better one, and only when it's above average. */
 export const SECOND = Number(env('SECOND') ?? 0.6);
 /**
- * The curve from value to rating: straight lines between these points (value, rating), fitted by
- * scripts/fit-ratings.ts. The middle keeps the old model's spread over the season pools (so register priors,
- * free-market prices and the AI keep their footing); above that, the all-time peak pool's top 1% spreads
- * from 88 to 99, so the elite separate instead of piling up at a cap.
+ * The curves from value to rating: straight lines between these points (value, rating), fitted by
+ * scripts/fit-ratings.ts. CURVE is for a player going into an auction, PEAK_CURVE for an all-time peak. They
+ * differ because the values do: a forecast is shrunk hard, so its best and worst sit closer together than
+ * three-year peaks do. Both put a middling international around 72; the peaks' top 1% spreads over 88–99.
  */
-export const CURVE: [number, number][] = [[-0.086,53], [0.185,60], [0.559,72], [0.853,82], [1.459,88], [1.628,92], [1.755,95], [2.009,98.6]];
+export const CURVE: [number, number][] = [[-0.133,53], [0.225,60], [0.557,72], [0.716,82], [0.891,86], [1.118,90]];
+export const PEAK_CURVE: [number, number][] = [[0.02,56], [0.369,67], [0.518,71], [0.715,78], [0.944,83], [1.437,88], [1.634,92], [1.763,95], [1.992,98.6]];
+/** An all-time peak line: a peak window, or (no longer record behind it) a whole career. */
+const isPeak = (s: RatingInput) => !!s.pick || !s.long;
+export const curveOf = (s: RatingInput) => (isPeak(s) ? PEAK_CURVE : CURVE);
 
 interface Sides { bat: number; bowl: number; batAvg: number; bowlAvg: number; sb: number; sw: number }
 const sides = (vb: number, vw: number, bpm: number, wpm: number, sb: number, sw: number): Sides => ({
@@ -149,34 +164,34 @@ export function layersOf(s: RatingInput, prior?: number): Layers {
   const bat = L.sb * withSecond(L, true) >= L.sw * withSecond(L, false);
   const K = bat ? RATE_BALLS.bat : RATE_BALLS.bowl;
   const balls = (v: Sides) => { const t = Math.min(0.999, bat ? v.sb : v.sw); return (K * t) / (1 - t); };
-  const group = BASELINE[s.g ?? 1]!;
+  const trust = isPeak(s) ? TRUST.peak : TRUST.season, group = BASELINE[s.g ?? 1]!;
   const base = prior === undefined ? group : (1 - PRICE_SHARE) * group + PRICE_SHARE * valueFromRating(prior);
   const long = withSecond(L, bat), eL = balls(L);
   if (!s.long) { // one record: straight to the baseline
-    const wl = eL / (eL + LONG_K * K);
+    const wl = believed(eL, trust.long * K, trust.p);
     return { value: wl * long + (1 - wl) * base, side: bat ? 'bat' : 'bowl', recent: null, wr: 0, long, wl, base, balls: eL };
   }
-  const R = valueOf(s), eR = balls(R), kr = K * (s.pick ? PICK_K : 1);
-  const wr = eR / (eR + kr);
+  const R = valueOf(s), eR = balls(R);
+  const wr = believed(eR, trust.recent * K, trust.p);
   // the recent balls are in the longer record too: there they count only for what the recent layer didn't use
-  const rest = Math.max(0, eL - eR) + kr * wr;
-  const wl = rest / (rest + LONG_K * K);
+  const rest = Math.max(0, eL - eR) + eR * (1 - wr);
+  const wl = believed(rest, trust.long * K, trust.p);
   const recent = withSecond(R, bat);
   return { value: wr * recent + (1 - wr) * (wl * long + (1 - wl) * base), side: bat ? 'bat' : 'bowl', recent, wr, long, wl, base, balls: eL };
 }
 export const combinedValue = (s: RatingInput, prior?: number): number => layersOf(s, prior).value;
 
-/** Value to a 0–99 rating along CURVE (the end segments carry on past the last points). */
-export function ratingFromValue(v: number): number {
+/** Value to a 0–99 rating along a curve (the end segments carry on past the last points). */
+export function ratingFromValue(v: number, curve = CURVE): number {
   let i = 1;
-  while (i < CURVE.length - 1 && v > CURVE[i]![0]) i++;
-  const [x0, y0] = CURVE[i - 1]!, [x1, y1] = CURVE[i]!;
+  while (i < curve.length - 1 && v > curve[i]![0]) i++;
+  const [x0, y0] = curve[i - 1]!, [x1, y1] = curve[i]!;
   return Math.round(clamp(y0 + ((v - x0) * (y1 - y0)) / (x1 - x0), 0, 99));
 }
 
 /** A player's rating from his record (layersOf). The role doesn't enter: value decides, not the label. */
 export function ratingFromSkills(_role: Role, s: RatingInput, prior?: number): number {
-  return ratingFromValue(combinedValue(s, prior));
+  return ratingFromValue(combinedValue(s, prior), curveOf(s));
 }
 
 /** The lowest rating a legend with a full T20 record gets. */
@@ -202,6 +217,28 @@ function fullLegend(record: number): number {
  */
 export function legendRating(record: number, lift = 1): number {
   return Math.round(record + lift * (fullLegend(record) - record));
+}
+
+/**
+ * International standing: an optional input of the all-time draft's peak pool, off unless
+ * data/rating-config.json turns it on (then `npm run data:draft`). A small lift for players with many T20Is who
+ * did well in them, World Cup matches counting double: up to `max` points, in proportion to how much he played
+ * (all of it from `full` T20Is, World Cup ones twice) and to how far his T20I record rates above a middling
+ * international's (`from`; all of it at `to`). It never takes anyone to LEGEND_MIN, and legends, who have a lift
+ * of their own, don't get it.
+ */
+export const INTL = { min: 40, worldCup: 2, full: 100, from: 72, to: 88, max: 4 } as const;
+/** T20Is played, World Cup ones among them, and the record: value per match (bat, bowl), balls per match, balls. */
+export interface IntlRecord { n: number; wc: number; line: number[] }
+/** What his T20I record alone rates, shrunk like a whole-career line. */
+export const internationalRating = (i: IntlRecord): number => {
+  const [vb, vw, bpm, wpm, eb, ew] = i.line as [number, number, number, number, number, number];
+  return ratingFromValue(combinedValue({ bat: 0, bowl: 0, m: 0, vb, vw, bpm, wpm, sb: eb / (eb + RATE_BALLS.bat), sw: ew / (ew + RATE_BALLS.bowl), g: 0 }), PEAK_CURVE);
+};
+export function internationalLift(record: number, i: IntlRecord | undefined): number {
+  if (!i || i.n < INTL.min) return 0;
+  const played = clamp((i.n + i.wc) / INTL.full, 0, 1), good = clamp((internationalRating(i) - INTL.from) / (INTL.to - INTL.from), 0, 1);
+  return Math.max(0, Math.min(LEGEND_MIN - 1, record + Math.round(INTL.max * played * good)) - record);
 }
 
 /**
@@ -254,13 +291,26 @@ const KNEE = 85;
  * How much money this auction has, relative to the free-market curve: the curve is in lakh, but
  * purses grew about threefold from 2008 to 2025 and a mini-auction has far less to spend. The scale
  * makes the free-market values of the best players, one per open squad slot, add up to MARKET_SHARE of
- * the purses in the room. Pre-auction facts only: purses, squad sizes, ratings and base prices.
+ * the purses in the room. Only as many overseas players count as there are overseas slots: in a mini-auction
+ * most of the best names are overseas, few of them can be bought, and the money goes to those who can.
+ * Pre-auction facts only: purses, squad sizes, ratings and base prices.
  */
-/** The free market's share of the purses in the room (more, and purses bind before taste does). */
-const MARKET_SHARE = 0.6;
+/**
+ * The free market's share of the purses in the room: in a big auction more than this and purses run out before
+ * squads fill. A mini-auction has few slots and few bidders with room for each player, so prices stop further
+ * below what he's worth to the winner, and it takes a higher share to spend about what those auctions spent.
+ */
+const MARKET_SHARE = { mega: 0.6, mini: Number(env('MINI_SHARE') ?? 0.8) };
+/** Teams with this many open slots or more each are building a squad: a big auction. */
+const MEGA_SLOTS = 12;
 
-export function marketScale(players: { rating: number; basePriceLakh: number }[], purseLakh: number, openSlots: number): number {
-  const top = players.map(p => freeMarketValue(p.rating, p.basePriceLakh)).sort((a, b) => b - a).slice(0, Math.max(1, openSlots));
-  const sum = top.reduce((s, v) => s + v, 0);
-  return sum > 0 ? Math.max(0.3, Math.min(4, (MARKET_SHARE * purseLakh) / sum)) : 1;
+export function marketScale(players: { rating: number; basePriceLakh: number; overseas: boolean }[], purseLakh: number, openSlots: number, overseasSlots: number, teams: number): number {
+  const all = players.map(p => ({ v: freeMarketValue(p.rating, p.basePriceLakh), overseas: p.overseas })).sort((a, b) => b.v - a.v);
+  let sum = 0, slots = Math.max(1, openSlots), abroad = overseasSlots;
+  for (const p of all) {
+    if (!slots) break;
+    if (p.overseas && abroad-- <= 0) continue;
+    sum += p.v; slots--;
+  }
+  return sum > 0 ? Math.max(0.3, Math.min(4, ((openSlots / teams >= MEGA_SLOTS ? MARKET_SHARE.mega : MARKET_SHARE.mini) * purseLakh) / sum)) : 1;
 }
