@@ -253,9 +253,10 @@ export interface MatchContext { year: number; franchise?: string; prevFranchise?
 /**
  * Find the Cricsheet person for a full name ("Ruturaj Gaikwad" -> "RD Gaikwad").
  * Scores name agreement, then prefers someone who played for the franchise around that season.
- * Returns null when nobody fits well enough or two people fit equally well.
+ * Returns null when nobody fits well enough or two people fit equally well. `someoneElse` rules a person out
+ * whose full name is known to be another (people.ts clash()).
  */
-export function matchPerson(cs: Cricsheet, fullName: string, ctx: MatchContext, aliases: Record<string, string> = {}): CsPerson | null {
+export function matchPerson(cs: Cricsheet, fullName: string, ctx: MatchContext, aliases: Record<string, string> = {}, someoneElse: (p: CsPerson) => boolean = () => false): CsPerson | null {
   const alias = aliases[norm(fullName)];
   if (alias) {
     const ids = cs.byName.get(norm(alias));
@@ -270,7 +271,7 @@ export function matchPerson(cs: Cricsheet, fullName: string, ctx: MatchContext, 
     const p = cs.people.get(id)!;
     let best = 0;
     for (const n of p.names) best = Math.max(best, nameScore(F, n));
-    if (!best) return;
+    if (!best || someoneElse(p)) return;
     let ctxScore = 0;
     const near = [ctx.year - 1, ctx.year, ctx.year - 2, ctx.year - 3, ctx.year + 1];
     if ([...p.seasons.keys()].some(y => y < ctx.year)) ctxScore = 1;
@@ -298,6 +299,24 @@ export function matchPerson(cs: Cricsheet, fullName: string, ctx: MatchContext, 
   return top.s >= need ? top.p : null;
 }
 
+/** Do two words read as the same name? The same, short for it (Matt, Matthew), or a slip in the spelling (Nitish, Nithish). */
+export function alike(a: string, b: string): boolean {
+  if (a === b) return true;
+  const n = Math.min(a.length, b.length);
+  if (n < 3) return n === 1 && a[0] === b[0];
+  if (a.startsWith(b) || b.startsWith(a)) return true;
+  return n >= 5 && a[0] === b[0] && edits(a, b) <= (n >= 7 ? 2 : 1);
+}
+function edits(a: string, b: string): number {
+  let row = Array.from({ length: b.length + 1 }, (_, i) => i);
+  for (let i = 1; i <= a.length; i++) {
+    const next = [i];
+    for (let j = 1; j <= b.length; j++) next.push(Math.min(row[j]! + 1, next[j - 1]! + 1, row[j - 1]! + (a[i - 1] === b[j - 1] ? 0 : 1)));
+    row = next;
+  }
+  return row[b.length]!;
+}
+
 export function nameScore(F: string[], csName: string): number {
   const fn = F.join(' ');
   const n = norm(csName);
@@ -316,7 +335,8 @@ export function nameScore(F: string[], csName: string): number {
   }
   // full-name forms: "Mohammed Siraj" vs "Mohammad Siraj", or extra middle names
   const C = n.split(' ');
-  if (C[C.length - 1] === F[F.length - 1] && C[0]![0] === F[0]![0] && (C[0] === F[0] || C.length === F.length)) return 6;
+  if (C.length < 2) return 0; // one word ("Aditya", "Bracewell") says too little
+  if (C[C.length - 1] === F[F.length - 1] && alike(C[0]!, F[0]!)) return 6; // the first name too: Adhitya Shetty is not Abhilash Shetty
   if (C.length < F.length && C.every(t => F.includes(t))) return 5;
   if (F.length < C.length && F.every(t => C.includes(t))) return 5;
   return 0;

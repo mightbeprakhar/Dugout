@@ -17,6 +17,7 @@ import { REPLACEMENTS_FROM_UNSOLD, UNSOLD, unsoldSources } from './unsold';
 import { FULL_NAMES } from './names';
 import { fillCountries } from './countries';
 import { CANON, unifyPlayers } from './identity';
+import { clash, pinned, readNames } from './people';
 
 const SRC = process.argv[2];
 if (!SRC) { console.error('usage: tsx scripts/data/build-seasons.ts <sources-dir>'); process.exit(1); }
@@ -527,6 +528,9 @@ const csOverseas = (cp: CsPerson | null) => (cp ? csBio.get(cp.id)?.overseas : u
 console.log('reading Cricsheet T20s (all competitions)…');
 const t20: T20 = readT20(P('t20'));
 console.log(`  ${t20.people.size} people; matches per competition: ${COMPS.map((c, i) => `${c.code} ${t20.matches[i]}`).join(', ')}`);
+/** Every name each person goes by: Cricsheet's scorecards and its name register. */
+const register = readNames(P('t20/names.csv'));
+const namesOf = (id: string) => [...(t20.names.get(id) ?? []), ...(register.get(id) ?? [])];
 const factorCache = new Map<string, Factor[]>();
 const factorsAt = (date: string) => { let f = factorCache.get(date); if (!f) factorCache.set(date, (f = leagueFactors(t20, date))); return f; };
 const auctionDateOf = (S: number): string => {
@@ -550,7 +554,7 @@ const t20Unmatched: string[] = [];
 /**
  * The Cricsheet person for a player with no IPL record: name agreement, then context from before the
  * auction (T20Is for his country, the Mushtaq Ali Trophy for an Indian, recent matches). Null when no
- * one fits well enough or two fit equally well.
+ * one fits well enough or two fit equally well. Players checked by hand come from people.ts instead.
  */
 function findT20(fullName: string, country: string | undefined, overseas: boolean, before: string): string | null {
   const found = findT20As(fullName, country, overseas, before);
@@ -578,7 +582,7 @@ function findT20As(fullName: string, country: string | undefined, overseas: bool
       if (sc === 10) exact = true;
       best = Math.max(best, sc);
     }
-    if (!best) continue;
+    if (!best || (!alias && clash(fullName, namesOf(id)))) continue;
     const teams = teamsBefore(t20, id, before);
     if (!teams.size) continue;
     // we only come here for players with no IPL record we could link: someone who has played the IPL is
@@ -613,7 +617,8 @@ const COMMON_SURNAMES = new Set(['singh', 'kumar', 'sharma', 'yadav', 'khan', 'p
 function rate(name: string, country: string | undefined, overseas: boolean, cp: CsPerson | null, S: number, role: Role, rating: number, styleType?: 'pace' | 'spin', status?: Status): StatLine | null {
   const ipl = skillsFor(cs, cp, S, role, rating, styleType);
   const before = auctionDateOf(S);
-  const id = cp && t20.people.has(cp.id) ? cp.id : findT20(name, country, overseas, before);
+  const pin = pinned(name, S, role);
+  const id = pin !== undefined ? pin : cp && t20.people.has(cp.id) ? cp.id : findT20(name, country, overseas, before);
   const rec = id ? recordAt(t20, id, before, factorsAt(before)) : null;
   if (!rec) { if (ipl) t20Unmatched.push(`${S} ${name} (IPL record, no T20 match)`); return ipl; }
   const sk = t20Skills(rec, role, rating, styleType ?? (ipl ? ipl.bowlType : undefined));
@@ -626,7 +631,10 @@ const unmatched: string[] = [];
 /** A source's spelling replaced by the player's canonical name (identity.ts), for matching to Cricsheet. */
 const canonical = (name: string) => CANON.get(slug(name))?.name ?? name;
 function person(name: string, year: number, franchise?: string, prevFranchise?: string): CsPerson | null {
-  return matchPerson(cs, name, { year, franchise: franchise && franchiseOf(franchise), prevFranchise: prevFranchise && franchiseOf(prevFranchise) }, CS_ALIAS);
+  const pin = pinned(name, year);
+  if (pin !== undefined) return (pin && cs.people.get(pin)) || null;
+  return matchPerson(cs, name, { year, franchise: franchise && franchiseOf(franchise), prevFranchise: prevFranchise && franchiseOf(prevFranchise) }, CS_ALIAS,
+    p => !CS_ALIAS[norm(name)] && clash(name, [...p.names, ...namesOf(p.id)]));
 }
 /** Season team ids a player turned out for before this auction, most recent last (for loyalty and "ex-" chips). */
 function formerTeams(cp: CsPerson | null, S: number, teams: string[]): string[] {

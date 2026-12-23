@@ -4,7 +4,9 @@
 // the rating model changes this rewrites just the rating fields of every line in data/seasons/<year>/stats.json
 // and data/season-ends.json, and the ratings of retained players that came from their records. Each line's
 // Cricsheet person is the one whose T20 record before the auction matches the line's t20.json entry exactly (or,
-// without an entry, whose IPL totals match the line's), so nobody is matched by name here.
+// without an entry, whose IPL totals match the line's), so nobody is matched by name here. That also makes this the
+// place to catch a namesake's record: every line whose person has another first name, or isn't the one people.ts
+// names, is listed at the end, and the run fails.
 //
 // It also measures the constants the model rests on and prints them: the median value of each standing
 // (rating.ts BASELINE) over everyone in it with 100 effective balls. Beginners are taken from the whole archive,
@@ -16,6 +18,7 @@ import { join } from 'node:path';
 import { BASELINE, longValueOf, RATE_BALLS, ratingFromSkills, STANDING, valueOf } from '../../src/engine/rating';
 import type { PoolPlayer, Role, Status, TeamSeason } from '../../src/engine/types';
 import type { StatLine } from './skills';
+import { clash, pinned, readNames } from './people';
 import { rateAt, rateRecord, standingAt } from './rate';
 import { COMP_INDEX, readT20, type PM } from './t20';
 
@@ -43,16 +46,17 @@ function print(list: PM[], before: string): { all: string; ipl: string } | null 
 }
 const key = (rows: number[][]) => JSON.stringify(rows.slice().sort((a, b) => a[0]! - b[0]!));
 
-interface Who { role: Role; status?: Status; country?: string }
+interface Who { name?: string; role: Role; status?: Status; country?: string }
 const years = read<{ season: number }[]>('seasons/index.json').map(s => s.season).sort((a, b) => a - b);
 const ends = read<Record<string, Record<string, StatLine>>>('season-ends.json'), endsT20 = read<Record<string, Record<string, number[][]>>>('season-ends-t20.json');
 const values: number[][] = BASELINE.map(() => []);
 /** A player counts towards his standing's median with this many effective balls on the side he's known for. */
 const SAMPLE = 100;
-let done = 0; const missing: string[] = [];
+let done = 0; const missing: string[] = [], wrong: string[] = [];
+const register = readNames(join(SRC, 't20', 'names.csv'));
 
 /** Rewrites the rating fields of a set of lines going into the auction on `date`. */
-function refresh(lines: Record<string, StatLine>, t: Record<string, number[][]>, date: string, who: (id: string) => Who, label: string) {
+function refresh(lines: Record<string, StatLine>, t: Record<string, number[][]>, date: string, S: number, who: (id: string) => Who, label: string) {
   const byAll = new Map<string, string[]>(), byIpl = new Map<string, string[]>();
   const push = (m: Map<string, string[]>, k: string, id: string) => { const a = m.get(k); if (a) a.push(id); else m.set(k, [id]); };
   for (const [id, list] of t20.people) { const p = print(list, date); if (p) { push(byAll, p.all, id); if (p.ipl) push(byIpl, p.ipl, id); } }
@@ -63,6 +67,10 @@ function refresh(lines: Record<string, StatLine>, t: Record<string, number[][]>,
     const w = who(id), country = w.country && (T20_TEAM[w.country] ?? w.country);
     for (const k of ['vb', 'vw', 'bpm', 'wpm', 'sb', 'sw', 'long', 'g', 'pick'] as const) delete l[k];
     const r = pid ? rateAt(t20, pid, date, { status: w.status, country }) : null;
+    if (pid && w.name) {
+      const pin = pinned(w.name, S, w.role), names = [...new Set([...t20.names.get(pid)!, ...(register.get(pid) ?? [])])];
+      if (pin === undefined ? clash(w.name, names) : !hits!.includes(pin!)) wrong.push(`${label} ${id}: ${names.join(' / ')} (${pid})`);
+    }
     if (!r) { missing.push(`${label} ${id}`); continue; }
     Object.assign(l, r); done++;
     const v = longValueOf(l), bat = v.sb * v.bat >= v.sw * v.bowl;
@@ -82,7 +90,7 @@ for (const y of years) {
   const teams = read<TeamSeason[]>(dir, 'teams.json');
   for (const t of teams) for (const r of t.retained) if (!who.has(r.id)) who.set(r.id, r);
   const stats = read<Record<string, StatLine>>(dir, 'stats.json');
-  refresh(stats, read(dir, 't20.json'), date, id => who.get(id)!, String(y));
+  refresh(stats, read(dir, 't20.json'), date, y, id => who.get(id)!, String(y));
   writeFileSync(join(DATA, dir, 'stats.json'), JSON.stringify(stats) + '\n');
 
   let changed = false;
@@ -100,7 +108,7 @@ for (const y of years) {
     const then = new Map<string, Who>();
     for (const t of read<TeamSeason[]>(`seasons/${y - 1}`, 'teams.json')) for (const r of t.retained) then.set(r.id, r);
     for (const p of read<PoolPlayer[]>(`seasons/${y - 1}`, 'pool.json')) then.set(p.id, p);
-    refresh(left, endsT20[String(y - 1)] ?? {}, date, id => then.get(id)!, `end of ${y - 1}`);
+    refresh(left, endsT20[String(y - 1)] ?? {}, date, y, id => then.get(id)!, `end of ${y - 1}`);
   }
 }
 writeFileSync(join(DATA, 'season-ends.json'), JSON.stringify(ends) + '\n');
@@ -128,3 +136,7 @@ STANDING.forEach((name, g) => {
   const xs = g === 3 ? beginners : values[g]!;
   console.log(`  ${name.padEnd(26)} measured ${median(xs).toFixed(2)} (n ${xs.length})   in use ${BASELINE[g]!.toFixed(2)}`);
 });
+if (wrong.length) {
+  console.error(`${wrong.length} lines hold another player's record (see people.ts):\n  ${wrong.join('\n  ')}`);
+  process.exitCode = 1;
+}

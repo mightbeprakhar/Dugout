@@ -1613,24 +1613,8 @@
     }
   },
   {
-    "id": "shahrukh-khan",
-    "lot": 101,
-    "set": "BA3",
-    "name": "Shahrukh Khan",
-    "country": "India",
-    "overseas": false,
-    "role": "BAT",
-    "status": "capped",
-    "basePriceLakh": 50,
-    "ver": {
-      "from": 2022,
-      "to": 2022,
-      "asOf": true
-    }
-  },
-  {
     "id": "bhanuka-rajapaksa",
-    "lot": 102,
+    "lot": 101,
     "set": "BA3",
     "name": "Bhanuka Rajapaksa",
     "country": "Sri Lanka",
@@ -1646,7 +1630,7 @@
   },
   {
     "id": "mayank-agarwal",
-    "lot": 103,
+    "lot": 102,
     "set": "BA3",
     "name": "Mayank Agarwal",
     "country": "India",
@@ -1662,7 +1646,7 @@
   },
   {
     "id": "rohit-sharma",
-    "lot": 104,
+    "lot": 103,
     "set": "BA3",
     "name": "Rohit Sharma",
     "country": "India",
@@ -1674,6 +1658,23 @@
       "from": 2022,
       "to": 2022,
       "asOf": true
+    }
+  },
+  {
+    "id": "finn-allen",
+    "lot": 104,
+    "set": "BA3",
+    "name": "Finn Allen",
+    "country": "New Zealand",
+    "overseas": true,
+    "role": "BAT",
+    "status": "capped",
+    "basePriceLakh": 75,
+    "ver": {
+      "from": 2022,
+      "to": 2022,
+      "asOf": true,
+      "pre": true
     }
   },
   {
@@ -2082,20 +2083,19 @@
     }
   },
   {
-    "id": "finn-allen",
+    "id": "shahrukh-khan",
     "lot": 130,
     "set": "BA4",
-    "name": "Finn Allen",
-    "country": "New Zealand",
-    "overseas": true,
+    "name": "Shahrukh Khan",
+    "country": "India",
+    "overseas": false,
     "role": "BAT",
     "status": "capped",
-    "basePriceLakh": 30,
+    "basePriceLakh": 50,
     "ver": {
       "from": 2022,
       "to": 2022,
-      "asOf": true,
-      "pre": true
+      "asOf": true
     }
   },
   {
@@ -2909,10 +2909,10 @@
     }
   },
   {
-    "id": "aneeshwar-gautam",
+    "id": "karan-sharma",
     "lot": 181,
     "set": "UAL1",
-    "name": "Aneeshwar Gautam",
+    "name": "Karan Sharma",
     "country": "India",
     "overseas": false,
     "role": "AR",
@@ -2921,15 +2921,14 @@
     "ver": {
       "from": 2022,
       "to": 2022,
-      "asOf": true,
-      "pre": true
+      "asOf": true
     }
   },
   {
-    "id": "karan-sharma",
+    "id": "hrithik-shokeen",
     "lot": 182,
     "set": "UAL1",
-    "name": "Karan Sharma",
+    "name": "Hrithik Shokeen",
     "country": "India",
     "overseas": false,
     "role": "AR",
@@ -3170,8 +3169,24 @@
     }
   },
   {
-    "id": "simarjeet-singh",
+    "id": "kartik-tyagi",
     "lot": 197,
+    "set": "UFA1",
+    "name": "Kartik Tyagi",
+    "country": "India",
+    "overseas": false,
+    "role": "PACE",
+    "status": "uncapped",
+    "basePriceLakh": 30,
+    "ver": {
+      "from": 2022,
+      "to": 2022,
+      "asOf": true
+    }
+  },
+  {
+    "id": "simarjeet-singh",
+    "lot": 198,
     "set": "UFA1",
     "name": "Simarjeet Singh",
     "country": "India",
@@ -3187,7 +3202,7 @@
   },
   {
     "id": "harshit-rana",
-    "lot": 198,
+    "lot": 199,
     "set": "UFA1",
     "name": "Harshit Rana",
     "country": "India",
@@ -3203,7 +3218,7 @@
   },
   {
     "id": "tushar-deshpande",
-    "lot": 199,
+    "lot": 200,
     "set": "UFA1",
     "name": "Tushar Deshpande",
     "country": "India",
@@ -3219,7 +3234,7 @@
   },
   {
     "id": "chama-milind",
-    "lot": 200,
+    "lot": 201,
     "set": "UFA1",
     "name": "Chama Milind",
     "country": "India",
@@ -3236,7 +3251,7 @@
   },
   {
     "id": "ankit-rajpoot",
-    "lot": 201,
+    "lot": 202,
     "set": "UFA1",
     "name": "Ankit Rajpoot",
     "country": "India",
@@ -3253,7 +3268,7 @@
   },
   {
     "id": "avesh-khan",
-    "lot": 202,
+    "lot": 203,
     "set": "UFA1",
     "name": "Avesh Khan",
     "country": "India",
@@ -3269,7 +3284,7 @@
   },
   {
     "id": "akash-deep",
-    "lot": 203,
+    "lot": 204,
     "set": "UFA1",
     "name": "Akash Deep",
     "country": "India",
@@ -3285,7 +3300,7 @@
   },
   {
     "id": "yash-dayal",
-    "lot": 204,
+    "lot": 205,
     "set": "UFA1",
     "name": "Yash Dayal",
     "country": "India",
@@ -3301,7 +3316,7 @@
   },
   {
     "id": "kuldeep-sen",
-    "lot": 205,
+    "lot": 206,
     "set": "UFA1",
     "name": "Kuldeep Sen",
     "country": "India",
@@ -3317,7 +3332,7 @@
   },
   {
     "id": "ishan-porel",
-    "lot": 206,
+    "lot": 207,
     "set": "UFA1",
     "name": "Ishan Porel",
     "country": "India",
@@ -3334,7 +3349,7 @@
   },
   {
     "id": "mukesh-choudhary",
-    "lot": 207,
+    "lot": 208,
     "set": "UFA1",
     "name": "Mukesh Choudhary",
     "country": "India",
@@ -3350,7 +3365,7 @@
   },
   {
     "id": "basil-thampi",
-    "lot": 208,
+    "lot": 209,
     "set": "UFA1",
     "name": "Basil Thampi",
     "country": "India",
@@ -3362,23 +3377,6 @@
       "from": 2022,
       "to": 2022,
       "asOf": true
-    }
-  },
-  {
-    "id": "ashok-sharma",
-    "lot": 209,
-    "set": "UFA1",
-    "name": "Ashok Sharma",
-    "country": "India",
-    "overseas": false,
-    "role": "PACE",
-    "status": "uncapped",
-    "basePriceLakh": 30,
-    "ver": {
-      "from": 2022,
-      "to": 2022,
-      "asOf": true,
-      "pre": true
     }
   },
   {
@@ -3742,10 +3740,10 @@
     }
   },
   {
-    "id": "hrithik-shokeen",
+    "id": "shubham-garhwal",
     "lot": 232,
     "set": "UAL2",
-    "name": "Hrithik Shokeen",
+    "name": "Shubham Garhwal",
     "country": "India",
     "overseas": false,
     "role": "AR",
@@ -3754,14 +3752,15 @@
     "ver": {
       "from": 2022,
       "to": 2022,
-      "asOf": true
+      "asOf": true,
+      "pre": true
     }
   },
   {
-    "id": "shubham-garhwal",
+    "id": "aneeshwar-gautam",
     "lot": 233,
     "set": "UAL2",
-    "name": "Shubham Garhwal",
+    "name": "Aneeshwar Gautam",
     "country": "India",
     "overseas": false,
     "role": "AR",
@@ -3843,10 +3842,10 @@
     }
   },
   {
-    "id": "kartik-tyagi",
+    "id": "ashok-sharma",
     "lot": 238,
     "set": "UFA2",
-    "name": "Kartik Tyagi",
+    "name": "Ashok Sharma",
     "country": "India",
     "overseas": false,
     "role": "PACE",
@@ -3855,7 +3854,8 @@
     "ver": {
       "from": 2022,
       "to": 2022,
-      "asOf": true
+      "asOf": true,
+      "pre": true
     }
   },
   {

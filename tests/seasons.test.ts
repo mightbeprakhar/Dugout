@@ -7,6 +7,8 @@ import { RoomCore, type Scheduler } from '../src/room/core';
 import { RTM_MS } from '../src/room/protocol';
 import { makeFixtures, simulateSeasons } from '../src/sim/season';
 import { FULL_NAMES } from '../scripts/data/names';
+import { clash, pinned } from '../scripts/data/people';
+import { nameScore, norm } from '../scripts/data/sources';
 
 describe('season data', () => {
   it('has the past auctions and 2027', () => {
@@ -435,6 +437,44 @@ describe('player identity', () => {
     for (const y of availableSeasons) for (const [id, l] of Object.entries(JSON.parse(readFileSync(`data/seasons/${y}/stats.json`, 'utf8')) as Record<string, L>)) see(id, l, String(y));
     const ends = JSON.parse(readFileSync('data/season-ends.json', 'utf8')) as Record<string, Record<string, L>>;
     for (const [y, st] of Object.entries(ends)) for (const [id, l] of Object.entries(st)) see(id, l, `end of ${y}`);
+  });
+
+  it('no T20 record is carried by two players in any seasons', () => {
+    const owner = new Map<string, { id: string; where: string }>();
+    const base = (id: string) => id.replace(/-\d+$/, ''); // the second of two namesakes one season can be the only one the next
+    const see = (id: string, rows: number[][], where: string) => {
+      if (rows.reduce((a, r) => a + r[1]!, 0) < 3) return;
+      const k = JSON.stringify(rows.slice().sort((a, b) => a[0]! - b[0]!)), o = owner.get(k);
+      expect(!o || o.id === id || (o.where !== where && base(o.id) === base(id)), `${where}: ${id} has ${o?.id}'s record`).toBe(true);
+      owner.set(k, { id, where });
+    };
+    const read = (f: string) => JSON.parse(readFileSync(f, 'utf8'));
+    for (const y of availableSeasons) for (const [id, x] of Object.entries(read(`data/seasons/${y}/t20.json`) as Record<string, number[][]>)) see(id, x, String(y));
+    for (const [y, t] of Object.entries(read('data/season-ends-t20.json') as Record<string, Record<string, number[][]>>)) for (const [id, x] of Object.entries(t)) see(id, x, `end of ${y}`);
+  });
+
+  it('a first name spelled out must agree before a record is matched', () => {
+    const score = (full: string, cs: string) => nameScore(norm(full).split(' '), cs);
+    for (const [full, cs] of [['Abhilash Shetty', 'Adhitya Shetty'], ['Harnoor Pannu', 'Himmat Singh'], ['Aditya Raval', 'Aditya'], ['Lakshay Jain', 'Akshay Jain']] as const) expect(score(full, cs), `${full} / ${cs}`).toBe(0);
+    for (const [full, cs] of [['Nitish Kumar Reddy', 'Nithish Kumar Reddy'], ['Matt Short', 'Matthew Short'], ['Darren Bravo', 'DM Bravo'], ['Virat Kohli', 'V Kohli']] as const) expect(score(full, cs), `${full} / ${cs}`).toBeGreaterThan(0);
+    // initials fit both Bravos; the register's full names don't
+    expect(clash('Darren Bravo', ['DJ Bravo', 'Dwayne Bravo'])).toBe(true);
+    expect(clash('Darren Bravo', ['DM Bravo', 'Darren Bravo'])).toBe(false);
+    expect(clash('Chris Green', ['C Green', 'Cameron Green'])).toBe(true);
+    expect(clash('Virat Kohli', ['V Kohli'])).toBe(false);
+    expect(pinned('Shubham Singh', 2022, 'PACE')).not.toBe(pinned('Shubham Singh', 2022, 'AR'));
+    expect(pinned('Virat Kohli', 2022, 'BAT')).toBeUndefined();
+  });
+
+  it('namesakes keep to their own records', () => {
+    const line = (y: number, id: string) => (JSON.parse(readFileSync(`data/seasons/${y}/stats.json`, 'utf8')) as Record<string, { m: number; n?: number }>)[id];
+    expect(line(2012, 'darren-bravo')!.m).toBe(0); // Dwayne had 36 IPL matches
+    expect(line(2017, 'navdeep-saini')!.m).toBe(0); // Nitin Saini's 10
+    expect(line(2022, 'chris-green')!.n).toBeGreaterThan(100); // Cameron had 13 T20s
+    expect(line(2025, 'kusal-perera')!.n).toBeGreaterThan(100);
+    expect(line(2021, 'finn-allen')).toBeUndefined(); // Fabian Allen's; his own first match came later
+    expect(getSeason(2012).teams.find(t => t.id === 'PWI')!.retained.map(r => r.id)).toContain('harpreet-bhatia');
+    expect(getSeason(2012).teams.find(t => t.id === 'RR')!.retained.map(r => r.id)).toContain('amit-singh');
   });
 
   const statsOf = (y: number) => JSON.parse(readFileSync(`data/seasons/${y}/stats.json`, 'utf8')) as Record<string, { m?: number; r?: number; bf?: number; w?: number; bb?: number; rc?: number; teams?: string[] }>;

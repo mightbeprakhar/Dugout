@@ -168,9 +168,12 @@ const GROUPS: Group[] = [
   ['k-v-sasikanth', 'KV Sasikanth', []],
 ];
 
-/** Different players our sources gave one id: the later one gets its own. */
-const SPLIT: { id: string; season: number; to: string; why: string }[] = [
+/** Players our sources gave another man's id, and in some seasons his name: they get their own. */
+const SPLIT: { id: string; season: number; to: string; name?: string; why: string }[] = [
   { id: 'mohammad-kaif', season: 2024, to: 'mohammad-kaif-2', why: 'an uncapped all-rounder in the 2024 list, not the India batter who retired in 2018' },
+  { id: 'himmat-singh', season: 2012, to: 'harpreet-bhatia', name: 'Harpreet Bhatia', why: 'Pune Warriors\' "H Singh" is Harpreet Singh Bhatia; Himmat Singh was 15' },
+  { id: 'akash-singh', season: 2012, to: 'amit-singh', name: 'Amit Singh', why: 'Rajasthan Royals\' "A Singh" since 2009 (auction ledger: Amit Singh, RR 2009 and 2011); Akash Singh was 9' },
+  ...[2010, 2011, 2012].map(season => ({ id: 'harmeet-singh', season, to: 'harmeet-singh-bansal', name: 'Harmeet Singh Bansal', why: 'the seamer of Deccan Chargers and Kings XI Punjab, not the left-arm spinner Rajasthan had in 2013' })),
 ];
 
 /**
@@ -203,6 +206,8 @@ const ROLE: { id: string; season?: number; seasons?: number[]; role: string; why
   { id: 'allah-ghazanfar', season: 2023, role: 'SPIN', why: 'off-spinner (2023 list has him as a pace bowler)' },
   // 2008: bowlers with no IPL record yet defaulted to pace
   ...['harbhajan-singh', 'muttiah-muralitharan', 'anil-kumble', 'shane-warne', 'murali-kartik', 'ramesh-powar'].map(id => ({ id, season: 2008, role: 'SPIN', why: 'spinner; 2008 had no IPL record to read the bowling style from' })),
+  { id: 'harmeet-singh-bansal', role: 'PACE', why: 'right-arm medium-fast' },
+  { id: 'amit-singh', role: 'PACE', why: 'right-arm medium-fast (IPL player table to 2017)' },
   { id: 'brad-hogg', season: 2012, role: 'SPIN', why: 'left-arm wrist spinner' },
   { id: 'ajantha-mendis', season: 2013, role: 'SPIN', why: 'mystery spinner' },
   { id: 'imran-tahir', season: 2014, role: 'SPIN', why: 'leg-spinner' },
@@ -243,7 +248,7 @@ export function unifyPlayers(outDir: string, seasons: number[]): string[] {
     const fix = (p: Named) => {
       const split = SPLIT.find(s => s.id === p.id && s.season === y);
       const same = SAME.find(s => s.id === p.id && s.season === y);
-      const to = split ? { id: split.to, name: p.name } : same ? { id: same.is, name: p.name } : CANON.get(p.id);
+      const to = split ? { id: split.to, name: split.name ?? p.name } : same ? { id: same.is, name: p.name } : CANON.get(p.id);
       if (to) {
         if (to.id !== p.id) rename.set(p.id, to.id);
         p.id = to.id; p.name = to.name;
@@ -305,6 +310,7 @@ export function unifyPlayers(outDir: string, seasons: number[]): string[] {
     if (existsSync(join(dir, 't20.json'))) {
       const t20Raw = raw('t20.json');
       const t20 = JSON.parse(t20Raw) as Record<string, unknown>;
+      for (const [from, to] of rename) if (t20[from] && !t20[to]) { t20[to] = t20[from]; delete t20[from]; }
       for (const id of dropped) delete t20[id];
       for (const s of SAME) if (s.season === y) delete t20[s.id];
       save('t20.json', t20Raw, t20, true);
