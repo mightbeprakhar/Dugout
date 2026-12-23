@@ -10,7 +10,7 @@ import type { AuctionState, PlayerId, PoolPlayer, Retentions, Role, SeasonData, 
 import { applyRetentions } from './retention';
 import { gauss, next, rand, seedFrom } from './rng';
 import { hesitation, personalityOf, taste } from './personality';
-import { freeMarketValue, legendRating, marketScale, preAuctionRating, ratingFromSkills } from './rating';
+import { bidCaps, freeMarketValue, legendRating, underCap, marketScale, preAuctionRating, ratingFromSkills } from './rating';
 
 export type Result = { ok: true } | { ok: false; reason: BidRefusal };
 export type BidRefusal = 'not-running' | 'no-open-lot' | 'unknown-team' | 'already-leading' | 'squad-full' | 'overseas-full' | 'purse';
@@ -185,10 +185,16 @@ export function createAuction(base: SeasonData, settings: Settings, seed: number
   const purse = data.teams.reduce((sum, t) => sum + t.purseLakh, 0);
   const open = data.teams.reduce((sum, t) => sum + Math.max(0, data.rules.squadMax - t.retained.length), 0);
   const abroad = data.teams.reduce((sum, t) => sum + Math.max(0, data.rules.overseasMax - t.retained.filter(r => r.overseas).length), 0);
-  const scale = marketScale(rated, purse, open, abroad, data.teams.length) * (data.draft ? DRAFT_MARKET : 1);
-  for (const { p, rating } of rated) {
+  // The all-time draft's pool is deep enough that nobody soaks up the money, so its bids aren't capped.
+  const scale = data.draft ? marketScale(rated, purse, open, abroad, data.teams.length) * DRAFT_MARKET : marketScale(rated, purse, open, abroad, data.teams.length, true);
+  const caps = data.draft ? null : bidCaps(rated.map(x => ({ rating: x.rating, basePriceLakh: x.basePriceLakh, role: x.p.role })), scale);
+  for (const [i, { p, rating }] of rated.entries()) {
     const noise = Math.exp(gauss(state) * 0.3);
-    state.market[p.id] = { valueLakh: Math.round(freeMarketValue(rating, p.basePriceLakh, scale) * noise), rating };
+    state.market[p.id] = {
+      valueLakh: Math.round(freeMarketValue(rating, p.basePriceLakh, scale) * noise),
+      ...(caps ? { capLakh: caps[i]! } : {}),
+      rating,
+    };
   }
   openLot(data, state);
   return state;
@@ -302,7 +308,7 @@ function aiLimitsFor(data: SeasonData, state: AuctionState, p: PoolPlayer): { li
     const free = (0.1 + 0.62 * quality) * nd;
     // Two draws per team whatever the branch, so the random sequence doesn't depend on history.
     const u = rand(state, 0, 1), v = rand(state, 0, 1);
-    const market = m.valueLakh * nd * (0.7 + 0.55 * v);
+    const market = underCap(m.valueLakh * nd * (0.7 + 0.55 * v), m.capLakh);
     let history: number, value: number;
     if (real && real.team === t.id) {
       history = 1; // the real buyer turns up
@@ -477,7 +483,7 @@ export function aiRtmAction(data: SeasonData, state: AuctionState): RtmAction | 
   // how much a team thinks he's worth to them right now
   const worth = (teamId: TeamId) => {
     const t = state.teams[teamId]!;
-    const free = m.valueLakh * need(data, state, t, p);
+    const free = underCap(m.valueLakh * need(data, state, t, p), m.capLakh);
     if (!real) return free;
     if (real.team === teamId) return k * real.priceLakh * 1.1 + (1 - k) * free;
     return (1 - k) * free + k * Math.min(free, real.priceLakh * 0.95);

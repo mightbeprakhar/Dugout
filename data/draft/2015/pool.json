@@ -297,7 +297,7 @@
     "overseas": true,
     "role": "BAT",
     "status": "capped",
-    "basePriceLakh": 150,
+    "basePriceLakh": 100,
     "ver": {
       "from": 2015,
       "to": 2015,
@@ -737,24 +737,8 @@
     }
   },
   {
-    "id": "ashish-nehra",
-    "lot": 47,
-    "set": "FA1",
-    "name": "Ashish Nehra",
-    "country": "India",
-    "overseas": false,
-    "role": "PACE",
-    "status": "capped",
-    "basePriceLakh": 75,
-    "ver": {
-      "from": 2015,
-      "to": 2015,
-      "asOf": true
-    }
-  },
-  {
     "id": "trent-boult",
-    "lot": 48,
+    "lot": 47,
     "set": "FA1",
     "name": "Trent Boult",
     "country": "New Zealand",
@@ -762,6 +746,22 @@
     "role": "PACE",
     "status": "capped",
     "basePriceLakh": 100,
+    "ver": {
+      "from": 2015,
+      "to": 2015,
+      "asOf": true
+    }
+  },
+  {
+    "id": "jaydev-unadkat",
+    "lot": 48,
+    "set": "FA1",
+    "name": "Jaydev Unadkat",
+    "country": "India",
+    "overseas": false,
+    "role": "PACE",
+    "status": "capped",
+    "basePriceLakh": 75,
     "ver": {
       "from": 2015,
       "to": 2015,
@@ -841,7 +841,7 @@
     "overseas": true,
     "role": "SPIN",
     "status": "capped",
-    "basePriceLakh": 150,
+    "basePriceLakh": 100,
     "ver": {
       "from": 2015,
       "to": 2015,
@@ -1009,8 +1009,25 @@
     }
   },
   {
-    "id": "corey-anderson",
+    "id": "subramaniam-badrinath",
     "lot": 64,
+    "set": "BA2",
+    "name": "Subramaniam Badrinath",
+    "country": "India",
+    "overseas": false,
+    "role": "BAT",
+    "status": "capped",
+    "basePriceLakh": 75,
+    "ver": {
+      "from": 2015,
+      "to": 2015,
+      "asOf": true,
+      "pre": true
+    }
+  },
+  {
+    "id": "corey-anderson",
+    "lot": 65,
     "set": "BA2",
     "name": "Corey Anderson",
     "country": "New Zealand",
@@ -1026,27 +1043,11 @@
   },
   {
     "id": "nic-maddinson",
-    "lot": 65,
+    "lot": 66,
     "set": "BA2",
     "name": "Nic Maddinson",
     "country": "Australia",
     "overseas": true,
-    "role": "BAT",
-    "status": "capped",
-    "basePriceLakh": 75,
-    "ver": {
-      "from": 2015,
-      "to": 2015,
-      "asOf": true
-    }
-  },
-  {
-    "id": "virender-sehwag",
-    "lot": 66,
-    "set": "BA2",
-    "name": "Virender Sehwag",
-    "country": "India",
-    "overseas": false,
     "role": "BAT",
     "status": "capped",
     "basePriceLakh": 75,
@@ -1316,10 +1317,10 @@
     }
   },
   {
-    "id": "jaydev-unadkat",
+    "id": "ashish-nehra",
     "lot": 83,
     "set": "FA2",
-    "name": "Jaydev Unadkat",
+    "name": "Ashish Nehra",
     "country": "India",
     "overseas": false,
     "role": "PACE",
@@ -1332,8 +1333,24 @@
     }
   },
   {
-    "id": "abhimanyu-mithun",
+    "id": "marchant-de-lange",
     "lot": 84,
+    "set": "FA2",
+    "name": "Marchant De Lange",
+    "country": "South Africa",
+    "overseas": true,
+    "role": "PACE",
+    "status": "capped",
+    "basePriceLakh": 75,
+    "ver": {
+      "from": 2015,
+      "to": 2015,
+      "asOf": true
+    }
+  },
+  {
+    "id": "abhimanyu-mithun",
+    "lot": 85,
     "set": "FA2",
     "name": "Abhimanyu Mithun",
     "country": "India",
@@ -1350,7 +1367,7 @@
   },
   {
     "id": "adam-milne",
-    "lot": 85,
+    "lot": 86,
     "set": "FA2",
     "name": "Adam Milne",
     "country": "New Zealand",
@@ -1367,7 +1384,7 @@
   },
   {
     "id": "rahul-sharma",
-    "lot": 86,
+    "lot": 87,
     "set": "FA2",
     "name": "Rahul Sharma",
     "country": "India",
@@ -1384,7 +1401,7 @@
   },
   {
     "id": "beuran-hendricks",
-    "lot": 87,
+    "lot": 88,
     "set": "FA2",
     "name": "Beuran Hendricks",
     "country": "South Africa",
@@ -1400,25 +1417,9 @@
   },
   {
     "id": "ishant-sharma",
-    "lot": 88,
-    "set": "FA2",
-    "name": "Ishant Sharma",
-    "country": "India",
-    "overseas": false,
-    "role": "PACE",
-    "status": "capped",
-    "basePriceLakh": 75,
-    "ver": {
-      "from": 2015,
-      "to": 2015,
-      "asOf": true
-    }
-  },
-  {
-    "id": "zaheer-khan",
     "lot": 89,
     "set": "FA2",
-    "name": "Zaheer Khan",
+    "name": "Ishant Sharma",
     "country": "India",
     "overseas": false,
     "role": "PACE",
@@ -1463,25 +1464,8 @@
     }
   },
   {
-    "id": "subramaniam-badrinath",
-    "lot": 92,
-    "set": "BA3",
-    "name": "Subramaniam Badrinath",
-    "country": "India",
-    "overseas": false,
-    "role": "BAT",
-    "status": "capped",
-    "basePriceLakh": 75,
-    "ver": {
-      "from": 2015,
-      "to": 2015,
-      "asOf": true,
-      "pre": true
-    }
-  },
-  {
     "id": "unmukt-chand",
-    "lot": 93,
+    "lot": 92,
     "set": "BA3",
     "name": "Unmukt Chand",
     "country": "USA",
@@ -1497,7 +1481,7 @@
   },
   {
     "id": "manan-vohra",
-    "lot": 94,
+    "lot": 93,
     "set": "BA3",
     "name": "Manan Vohra",
     "country": "India",
@@ -1513,7 +1497,7 @@
   },
   {
     "id": "saurabh-tiwary",
-    "lot": 95,
+    "lot": 94,
     "set": "BA3",
     "name": "Saurabh Tiwary",
     "country": "India",
@@ -1521,6 +1505,22 @@
     "role": "BAT",
     "status": "capped",
     "basePriceLakh": 50,
+    "ver": {
+      "from": 2015,
+      "to": 2015,
+      "asOf": true
+    }
+  },
+  {
+    "id": "virender-sehwag",
+    "lot": 95,
+    "set": "BA3",
+    "name": "Virender Sehwag",
+    "country": "India",
+    "overseas": false,
+    "role": "BAT",
+    "status": "capped",
+    "basePriceLakh": 30,
     "ver": {
       "from": 2015,
       "to": 2015,
@@ -1673,15 +1673,15 @@
     }
   },
   {
-    "id": "praveen-kumar",
+    "id": "zaheer-khan",
     "lot": 105,
     "set": "FA3",
-    "name": "Praveen Kumar",
+    "name": "Zaheer Khan",
     "country": "India",
     "overseas": false,
     "role": "PACE",
     "status": "capped",
-    "basePriceLakh": 30,
+    "basePriceLakh": 75,
     "ver": {
       "from": 2015,
       "to": 2015,
@@ -1689,15 +1689,15 @@
     }
   },
   {
-    "id": "marchant-de-lange",
+    "id": "praveen-kumar",
     "lot": 106,
     "set": "FA3",
-    "name": "Marchant De Lange",
-    "country": "South Africa",
-    "overseas": true,
+    "name": "Praveen Kumar",
+    "country": "India",
+    "overseas": false,
     "role": "PACE",
     "status": "capped",
-    "basePriceLakh": 75,
+    "basePriceLakh": 30,
     "ver": {
       "from": 2015,
       "to": 2015,

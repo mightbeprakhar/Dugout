@@ -22,6 +22,8 @@ export interface CardData {
   role: Role;
   status?: Status;
   country?: string;
+  /** Age on the auction date, when his date of birth is known; none for an all-time peak, which spans years. */
+  age?: number;
   overseas: boolean;
   rating: number;
   /** T20 matches (every competition) the rating is based on; null when he has none and the rating is the prior. */
@@ -166,6 +168,7 @@ export function cardFor(data: SeasonData, stats: Record<string, PlayerStats>, id
     role,
     status,
     country: (pool ?? kept)!.country,
+    ...(st?.age !== undefined ? { age: st.age } : {}),
     overseas: (pool ?? kept)!.overseas,
     rating: pool ? estimateRating(data, pool) : kept!.ratingEstimate,
     basis: st?.n ?? null,

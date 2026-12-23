@@ -18,6 +18,7 @@ import { join } from 'node:path';
 import { BASELINE, longValueOf, RATE_BALLS, ratingFromSkills, STANDING, valueOf } from '../../src/engine/rating';
 import type { PoolPlayer, Role, Status, TeamSeason } from '../../src/engine/types';
 import type { StatLine } from './skills';
+import { readBorn } from './ages';
 import { clash, pinned, readNames } from './people';
 import { leagueWeight, rateAt, rateRecord, standingAt } from './rate';
 import { COMP_INDEX, COMPS, rateFactors, readT20, type PM } from './t20';
@@ -52,6 +53,10 @@ const ends = read<Record<string, Record<string, StatLine>>>('season-ends.json'),
 const values: number[][] = BASELINE.map(() => []);
 /** A player counts towards his standing's median with this many effective balls on the side he's known for. */
 const SAMPLE = 100;
+/** Dates of birth: none on a first run, which writes the ids born.ts needs. */
+const born = readBorn();
+/** Whose record each player's lines hold: our id → Cricsheet ids, for born.ts. */
+const persons = new Map<string, Set<string>>();
 let done = 0; const missing: string[] = [], wrong: string[] = [];
 const register = readNames(join(SRC, 't20', 'names.csv'));
 
@@ -65,14 +70,15 @@ function refresh(lines: Record<string, StatLine>, t: Record<string, number[][]>,
     // two people with the same one-match record rate the same, so the first will do
     const pid = hits && (t[id] || hits.length === 1) ? hits[0]! : undefined;
     const w = who(id), country = w.country && (T20_TEAM[w.country] ?? w.country);
-    for (const k of ['vb', 'vw', 'bpm', 'wpm', 'sb', 'sw', 'long', 'g', 'pick'] as const) delete l[k];
-    const r = pid ? rateAt(t20, pid, date, { status: w.status, country }) : null;
+    for (const k of ['vb', 'vw', 'bpm', 'wpm', 'sb', 'sw', 'long', 'g', 'pick', 'age'] as const) delete l[k];
+    const r = pid ? rateAt(t20, pid, date, { status: w.status, country, born: born.get(pid) }) : null;
     if (pid && w.name) {
       const pin = pinned(w.name, S, w.role), names = [...new Set([...t20.names.get(pid)!, ...(register.get(pid) ?? [])])];
       if (pin === undefined ? clash(w.name, names) : !hits!.includes(pin!)) wrong.push(`${label} ${id}: ${names.join(' / ')} (${pid})`);
     }
     if (!r) { missing.push(`${label} ${id}`); continue; }
     Object.assign(l, r); done++;
+    persons.set(id, (persons.get(id) ?? new Set()).add(pid!));
     const v = longValueOf(l), bat = v.sb * v.bat >= v.sw * v.bowl;
     if (l.long![bat ? 4 : 5]! >= SAMPLE) values[r.g]!.push(bat ? v.bat : v.bowl);
   }
@@ -113,6 +119,9 @@ for (const y of years) {
 }
 writeFileSync(join(DATA, 'season-ends.json'), JSON.stringify(ends) + '\n');
 console.log(`${done} lines refreshed, ${retained} retained ratings changed; no T20 record found for ${missing.length}: ${missing.join(', ') || '–'}`);
+
+// (a one-match fingerprint can fit several people, so a player with more than one is left out)
+writeFileSync(join(DATA, 'players/cricsheet.json'), JSON.stringify(Object.fromEntries([...persons].filter(([, s]) => s.size === 1).map(([id, s]) => [id, [...s][0]!] as const).sort(([a], [b]) => (a < b ? -1 : 1))), null, 1) + '\n');
 
 // ---------- the league gaps these ratings used, for checking ----------
 

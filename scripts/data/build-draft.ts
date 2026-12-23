@@ -103,9 +103,10 @@ function currentTeams(line: PlayerStats): string[] | undefined {
 }
 
 function version(id: string, S: number, from: number, to: number, asOf: boolean): Version {
-  const line = stats.get(S)![id]!;
+  let line = stats.get(S)![id]!;
   const w = asIn(id, S);
   if (!line) throw new Error(`${id} has no line in ${S}`);
+  if (!asOf && line.age !== undefined) { const { age: _, ...rest } = line; line = rest; } // a peak is a career, not him at one age
   return { id, S, line, role: w.role, status: w.status, from, to, asOf, rating: ratingFromSkills(w.role, line) };
 }
 

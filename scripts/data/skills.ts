@@ -23,7 +23,7 @@ export interface StatLine {
   /** T20 matches (all competitions) the skills are based on. */
   n?: number;
   /** What ratings read (rate.ts). */
-  vb?: number; vw?: number; bpm?: number; wpm?: number; sb?: number; sw?: number; long?: number[]; g?: number; pick?: true;
+  vb?: number; vw?: number; bpm?: number; wpm?: number; sb?: number; sw?: number; long?: number[]; g?: number; pick?: true; age?: number;
   /** Phase adjustments to the skills: batting [powerplay, middle, death], then bowling, added on top of bat/bowl. */
   ph?: number[];
   // ---- stat sheet (career before the auction; any field that would be 0 is left out) ----

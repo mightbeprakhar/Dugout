@@ -11,6 +11,7 @@
 
 import { INTL, RATE_BALLS, type IntlRecord } from '../../src/engine/rating';
 import type { Status } from '../../src/engine/types';
+import { ageOn } from './ages';
 import { COMP_INDEX, envAt, FULL_MEMBERS, leagueFactors, RATE_OUTSIDE, rateFactors, ratingImpact, settledAt, type T20 } from './t20';
 
 const DAY = 86_400_000;
@@ -140,7 +141,7 @@ export function internationalAt(t: T20, id: string, before: string): IntlRecord 
 }
 
 /** The rating fields of a stats line (engine/rating.ts RatingInput). */
-export interface RateFields { vb: number; vw: number; bpm: number; wpm: number; sb: number; sw: number; long?: number[]; g: number; pick?: true }
+export interface RateFields { vb: number; vw: number; bpm: number; wpm: number; sb: number; sw: number; long?: number[]; g: number; pick?: true; age?: number }
 
 function fields(recent: RateRecord, long: RateRecord | null, g: number, pick: boolean, peak = pick): RateFields {
   const eb = (r: RateRecord) => (peak ? r.eb : r.lb), ew = (r: RateRecord) => (peak ? r.ew : r.lw);
@@ -153,11 +154,11 @@ function fields(recent: RateRecord, long: RateRecord | null, g: number, pick: bo
 }
 
 /** Going into an auction on `date`. */
-export function rateAt(t: T20, id: string, date: string, who: { status?: Status; country?: string }): RateFields | null {
+export function rateAt(t: T20, id: string, date: string, who: { status?: Status; country?: string; born?: string }): RateFields | null {
   const recent = rateRecord(t, id, date, { halfLife: HALF_LIFE });
   if (!recent) return null;
   const long = rateRecord(t, id, date, { from: yearsBefore(date, LONG_YEARS) }) ?? rateRecord(t, id, date)!;
-  return fields(recent, long, standingAt(t, id, date, who), false);
+  return { ...fields(recent, long, standingAt(t, id, date, who), false), ...(who.born ? { age: ageOn(who.born, date) } : {}) };
 }
 
 /**

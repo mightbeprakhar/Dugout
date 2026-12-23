@@ -11,7 +11,7 @@
 //   against a list of players public record puts at the top (data/rating-checklist.json). Nothing in
 //   the model reads that list or any player's name.
 // - Without one: the prior, from the base price the player set, capped/uncapped status, role and
-//   whether he's in a marquee set. (Age would help; our sources don't have it.)
+//   whether he's in a marquee set.
 //
 // Used by the engine (estimateRating) and by the data pipeline (scripts/data/), so both agree.
 
@@ -48,6 +48,8 @@ export interface RatingInput {
   long?: number[];
   /** Standing before the date: an index into BASELINE. */
   g?: number;
+  /** Age in completed years on the auction date; missing when we have no date of birth. Peak lines have none. */
+  age?: number;
   /** The recent record is an all-time peak window: see TRUST. */
   pick?: true;
 }
@@ -82,6 +84,13 @@ export const REPLACEMENT = { bat: Number(env('REPL_BAT') ?? 0.2), bowl: Number(e
  * npm run data:ratings (scripts/data/rate-lines.ts) measures and prints it.
  */
 export const BASELINE = [0.69, 0.48, 0.41, 0.02] as const;
+/**
+ * Players this old on the auction date shrink towards something lower: their next seasons fall short of their
+ * records by more than younger players' do. `drop` is by how much the last layer has to come down for the
+ * forecasts of both to be equally good (scripts/fit-age.ts: 0.115 ± 0.04 over 578 seasons of 230 players of 36 and
+ * over; their records themselves are worth as much trust as anyone's). Never for an all-time peak.
+ */
+export const OLD = { age: 36, drop: Number(env('OLD_DROP') ?? 0.12) };
 export const STANDING = ['established international', 'capped', 'uncapped, 20+ T20s', 'uncapped, little record'] as const;
 /** Effective balls faced and bowled at which a recent record counts as much as what's behind it. */
 export const RATE_BALLS = { bat: Number(env('RATE_BAT_BALLS') ?? 600), bowl: Number(env('RATE_BOWL_BALLS') ?? 480) };
@@ -165,7 +174,8 @@ export function layersOf(s: RatingInput, prior?: number): Layers {
   const K = bat ? RATE_BALLS.bat : RATE_BALLS.bowl;
   const balls = (v: Sides) => { const t = Math.min(0.999, bat ? v.sb : v.sw); return (K * t) / (1 - t); };
   const trust = isPeak(s) ? TRUST.peak : TRUST.season, group = BASELINE[s.g ?? 1]!;
-  const base = prior === undefined ? group : (1 - PRICE_SHARE) * group + PRICE_SHARE * valueFromRating(prior);
+  const old = !isPeak(s) && s.age !== undefined && s.age >= OLD.age ? OLD.drop : 0;
+  const base = (prior === undefined ? group : (1 - PRICE_SHARE) * group + PRICE_SHARE * valueFromRating(prior)) - old;
   const long = withSecond(L, bat), eL = balls(L);
   if (!s.long) { // one record: straight to the baseline
     const wl = believed(eL, trust.long * K, trust.p);
@@ -287,6 +297,48 @@ export function freeMarketValue(rating: number, basePriceLakh: number, scale = 1
 }
 const KNEE = 85;
 
+/** The most the free market pays for a player, over what the next-best player of his kind is worth. */
+export const OVER_NEXT = Number(env('OVER_NEXT') ?? 1.5);
+/** Players a team would look at for the same job. */
+const KIND: Record<Role, string> = { BAT: 'bat', WK: 'bat', AR: 'ar', PACE: 'pace', SPIN: 'spin' };
+/**
+ * The cap on a free-market bid for each player: OVER_NEXT times the value of the best other player of his kind
+ * in this auction rated no higher than him (of anyone, if he's the last of his kind). Without it a team's need, its taste
+ * and a lucky draw multiply, and in a mini-auction one player soaks up a purse that could buy the next man
+ * and change. Ratings and base prices only.
+ */
+export function bidCaps(players: { rating: number; basePriceLakh: number; role: Role }[], scale: number): number[] {
+  const order = players.map((_, i) => i).sort((a, b) => players[b]!.rating - players[a]!.rating);
+  const caps = new Array<number>(players.length);
+  // from the lowest rated up: the best seen so far of each kind, and of all
+  const next = new Map<string, number>();
+  for (const i of order.reverse()) {
+    const p = players[i]!, own = freeMarketValue(p.rating, p.basePriceLakh, scale), kind = KIND[p.role];
+    caps[i] = Math.max(p.basePriceLakh, Math.round(OVER_NEXT * (next.get(kind) ?? next.get('any') ?? own)));
+    const plain = freeMarketValue(p.rating, 0, scale); // his worth, not a base price he set himself
+    for (const k of [kind, 'any']) next.set(k, Math.max(next.get(k) ?? 0, plain));
+  }
+  return caps;
+}
+
+const CAP_BEND = Number(env('CAP_BEND') ?? 3);
+/**
+ * A team's limit once the cap has its say: it levels off towards the cap instead of stopping dead at it, so the
+ * team that wants him most still goes highest, and none goes past the cap.
+ */
+export const underCap = (bidLakh: number, capLakh: number | undefined): number => (capLakh ? bidLakh / (1 + (bidLakh / capLakh) ** CAP_BEND) ** (1 / CAP_BEND) : bidLakh);
+
+/**
+ * The free market's share of the purses in the room: in a big auction more than this and purses run out before
+ * squads fill. A mini-auction has few slots and few bidders with room for each player, so prices stop further
+ * below what he's worth to the winner, and it takes a higher share to spend about what those auctions spent.
+ */
+const MARKET_SHARE = { mega: 0.6, mini: 0.8 };
+/** The same where bidCaps applies (season auctions): it stops the bidding for the best players short, and this puts that money back into the rest. */
+const CAPPED_SHARE = { mega: Number(env('MEGA_SHARE') ?? 0.95), mini: Number(env('MINI_SHARE') ?? 1.3) };
+/** Teams with this many open slots or more each are building a squad: a big auction. */
+const MEGA_SLOTS = 12;
+
 /**
  * How much money this auction has, relative to the free-market curve: the curve is in lakh, but
  * purses grew about threefold from 2008 to 2025 and a mini-auction has far less to spend. The scale
@@ -295,16 +347,8 @@ const KNEE = 85;
  * most of the best names are overseas, few of them can be bought, and the money goes to those who can.
  * Pre-auction facts only: purses, squad sizes, ratings and base prices.
  */
-/**
- * The free market's share of the purses in the room: in a big auction more than this and purses run out before
- * squads fill. A mini-auction has few slots and few bidders with room for each player, so prices stop further
- * below what he's worth to the winner, and it takes a higher share to spend about what those auctions spent.
- */
-const MARKET_SHARE = { mega: 0.6, mini: Number(env('MINI_SHARE') ?? 0.8) };
-/** Teams with this many open slots or more each are building a squad: a big auction. */
-const MEGA_SLOTS = 12;
-
-export function marketScale(players: { rating: number; basePriceLakh: number; overseas: boolean }[], purseLakh: number, openSlots: number, overseasSlots: number, teams: number): number {
+export function marketScale(players: { rating: number; basePriceLakh: number; overseas: boolean }[], purseLakh: number, openSlots: number, overseasSlots: number, teams: number, capped = false): number {
+  const share = capped ? CAPPED_SHARE : MARKET_SHARE;
   const all = players.map(p => ({ v: freeMarketValue(p.rating, p.basePriceLakh), overseas: p.overseas })).sort((a, b) => b.v - a.v);
   let sum = 0, slots = Math.max(1, openSlots), abroad = overseasSlots;
   for (const p of all) {
@@ -312,5 +356,5 @@ export function marketScale(players: { rating: number; basePriceLakh: number; ov
     if (p.overseas && abroad-- <= 0) continue;
     sum += p.v; slots--;
   }
-  return sum > 0 ? Math.max(0.3, Math.min(4, ((openSlots / teams >= MEGA_SLOTS ? MARKET_SHARE.mega : MARKET_SHARE.mini) * purseLakh) / sum)) : 1;
+  return sum > 0 ? Math.max(0.3, Math.min(4, ((openSlots / teams >= MEGA_SLOTS ? share.mega : share.mini) * purseLakh) / sum)) : 1;
 }

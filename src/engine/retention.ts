@@ -156,7 +156,7 @@ const IDEAL: Record<Role, number> = { WK: 2, BAT: 6, AR: 6, PACE: 6, SPIN: 3 };
 /**
  * An AI franchise's retentions. From realism 0.5 up it keeps its real players. Below that it chooses
  * on value: rating, role need and salary (or slab) against what the player would fetch at auction.
- * Age would matter too; our sources don't have it.
+ * Age counts through the rating (rating.ts OLD).
  */
 export function aiRetention(data: SeasonData, team: TeamId, realism: number, rnd: () => number): PlayerId[] {
   if (realism >= 0.5) return realKeep(data, team);

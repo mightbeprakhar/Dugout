@@ -108,7 +108,7 @@ function Sheet({ data, id, onClose }: { data: SeasonData; id: PlayerId; onClose:
           <div className="min-w-0 flex-1">
             <h2 id="player-sheet-name" className="line-clamp-2 text-[28px] font-bold leading-[0.95]">{card.name}</h2>
             <p className="mt-1 text-sm font-semibold leading-tight text-cyan">
-              {ROLE_LABEL[card.role]}{card.country ? ` · ${card.country}` : ''}{card.status ? ` · ${card.status}` : ''}
+              {ROLE_LABEL[card.role]}{card.country ? ` · ${card.country}` : ''}{card.age !== undefined ? ` · Age ${card.age}` : ''}{card.status ? ` · ${card.status}` : ''}
             </p>
             {card.ver && <p className="text-sm font-bold leading-tight text-white">{card.ver.label}</p>}
             <p className="text-sm font-semibold text-fg-2">Rating <b className="text-white">{Math.round(card.rating)}</b></p>

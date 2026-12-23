@@ -246,6 +246,8 @@ export interface Settings {
 
 export interface MarketView {
   valueLakh: number; // the market's sense of the player's worth this auction
+  /** The most the free market bids for him (rating.ts bidCaps); auctions saved before it existed have none. */
+  capLakh?: number;
   rating: number; // 0-100 placeholder rating
 }
 

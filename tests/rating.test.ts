@@ -6,7 +6,7 @@ import { getSeason, getSeasonModel } from '../src/data/all';
 import { availableSeasons } from '../src/data/load';
 import { DRAFT_PEAK, DRAFT_YEARS, draftId } from '../src/data/draft';
 import { estimateRating as shownRating, recordRating as estimateRating } from '../src/engine/auction';
-import { BASELINE, combinedValue, CURVE, curveOf, freeMarketValue, INTL, internationalLift, internationalRating, layersOf, LEGEND_MIN, LEGEND_T20S, legendLift, legendRating, marketScale, PEAK_CURVE, priorRating, RATE_BALLS, ratingFromSkills, ratingFromValue, TRUST, type IntlRecord, type RatingInput } from '../src/engine/rating';
+import { BASELINE, bidCaps, combinedValue, CURVE, curveOf, freeMarketValue, underCap, INTL, internationalLift, internationalRating, layersOf, LEGEND_MIN, LEGEND_T20S, legendLift, legendRating, marketScale, OLD, PEAK_CURVE, priorRating, RATE_BALLS, ratingFromSkills, ratingFromValue, TRUST, type IntlRecord, type RatingInput } from '../src/engine/rating';
 import type { Role } from '../src/engine/types';
 import { profileFor } from '../src/sim/model';
 
@@ -37,6 +37,32 @@ describe('ratings: the curve', () => {
     expect(freeMarketValue(55, 30)).toBeLessThan(40);
     expect(freeMarketValue(72, 30)).toBeGreaterThan(180); expect(freeMarketValue(72, 30)).toBeLessThan(280);
     expect(freeMarketValue(85, 30)).toBeGreaterThan(900); expect(freeMarketValue(85, 30)).toBeLessThan(1250);
+  });
+
+  it('takes a fixed drop off what a player of 36 or over shrinks towards, and nothing from a peak', () => {
+    const line: RatingInput = { bat: 0.6, bowl: 0.1, m: 60, vb: 3, vw: 0, bpm: 25, wpm: 0, sb: 0.6, sw: 0, long: [2.5, 0, 25, 0, 2500, 0], g: 0 };
+    const at = (age?: number, prior?: number) => layersOf({ ...line, ...(age ? { age } : {}) }, prior);
+    for (const prior of [undefined, 70]) {
+      expect(at(35, prior)).toEqual(at(undefined, prior));
+      expect(at(35, prior).base - at(OLD.age, prior).base).toBeCloseTo(OLD.drop, 6);
+      expect(at(42, prior)).toEqual(at(36, prior));
+      expect(at(36, prior).wr).toBe(at(35, prior).wr); // his record counts as much as anyone's
+    }
+    const peakLine = { ...line, pick: true as const };
+    expect(layersOf({ ...peakLine, age: 40 })).toEqual(layersOf(peakLine));
+  });
+
+  it('caps a bid at 1.5× the next-best player of the same kind, and lets the keenest team still go highest', () => {
+    const p = (rating: number, role: Role, basePriceLakh = 30) => ({ rating, role, basePriceLakh });
+    const caps = bidCaps([p(85, 'SPIN'), p(72, 'SPIN'), p(80, 'BAT'), p(79, 'WK'), p(60, 'AR'), p(50, 'PACE', 200)], 1);
+    expect(caps[0]).toBe(Math.round(1.5 * freeMarketValue(72, 0)));
+    expect(caps[2]).toBe(Math.round(1.5 * freeMarketValue(79, 0))); // keepers and batters do the same job
+    expect(caps[4]).toBe(Math.round(1.5 * freeMarketValue(50, 0))); // the only all-rounder: the best of anyone below him
+    expect(caps[5]).toBe(300); // nobody below him: his own value, which is his base price here
+    expect(underCap(100, 1000)).toBeCloseTo(100, 0);
+    expect(underCap(1500, 1000)).toBeGreaterThan(underCap(1200, 1000));
+    expect(underCap(1e6, 1000)).toBeLessThanOrEqual(1000);
+    expect(underCap(1500, undefined)).toBe(1500);
   });
 
   it('prices only the overseas players there are slots for, and a mini-auction a little higher', () => {

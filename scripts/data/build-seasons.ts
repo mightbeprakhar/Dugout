@@ -17,6 +17,7 @@ import { REPLACEMENTS_FROM_UNSOLD, UNSOLD, unsoldSources } from './unsold';
 import { FULL_NAMES } from './names';
 import { fillCountries } from './countries';
 import { CANON, unifyPlayers } from './identity';
+import { readBorn } from './ages';
 import { clash, pinned, readNames } from './people';
 import { fixStatuses } from './status';
 
@@ -610,6 +611,7 @@ function findT20As(fullName: string, country: string | undefined, overseas: bool
 }
 const COMMON_SURNAMES = new Set(['singh', 'kumar', 'sharma', 'yadav', 'khan', 'patel', 'ahmed', 'ali', 'mishra', 'pandey', 'gupta', 'chahar', 'pandya', 'thakur', 'nair', 'reddy', 'chaudhary', 'rana', 'iyer', 'jadhav', 'malik', 'shah', 'raj', 'verma', 'tiwari', 'jain']);
 
+const born = readBorn();
 /**
  * A player's stat line for season S: the IPL sheet (what the card's IPL tab shows) with the skills taken
  * from all his T20 cricket before the auction. `x` carries the per-competition breakdown until
@@ -624,7 +626,7 @@ function rate(name: string, country: string | undefined, overseas: boolean, cp: 
   if (!rec) { if (ipl) t20Unmatched.push(`${S} ${name} (IPL record, no T20 match)`); return ipl; }
   const sk = t20Skills(rec, role, rating, styleType ?? (ipl ? ipl.bowlType : undefined));
   const base: StatLine = ipl ?? { m: 0, r: 0, bf: 0, o: 0, w: 0, bb: 0, rc: 0, last: 0, bat: 0, bowl: 0, bowlType: 'pace' };
-  const out: StatLine & { x?: number[][] } = { ...base, ...sk, ...rateAt(t20, id!, before, { status, country }), ...(base.keeper || sk.keeper ? { keeper: true } : {}), x: rec.comps };
+  const out: StatLine & { x?: number[][] } = { ...base, ...sk, ...rateAt(t20, id!, before, { status, country, born: born.get(id!) }), ...(base.keeper || sk.keeper ? { keeper: true } : {}), x: rec.comps };
   return out;
 }
 
@@ -1348,7 +1350,15 @@ function peakLines() {
     const minPrice = JSON.parse(readFileSync(join(dir, 'season.json'), 'utf8')).rules.minPlayerPriceLakh as number;
     idsIn.set(Y, teams.map(t => t.id));
     for (const p of pool) if (p.status === 'capped') capped.add(p.id);
-    for (const t of teams) for (const r of t.retained) who.set(r.id, { name: r.name, country: r.country, overseas: r.overseas, role: r.role, rating: r.ratingEstimate, team: t.id, year: Y });
+    // a peak knows nothing of his age: a retention rated on his record is read without it (2014 and 2018 mix in the list's order, so only the difference comes off)
+    const lines = read<Record<string, StatLine>>('stats.json');
+    const ageless = (r: TeamSeason['retained'][number]) => {
+      const l = lines[r.id];
+      if (!r.byRecord || l?.age === undefined) return r.ratingEstimate;
+      const drop = ratingFromSkills(r.role, { ...l, age: undefined }) - ratingFromSkills(r.role, l);
+      return r.ratingEstimate + (Y === 2014 || Y === 2018 ? drop / 2 : drop);
+    };
+    for (const t of teams) for (const r of t.retained) who.set(r.id, { name: r.name, country: r.country, overseas: r.overseas, role: r.role, rating: ageless(r), team: t.id, year: Y });
     for (const r of results) { const p = pool.find(q => q.id === r.playerId); if (p) who.set(p.id, { name: p.name, country: p.country, overseas: p.overseas, role: p.role, rating: priorRating(p, minPrice), team: r.team, year: Y }); }
   }
   const out: Record<string, { from: number; to: number; whole?: true; line: StatLine; intl?: IntlRecord }> = {}, x: Record<string, number[][]> = {};

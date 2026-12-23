@@ -144,6 +144,25 @@ describe('team personalities', () => {
   });
 });
 
+describe('nobody soaks up the money in a free market', () => {
+  it.each([2022, 2024, 2025])('%i: no bid at realism 0 goes past 1.5× what the next-best player of his kind is worth', year => {
+    const d = getSeason(year);
+    for (let seed = 0; seed < 4; seed++) {
+      const s = createAuction(d, { realism: 0, humans: [] }, seed);
+      simulateUntil(d, s, () => false);
+      let spent = 0;
+      for (const [id, v] of Object.entries(s.sold)) {
+        spent += v.priceLakh;
+        const p = player(d, id), cap = s.market[id]!.capLakh!;
+        expect(v.priceLakh, `${id} ${year}`).toBeLessThanOrEqual(Math.max(p.basePriceLakh, cap) * 1.001);
+      }
+      const real = d.results.reduce((a, r) => a + r.priceLakh, 0);
+      expect(spent / real, String(year)).toBeGreaterThan(0.72);
+      expect(spent / real, String(year)).toBeLessThan(1.05);
+    }
+  });
+});
+
 describe('realism 0.7 lands near the real auction', () => {
   // A guard on the tuning in aiLimitsFor and marketScale (full table: `npm run sim -- 0.7 20 <year>`).
   it.each([2027, 2025, 2011])('%i sells about as many players for about the same money', year => {

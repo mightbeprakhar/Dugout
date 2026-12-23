@@ -57,7 +57,7 @@ const draftMetas = draftCatalog as SeasonMeta[];
 /** What a pool player's rating reads from his stats line (src/engine/rating.ts RatingInput). */
 const skillOf = (st: PlayerStats): RatingInput => {
   const out: RatingInput = { bat: st.bat, bowl: st.bowl, m: st.m, bf: st.bf, bb: st.bb };
-  for (const k of ['vb', 'vw', 'bpm', 'wpm', 'sb', 'sw', 'g'] as const) if (st[k] !== undefined) out[k] = st[k];
+  for (const k of ['vb', 'vw', 'bpm', 'wpm', 'sb', 'sw', 'g', 'age'] as const) if (st[k] !== undefined) out[k] = st[k];
   if (st.long) out.long = st.long;
   if (st.pick) out.pick = true;
   return out;

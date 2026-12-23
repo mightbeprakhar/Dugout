@@ -67,6 +67,8 @@ export interface PlayerStats {
   bpm?: number; wpm?: number; sb?: number; sw?: number;
   /** His longer record [vb, vw, bpm, wpm, balls faced, balls bowled], his standing (rating.ts BASELINE), and whether the recent record is a peak window. */
   long?: number[]; g?: number; pick?: true;
+  /** Age in completed years on the auction date (data/players/born.json). */
+  age?: number;
   /** Phase adjustments added to bat/bowl: batting [powerplay, middle, death], then bowling. */
   ph?: number[];
   /** All-time draft legends: the [bat, bowl] the sim plays him at instead (rating.ts legendSkills). */

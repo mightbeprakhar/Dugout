@@ -80,6 +80,7 @@ function LotCard({ data, lot, view, showReality, blocks, multi }: { data: Season
   const real = data.results.find(r => r.playerId === p.id);
   // the all-time draft names the version of him on offer instead of his capped status
   const status = card.ver?.label ?? STATUS[p.status] ?? p.status;
+  const age = card.age === undefined ? '' : ` · Age ${card.age}`;
 
   return (
     <div className="relative">
@@ -94,8 +95,8 @@ function LotCard({ data, lot, view, showReality, blocks, multi }: { data: Season
                 <h1 data-testid="lot-name" className="line-clamp-2 font-bold [overflow-wrap:anywhere] lg:tracking-[0.03em]">{p.name}</h1>
               </div>
               <div className="text-sm font-semibold text-cyan lg:text-lg">
-                <span className="lg:hidden">{p.country}{p.overseas && ' ✈'} · {ROLE_BRIEF[p.role]} · {status}</span>
-                <span className="hidden lg:inline">{p.country}{p.overseas && ' ✈'} · {ROLE_LABEL[p.role]} · {status}{exAll && ` · Ex-${exAll}`}</span>
+                <span className="lg:hidden">{p.country}{p.overseas && ' ✈'} · {ROLE_BRIEF[p.role]}{age} · {status}</span>
+                <span className="hidden lg:inline">{p.country}{p.overseas && ' ✈'} · {ROLE_LABEL[p.role]}{age} · {status}{exAll && ` · Ex-${exAll}`}</span>
               </div>
               <div className="flex flex-wrap gap-x-3 text-[13px] font-semibold text-muted lg:hidden">
                 {exAll && <span className="truncate">Ex-{exAll}</span>}
