@@ -520,6 +520,18 @@ export function nextLot(data: SeasonData, state: AuctionState): void {
   openLot(data, state);
 }
 
+/**
+ * Work out the open lot's AI limits again, after a franchise changed hands between lots (AI to human or back).
+ * Only a fresh lot: once someone has bid, it does nothing.
+ */
+export function refreshLot(data: SeasonData, state: AuctionState): void {
+  const lot = state.lot;
+  if (!lot || lot.status !== 'open' || lot.bids.length) return;
+  const ai = aiLimitsFor(data, state, player(data, lot.playerId));
+  lot.aiLimits = ai.limits;
+  if (ai.firm.length) lot.aiFirm = ai.firm; else delete lot.aiFirm;
+}
+
 function anyRoomLeft(data: SeasonData, state: AuctionState): boolean {
   return Object.values(state.teams).some(t => t.squad.length < data.rules.squadMax && maxBidLakh(data, t) >= data.rules.minPlayerPriceLakh);
 }

@@ -1,4 +1,5 @@
-// Room server: a Cloudflare Worker with one PartyServer Durable Object per room.
+// Room server: a Cloudflare Worker with one PartyServer Durable Object per room, and one RoomDirectory
+// (the Live rooms list). Never change a migration that has been deployed: add a new tag.
 // npm run dev:party (wrangler dev, port 8787) · npm run deploy:party (wrangler deploy)
 {
   "$schema": "node_modules/wrangler/config-schema.json",
@@ -7,8 +8,14 @@
   "compatibility_date": "2026-12-01",
   "compatibility_flags": ["nodejs_compat"],
   "durable_objects": {
-    "bindings": [{ "name": "AuctionRoom", "class_name": "AuctionRoom" }]
+    "bindings": [
+      { "name": "AuctionRoom", "class_name": "AuctionRoom" },
+      { "name": "RoomDirectory", "class_name": "RoomDirectory" }
+    ]
   },
-  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["AuctionRoom"] }],
+  "migrations": [
+    { "tag": "v1", "new_sqlite_classes": ["AuctionRoom"] },
+    { "tag": "v2", "new_sqlite_classes": ["RoomDirectory"] }
+  ],
   "observability": { "enabled": true }
 }

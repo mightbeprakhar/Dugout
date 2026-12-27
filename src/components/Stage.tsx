@@ -3,7 +3,7 @@
 // segmented hammer timer and the SOLD / UNSOLD stamp.
 
 import { AnimatePresence, motion } from 'framer-motion';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { player } from '../engine/auction';
 import type { Role, SeasonData } from '../engine/types';
 import { money, ROLE_LABEL, setLabel } from '../lib/format';
@@ -33,9 +33,11 @@ interface Props {
   /** Franchises here that can't bid on this lot, and why. */
   blocks: { team: string; block: Block }[];
   multi: boolean;
+  /** Drawn over the lot card: reactions in online rooms. */
+  over?: ReactNode;
 }
 
-export function Stage({ data, auction, lot, view, receivedAt, onCall, showReality, wide, blocks, multi }: Props) {
+export function Stage({ data, auction, lot, view, receivedAt, onCall, showReality, wide, blocks, multi, over }: Props) {
   const p = player(data, lot.playerId);
   const [call, setCall] = useState<Call>('none');
   useEffect(() => { setCall('none'); }, [lot.playerId, lot.bids.length]);
@@ -45,7 +47,10 @@ export function Stage({ data, auction, lot, view, receivedAt, onCall, showRealit
         <span className="truncate text-cyan">{auction.round === 2 ? 'Accelerated round' : setLabel(p.set)}</span>
         <span className="flex-none text-fg-2 lg:text-base"><span className="hidden lg:inline">Base price </span><span className="lg:hidden">Base </span>{money(p.basePriceLakh)}</span>
       </div>
-      <LotCard data={data} lot={lot} showReality={showReality} view={view} blocks={blocks} multi={multi} />
+      <div className="relative">
+        <LotCard data={data} lot={lot} showReality={showReality} view={view} blocks={blocks} multi={multi} />
+        {over}
+      </div>
       <BidPanel data={data} lot={lot} view={view} call={call} />
       <HammerTimer view={view} receivedAt={receivedAt} bids={lot.bids.length} segments={wide ? 30 : 20} onCall={c => { setCall(c); onCall(c); }} />
       <AnimatePresence>

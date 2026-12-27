@@ -2,7 +2,7 @@
 // The broadcast tables around the lot: the purse board, the bidding war, your squad's role counts,
 // and the tabs for Up next, squads and the hammer log.
 
-import { Fragment, useMemo, useState, type ReactNode } from 'react';
+import { Fragment, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { player, ROLE_MIN } from '../engine/auction';
 import { personalityOf } from '../engine/personality';
 import type { PlayerId, Role, SeasonData, TeamId } from '../engine/types';
@@ -32,6 +32,7 @@ const ROLE_BRIEF: Record<Role, string> = { BAT: 'Batter', WK: 'Keeper', AR: 'All
 /** Who runs a franchise, in a few words: a player's name, "You", or the AI's strategy. */
 function tagFor(id: TeamId, members: Member[], mine: TeamId[]) {
   const owner = members.find(m => m.team === id);
+  if (owner?.standIn) return { tag: `AI for ${mine.includes(id) && mine.length === 1 ? 'you' : owner.name}`, owner };
   if (owner) return { tag: mine.includes(id) && mine.length === 1 ? 'You' : owner.name, owner };
   return { tag: `AI · ${personalityOf(id).label}`, owner: null };
 }
@@ -167,22 +168,28 @@ export function SquadTable({ data, auction, team, mine }: { data: SeasonData; au
   );
 }
 
-type Tab = 'next' | 'squad' | 'log' | 'purse' | 'war';
+type Tab = 'next' | 'squad' | 'log' | 'purse' | 'war' | 'chat';
 
-export function InfoTabs({ data, auction, focus, setFocus, mine, stars, className, scrollClass, compact, extra = [] }: { data: SeasonData; auction: PublicAuction; focus: TeamId; setFocus: (t: TeamId) => void; mine: TeamId[]; stars?: Stars; className?: string; scrollClass?: string; compact?: boolean; extra?: [Tab, string, ReactNode][] }) {
+export function InfoTabs({ data, auction, focus, setFocus, mine, stars, className, scrollClass, compact, extra = [], chat }: { data: SeasonData; auction: PublicAuction; focus: TeamId; setFocus: (t: TeamId) => void; mine: TeamId[]; stars?: Stars; className?: string; scrollClass?: string; compact?: boolean; extra?: [Tab, string, ReactNode][]; chat?: { panel: ReactNode; latest: number; unread: (seen: number) => number } }) {
   const [tab, setTab] = useState<Tab>(extra[0]?.[0] ?? 'next');
-  const tabs: [Tab, string][] = [...extra.map(([k, label]) => [k, label] as [Tab, string]), ['next', 'Up next'], ['squad', mine.includes(focus) || !mine.length ? 'Squad' : compact ? focus : `${focus} squad`], ['log', compact ? 'Log' : 'Hammer log']];
+  const tabs: [Tab, string][] = [...extra.map(([k, label]) => [k, label] as [Tab, string]), ['next', 'Up next'], ['squad', mine.includes(focus) || !mine.length ? 'Squad' : compact ? focus : `${focus} squad`], ['log', compact || chat ? 'Log' : 'Hammer log'], ...(chat ? [['chat', 'Chat'] as [Tab, string]] : [])];
+  const tight = compact && tabs.length > 5;
+  // Messages since the chat tab was last open.
+  const [seen, setSeen] = useState(chat?.latest ?? 0);
+  useEffect(() => { if (tab === 'chat') setSeen(chat?.latest ?? 0); }, [tab, chat?.latest]);
+  const unread = tab === 'chat' ? 0 : chat?.unread(seen) ?? 0;
   return (
     <section className={className} aria-label="Up next, squads and hammer log">
-      <div className={cx('mb-2 flex', compact ? 'justify-between gap-2' : 'gap-4')} role="tablist">
+      <div className={cx('mb-2 flex', compact || chat ? cx('justify-between', tight ? 'gap-1' : 'gap-2') : 'gap-4')} role="tablist">
         {tabs.map(([k, label]) => (
           <button key={k} role="tab" aria-selected={tab === k} onClick={() => setTab(k)}
-            className={cx('min-h-11 border-b-2 font-bold leading-none transition-colors', compact ? 'text-[17px]' : 'text-[20px] lg:text-[22px]', tab === k ? 'border-cyan text-white' : 'border-transparent text-muted hover:text-white')}>
-            {label}
+            className={cx('min-h-11 border-b-2 font-bold leading-none transition-colors', tight ? 'whitespace-nowrap text-[15px]' : compact || chat ? 'text-[17px]' : 'text-[20px] lg:text-[22px]', tab === k ? 'border-cyan text-white' : 'border-transparent text-muted hover:text-white')}>
+            {label}{k === 'chat' && unread > 0 && <span className="ml-1 bg-blue px-1 text-[13px]" aria-label={`${unread} new`}>{unread > 9 ? '9+' : unread}</span>}
           </button>
         ))}
       </div>
-      <div className={cx('scroll-thin overflow-y-auto', scrollClass)} role="tabpanel">
+      {tab === 'chat' && <div role="tabpanel">{chat?.panel}</div>}
+      <div className={cx('scroll-thin overflow-y-auto', scrollClass, tab === 'chat' && 'hidden')} role="tabpanel">
         {extra.find(([k]) => k === tab)?.[2]}
         {tab === 'squad' && <SquadView data={data} auction={auction} team={focus} mine={mine} setFocus={setFocus} />}
         {tab === 'next' && <UpNext data={data} auction={auction} stars={stars} />}

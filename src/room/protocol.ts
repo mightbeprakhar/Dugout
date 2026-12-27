@@ -29,6 +29,62 @@ export interface RoomSettings {
   retentions: RetentionMode;
   /** All-time draft (season 9000 on, see src/data/draft.ts): the host's squad, overseas and purse rules. */
   draft?: DraftRules;
+  /** Online rooms: 'public' rooms are on the Live rooms list. Absent = private (join by code). */
+  visibility?: Visibility;
+  /** Online rooms: does the host approve each request to take over an AI team ('ask', the default), or is it automatic ('open')? */
+  takeovers?: TakeoverMode;
+}
+
+export type Visibility = 'private' | 'public';
+export type TakeoverMode = 'ask' | 'open';
+
+/** Online rooms: people who can hold a franchise, and people watching. */
+export const MAX_PLAYERS = 10;
+export const MAX_SPECTATORS = 30;
+/**
+ * How long someone can be disconnected before the room stops waiting for them: the AI takes over their
+ * franchise (from the next lot), the host role passes on, and a seat without a franchise is given up.
+ */
+export const AWAY_MS = 60_000;
+
+/** Chat: characters in a message, messages kept in the room, and the gap between one person's messages. */
+export const CHAT_MAX = 200;
+export const CHAT_KEEP = 100;
+export const CHAT_GAP_MS = 1000;
+/** Quick reactions that float over the lot card, and the gap between one person's. */
+export const REACTIONS = ['🔥', '👏', '😂', '😱', '💸', '😭', '🏏'] as const;
+export type Reaction = (typeof REACTIONS)[number];
+export const REACT_GAP_MS = 300;
+
+export interface ChatMsg {
+  id: number;
+  /** Member id, or null for a line from the room itself ("Asha is running CSK"). */
+  from: string | null;
+  name: string;
+  text: string;
+  at: number;
+}
+
+/** Someone who wants to run an AI franchise. ok = approved: it's theirs from the next lot. */
+export interface TakeoverRequest { id: string; name: string; team: TeamId; ok: boolean }
+
+/** What only online rooms have. */
+export interface OnlineView { requests: TakeoverRequest[] }
+
+/** A public room on the Live rooms list, as the room reports it to the RoomDirectory. */
+export interface RoomListing {
+  code: string;
+  season: number;
+  host: string;
+  players: number;
+  spectators: number;
+  /** Franchises people run, and how many there are. */
+  taken: number;
+  teams: number;
+  stage: 'lobby' | 'retention' | 'auction';
+  /** The lot on the block and how many there are in this round, once the auction is on. */
+  lot?: number;
+  lots?: number;
 }
 
 /** Retention round clock in online rooms: default, the most the host can add up to, and one extension. */
@@ -43,7 +99,8 @@ export type CantBidMode = 'speed' | 'watch';
 export type BlockReason = 'overseas-full' | 'squad-full' | 'purse';
 
 export interface Member {
-  id: string; // stable per device (kept in localStorage), not the socket id
+  /** Stable per device and room. Online it is derived from the device's secret id, which the room never shows to anyone. */
+  id: string;
   name: string;
   online: boolean;
   team: TeamId | null;
@@ -52,6 +109,12 @@ export interface Member {
   autoPass?: 'on' | 'away';
   /** Lots this member's franchise can't bid on: absent = speed through, 'watch' = run the normal timer. */
   cantBid?: 'watch';
+  /** Online rooms: watching. Sees everything, can't bid, vote or change settings. Absent = a player. */
+  role?: 'spectator';
+  /** Disconnected for AWAY_MS during the auction: the AI runs their franchise until the lot after they're back. */
+  standIn?: true;
+  /** The host muted them: no chat. */
+  muted?: true;
 }
 
 /** Lots in a row a player can sit through (each running the full timer) before they're put on auto-pass. */
@@ -133,10 +196,13 @@ export interface RoomView {
   event: (GameEvent & { seq: number }) | null;
   votes: Record<string, TeamId>; // member id -> team
   seq: number;
+  /** Online rooms only. */
+  online?: OnlineView;
 }
 
 export type ClientMsg =
-  | { t: 'hello'; id: string; name: string }
+  /** id: this device's secret, which holds its seat. watch: join as a spectator (only when new to the room). */
+  | { t: 'hello'; id: string; name: string; watch?: boolean }
   | { t: 'claim'; team: TeamId | null }
   | { t: 'settings'; settings: Partial<RoomSettings> }
   | { t: 'start' }
@@ -161,9 +227,29 @@ export type ClientMsg =
   | { t: 'resume' }
   | { t: 'vote'; team: TeamId }
   | { t: 'rematch' }
+  /** Lobby: give up a seat and watch. Claiming a franchise makes a spectator a player. */
+  | { t: 'spectate' }
+  /** Mid-auction: ask for an AI franchise (null = take the request back), and the host's answer. */
+  | { t: 'takeover'; team: TeamId | null }
+  | { t: 'takeoverAnswer'; id: string; ok: boolean }
+  | { t: 'chat'; text: string }
+  | { t: 'react'; emoji: Reaction }
+  /** Host only: ids are member ids. A removed person can't rejoin this room. */
+  | { t: 'mute'; id: string; on: boolean }
+  | { t: 'toSpectator'; id: string }
+  | { t: 'remove'; id: string }
+  | { t: 'makeHost'; id: string }
   | { t: 'ping'; at: number };
 
 export type ServerMsg =
   | { t: 'view'; view: RoomView }
+  /** The member id this connection has in the room (never the device's secret). */
+  | { t: 'you'; id: string }
+  /** all: the whole chat, on joining. one: a new message. */
+  | { t: 'chat'; all: ChatMsg[] }
+  | { t: 'chat'; one: ChatMsg }
+  | { t: 'react'; from: string; name: string; emoji: Reaction }
+  /** Not let in, or taken out: the client stops reconnecting. */
+  | { t: 'refused'; reason: 'removed' | 'full'; message: string }
   | { t: 'error'; message: string }
   | { t: 'pong'; at: number };

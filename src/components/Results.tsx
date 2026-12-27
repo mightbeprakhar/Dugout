@@ -11,6 +11,7 @@ import { money, ROLE_LABEL } from '../lib/format';
 import { teamMeta, teamState } from '../lib/squads';
 import type { PublicAuction } from '../room/protocol';
 import { Backdrop } from './Backdrop';
+import { ChatPanel } from './Chat';
 import { BTable, Button, Footer, FramePanel, HeaderBar, SectionTitle, Wordmark, cx } from './ui';
 import { teamFill, teamInk } from '../lib/teamInk';
 import { personalityOf } from '../engine/personality';
@@ -67,7 +68,8 @@ export function Results({ client, data, base, auction, controls, isHost, onExit 
   const top = favourite;
   const topMeta = teamMeta(data, top.id);
   const myTeamOnline = view.members.find(m => m.id === client.me)?.team ?? null;
-  const canVote = !client.local || controls.length > 1;
+  const watching = !!view.members.find(m => m.id === client.me)?.role;
+  const canVote = client.local ? controls.length > 1 : !watching;
   const maxTitle = Math.max(0.01, ...ranked.map(r => r.odds?.title ?? 0));
 
   return (
@@ -126,11 +128,11 @@ export function Results({ client, data, base, auction, controls, isHost, onExit 
                     <span className="text-right text-xl font-bold">{r.odds ? pct(r.odds.title) : '…'}</span>
                     {!client.local && (
                       <button
-                        disabled={own}
+                        disabled={own || watching}
                         onClick={() => client.send({ t: 'vote', team: r.id })}
                         aria-pressed={myVote === r.id}
                         className={cx('min-h-11 border-[1.5px] px-1 text-[13px] font-bold disabled:opacity-30', myVote === r.id ? 'border-blue bg-blue' : 'border-frame')}
-                        title={own ? 'You can’t vote for your own squad' : 'Vote for this squad'}
+                        title={own ? 'You can’t vote for your own squad' : watching ? 'Only players vote' : 'Vote for this squad'}
                         aria-label={own ? 'Your squad' : `Vote for ${t.name}`}
                       >
                         {n > 0 ? `★ ${n}` : 'Vote'}
@@ -144,6 +146,7 @@ export function Results({ client, data, base, auction, controls, isHost, onExit 
           {!client.local && votes.length > 0 && (
             <p className="mt-3 text-sm font-semibold text-muted">Room pick: <b className="text-white">{roomPick(ranked.map(r => r.id), voteCount, data)}</b> · {votes.length} vote{votes.length === 1 ? '' : 's'} in · model pick: <b className="text-white">{topMeta.name}</b></p>
           )}
+          <ChatPanel client={client} className="mt-5" />
         </div>
 
         <SquadCard data={data} r={ranked.find(r => r.id === focus)!} rank={ranked.findIndex(r => r.id === focus) + 1} ownerName={view.members.find(m => m.team === focus)?.name ?? 'AI'} summary={summary} running={running} base={base} retentions={auction.retentions} />

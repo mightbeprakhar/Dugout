@@ -1,7 +1,7 @@
 'use client';
 // Auction settings shared by the solo setup and the online lobby.
 
-import type { CantBidMode, RetentionMode, Speed } from '../room/protocol';
+import type { CantBidMode, RetentionMode, Speed, TakeoverMode, Visibility } from '../room/protocol';
 import { DRAFT_DEFAULTS, DRAFT_YEARS, PURSE_STEPS, SQUAD_MAX, SQUAD_MIN, draftId, draftRules, draftYear, maxSquad, type DraftRules } from '../data/draft';
 import { getSeasonMeta } from '../data/load';
 import { money } from '../lib/format';
@@ -79,6 +79,36 @@ export function CantBidChoice({ value, onChange, note }: { value: CantBidMode; o
       </div>
     </div>
   );
+}
+
+/** Two big buttons, one of them picked. */
+function TwoChoice<T extends string>({ title, note, opts, value, onChange, disabled }: { title: string; note?: string; opts: [T, string, string][]; value: T; onChange: (v: T) => void; disabled?: boolean }) {
+  return (
+    <div className="grid gap-2">
+      <span className="flex items-baseline justify-between gap-2">
+        <span className="text-base font-bold">{title}</span>
+        {note && <span className="text-sm font-semibold text-muted">{note}</span>}
+      </span>
+      <div className="grid grid-cols-2 gap-1.5" role="radiogroup" aria-label={title}>
+        {opts.map(([v, t, sub]) => (
+          <button key={v} type="button" role="radio" aria-checked={value === v} disabled={disabled} onClick={() => onChange(v)}
+            className={cx('min-h-12 border-[1.5px] px-2 py-1 text-base font-bold leading-tight transition-colors disabled:opacity-50', value === v ? 'border-blue bg-blue' : 'border-frame enabled:hover:bg-[rgb(41_182_255/0.12)]')}>
+            {t} <span className={cx('block text-[13px] font-semibold', value === v ? 'text-white' : 'text-fg-2')}>{sub}</span>
+          </button>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+/** Online rooms: join by code only, or on the Live rooms list for anyone. */
+export function VisibilityChoice(p: { value: Visibility; onChange: (v: Visibility) => void; disabled?: boolean }) {
+  return <TwoChoice title="Who can find this room" opts={[['private', 'Private', 'Join with the code'], ['public', 'Public', 'On the Live rooms list']]} {...p} />;
+}
+
+/** Online rooms: taking over an AI team once the auction is on. */
+export function TakeoverChoice(p: { value: TakeoverMode; onChange: (v: TakeoverMode) => void; disabled?: boolean }) {
+  return <TwoChoice title="Taking over an AI team mid-auction" opts={[['ask', 'Ask the host', 'The host approves each one'], ['open', 'Without asking', 'Anyone can take one']]} {...p} />;
 }
 
 /** The all-time draft's settings: which version of every player, squad size, overseas limits and purse. */

@@ -17,7 +17,12 @@ To play online rooms with phones on the same Wi‑Fi, open `http://<your-compute
 
 - **Solo**: you take one franchise, the other nine are AI.
 - **Pass and play**: up to three people on one screen, each with their own bid button and key (1, 2, 3).
-- **Online rooms**: create a room, share the link or the 5-letter code, friends claim franchises from their phones. Unclaimed franchises are AI. The room server runs the hammer clock so everyone sees the same countdown; if the host leaves, someone else becomes host and the auction carries on. Dropped connections rejoin as the same person.
+- **Online rooms**: create a room, share the link or the 5-letter code, friends claim franchises from their phones. Unclaimed franchises are AI. The room server runs the hammer clock so everyone sees the same countdown.
+  - **Private or public**: private rooms need the code; public ones are on the Live rooms list on the home page until the auction ends or every franchise is taken.
+  - **Watch or play**: up to 10 players and 30 spectators. Spectators see everything live, and can claim an open franchise in the lobby or ask to take over an AI team mid-auction. The host approves, or lets anyone in without asking; the team changes hands between lots with its purse and squad.
+  - **Dropping out**: a refresh or a lost connection comes back to the same seat. After 60 seconds away the AI plays for you until the lot after you return, and if you were the host, the longest-connected player takes over.
+  - **Chat and reactions**: a chat panel, and quick reactions that float over the lot. Links are taken out.
+  - **Host controls**: mute someone, move them to the spectators, remove them for good, or hand over the host role.
 
 **All-time draft**: every IPL player from 2008 to 2026 in one auction, for today's ten franchises with empty squads: build the all-time XI. Each player comes at his best three years of T20 cricket ("Peak: 2016–2018") or, if the host picks a year, as he was that season ("As of 2013"); his card shows that version's record. Players who retired before the IPL began aren't in the pool yet. The host sets the squad size (12–25, default 18), overseas players in the squad (8) and in an XI (4), the purse (default ₹90 Cr) and the timer. Marquee sets come first, then capped players by role, then the rest, with an accelerated round for the unsold. The season after uses today's scoring at neutral grounds: a 14-game league and the playoffs. Pick the "All-time draft" card on the home page or in any season picker; it works solo, on one screen and online.
 
@@ -40,7 +45,7 @@ The season simulator plays every squad's season 1,000 times, ball by ball, in th
 
 ## Deploy
 
-Online rooms run on your own Cloudflare account (the free Workers plan is enough): a Worker named `dugout` with one Durable Object per room (`party/server.ts`, configured in `wrangler.jsonc`). The hosted PartyKit platform shut down on 23 Oct 2026, so the room server uses PartyServer, its open-source successor, instead.
+Online rooms run on your own Cloudflare account (the free Workers plan is enough): a Worker named `dugout` with one Durable Object per room and one for the Live rooms list (`party/server.ts`, configured in `wrangler.jsonc`). The hosted PartyKit platform shut down on 23 Oct 2026, so the room server uses PartyServer, its open-source successor, instead.
 
 1. **Room server**: `npx wrangler login` (opens Cloudflare in your browser), then `npm run deploy:party` (`wrangler deploy`). Note the host it prints: `dugout.<your-subdomain>.workers.dev`.
 2. **Web app**: on Vercel (or any Next.js host), set `NEXT_PUBLIC_ROOM_HOST` to that host, without `https://`. The old name `NEXT_PUBLIC_PARTYKIT_HOST` is still read if it's set.

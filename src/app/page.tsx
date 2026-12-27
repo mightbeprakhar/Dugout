@@ -10,6 +10,9 @@ import { hasLocalSave } from '../client/useLocalRoom';
 import { SeasonPicker } from '../components/SeasonPicker';
 import { getSeasonMeta, latestSeason } from '../data/load';
 import { newRoomCode } from '../lib/identity';
+import { LiveRooms } from '../components/LiveRooms';
+import { VisibilityChoice } from '../components/SettingsFields';
+import type { Visibility } from '../room/protocol';
 import { DRAFT_DEFAULTS, DRAFT_PEAK, isDraft } from '../data/draft';
 import { money } from '../lib/format';
 
@@ -18,6 +21,7 @@ export default function Home() {
   const [code, setCode] = useState('');
   const [resume, setResume] = useState(false);
   const [season, setSeason] = useState(latestSeason);
+  const [visibility, setVisibility] = useState<Visibility>('private');
   const meta = getSeasonMeta(season);
   const q = season === latestSeason ? '' : `season=${season}`;
   const all = isDraft(season);
@@ -91,8 +95,9 @@ export default function Home() {
           </div>
           <FramePanel className="grid content-start gap-3 p-5">
             <SectionTitle title="Play online" size="md" />
-            <p className="copy -mt-1 text-[15px] text-fg-2">Everyone joins from their own phone. Empty seats go to the AI.</p>
-            <Button variant="primary" className="min-h-12 text-lg" onClick={() => router.push(`/room/${newRoomCode()}${q ? `?${q}` : ''}`)}>
+            <p className="copy -mt-1 text-[15px] text-fg-2">Everyone joins from their own phone, to play or to watch. Empty seats go to the AI.</p>
+            <VisibilityChoice value={visibility} onChange={setVisibility} />
+            <Button variant="primary" className="min-h-12 text-lg" onClick={() => { const p = [q, visibility === 'public' && 'public=1'].filter(Boolean).join('&'); router.push(`/room/${newRoomCode()}${p && `?${p}`}`); }}>
               Create a room
             </Button>
             <form onSubmit={join} className="flex gap-2">
@@ -110,6 +115,8 @@ export default function Home() {
             </form>
           </FramePanel>
         </section>
+
+        <LiveRooms className="mt-10" />
       </main>
 
       <Footer>

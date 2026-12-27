@@ -21,6 +21,8 @@ import { BiddingWar, InfoTabs, PurseBoard, PursePhone, SquadTable } from './Boar
 import { Results } from './Results';
 import { RetentionScreen, RevealScreen } from './Retention';
 import { applyRetentions } from '../engine/retention';
+import { Chat, ChatPanel, ReactionBar, Reactions, lastId, unreadAfter } from './Chat';
+import { PeopleDialog, TakeoverPanel, TakeoverRequests } from './People';
 import { Stage, type Call } from './Stage';
 import { PlayerSheetProvider, usePlayerCard } from './PlayerSheet';
 import { Button, Footer, FramePanel, HeaderBar, IconButton, Kbd, Wordmark, cx } from './ui';
@@ -32,6 +34,8 @@ interface Props {
   client: RoomClient;
   controls: Control[];
   roomCode?: string;
+  /** Online: came to play, not just to watch, so the open AI teams are on show. */
+  wantsTeam?: boolean;
   onExit: () => void;
 }
 
@@ -57,7 +61,7 @@ export function Loading({ text = 'Setting up the hall…' }: { text?: string }) 
 /** Whose call a pending Right to Match is: the old team (claim, match) or the winning bidder (raise). */
 const rtmActorOf = (lot: RoomView['lot']) => (lot?.status === 'rtm' && lot.rtm ? (lot.rtm.stage === 'raise' ? lot.leader : lot.rtm.team) : null);
 
-function GameScreen({ client, controls, roomCode, onExit, data, base }: Props & { data: SeasonData; base: SeasonData }) {
+function GameScreen({ client, controls, roomCode, wantsTeam = false, onExit, data, base }: Props & { data: SeasonData; base: SeasonData }) {
   const { view, auction, receivedAt, send, error } = client;
   const lot = view?.lot ?? null;
   const mine = useMemo(() => controls.map(c => c.team), [controls]);
@@ -65,6 +69,7 @@ function GameScreen({ client, controls, roomCode, onExit, data, base }: Props & 
   const [focus, setFocus] = useState<TeamId>(mine[0] ?? data.teams[0]!.id);
   const [sound, setSound] = useState(true);
   const [menu, setMenu] = useState(false);
+  const [people, setPeople] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
   const [showReality, setShowReality] = useState(false);
   const [raiseTo, setRaiseTo] = useState(0);
@@ -163,6 +168,7 @@ function GameScreen({ client, controls, roomCode, onExit, data, base }: Props & 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement || e.metaKey || e.ctrlKey || e.altKey) return;
+      if (e.target instanceof HTMLElement && e.target.closest('[role="log"]')) return; // scrolling the chat with the keyboard
       if (view?.stage === 'results' || view?.stage === 'lobby') return;
       const k = e.key.toLowerCase();
       if (view?.stage === 'rtm') {
@@ -184,6 +190,7 @@ function GameScreen({ client, controls, roomCode, onExit, data, base }: Props & 
     return () => window.removeEventListener('keydown', onKey);
   }, [controls, bid, pass, simSet, togglePause, view?.stage, rtm, rtmControl, lot, openCard]);
 
+  const closePeople = useCallback(() => setPeople(false), []);
   const onCall = useCallback((c: Call) => { if (c !== 'none') sfxGoing(); }, []);
 
   if (!view || !auction) {
@@ -206,6 +213,8 @@ function GameScreen({ client, controls, roomCode, onExit, data, base }: Props & 
   const mySquad = mine[0] ? squadOf(data, auction, mine[0]) : [];
   const mySlots = data.rules.squadMax - mySquad.length;
   const myOs = data.rules.overseasMax - mySquad.filter(p => p.overseas).length;
+  const standIn = !!meMember?.standIn;
+  const chatTab = client.chat ? { latest: lastId(client.chat), unread: (seen: number) => unreadAfter(client.chat, seen, client.me), panel: <Chat client={client} className={three ? 'h-[max(180px,calc(100dvh-680px))]' : 'h-[calc(100dvh-290px)]'} /> } : undefined;
   const starsFor = online && controls.length ? stars : undefined;
 
   return (
@@ -231,6 +240,7 @@ function GameScreen({ client, controls, roomCode, onExit, data, base }: Props & 
               <motion.div initial={{ opacity: 0, y: -4 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} transition={{ duration: 0.14 }} className="absolute right-0 top-[52px] z-40 w-80 max-w-[calc(100vw-2rem)]" onClick={() => setMenu(false)}>
                 <FramePanel className="grid gap-0.5 bg-[#0a1238] p-2">
                   <MenuItem onClick={() => { unlockAudio(); setSound(!sound); setSoundEnabled(!sound); }} className="sm:hidden">{sound ? 'Mute sound' : 'Turn sound on'}</MenuItem>
+                  {view.online && <MenuItem onClick={() => setPeople(true)}>{isHost ? 'People and room settings' : 'People in the room'}</MenuItem>}
                   {isHost && <MenuItem onClick={simSet} hint="S">Skip the rest of this set</MenuItem>}
                   {isHost && <MenuItem onClick={() => requestSkip('end')}>Skip to the results</MenuItem>}
                   {isHost && <SpeedPicker value={view.settings.speed} onChange={speed => send({ t: 'settings', settings: { speed } })} />}
@@ -261,7 +271,8 @@ function GameScreen({ client, controls, roomCode, onExit, data, base }: Props & 
           <PurseBoard {...board} compact={!full} />
         </aside>
         <div className="flex min-w-0 flex-col gap-2.5 lg:gap-3 full:gap-4">
-          {lot && <Stage data={data} auction={auction} lot={lot} view={view} receivedAt={receivedAt} onCall={onCall} showReality={showReality} wide={wide} blocks={blocks} multi={controls.length > 1} />}
+          {lot && <Stage data={data} auction={auction} lot={lot} view={view} receivedAt={receivedAt} onCall={onCall} showReality={showReality} wide={wide} blocks={blocks} multi={controls.length > 1} over={client.reactions?.length ? <Reactions list={client.reactions} /> : null} />}
+          <TakeoverRequests client={client} />
           <AnimatePresence>
             {notice && (
               <motion.div key="notice" initial={{ opacity: 0, y: -4 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} transition={{ duration: 0.18 }}>
@@ -272,11 +283,16 @@ function GameScreen({ client, controls, roomCode, onExit, data, base }: Props & 
               </motion.div>
             )}
           </AnimatePresence>
+          {!wide && <ReactionBar client={client} />}
           <div className="grid gap-2.5 lg:hidden">
             <BiddingWar data={data} lot={lot} rows={3} />
             <PursePhone {...board} />
           </div>
-          {controls.length > 0 && lot && (rtmControl && lot.rtm ? (
+          {!wide && <ChatPanel client={client} />}
+          {standIn && (
+            <FramePanel role="status" className="px-4 py-2.5"><span className="text-[17px] font-semibold">The AI ran {controls[0]?.team} while you were away. It’s yours again from the next lot.</span></FramePanel>
+          )}
+          {controls.length > 0 && !standIn && lot && (rtmControl && lot.rtm ? (
             <RtmDock data={data} lot={lot} control={rtmControl} multi={controls.length > 1} raiseTo={raiseTo} setRaiseTo={setRaiseTo} onDecide={rtm} />
           ) : (
             <Dock data={data} client={client} controls={controls} onBid={bid} onPass={pass} canSim={isHost} onSim={simSet} purse={myPurse} slots={mySlots} os={myOs} />
@@ -288,19 +304,23 @@ function GameScreen({ client, controls, roomCode, onExit, data, base }: Props & 
             </FramePanel>
           )}
           {squadTeam && <div className="hidden lg:block"><SquadTable data={data} auction={auction} team={squadTeam} mine /></div>}
-          {!controls.length && <p className="copy text-center text-sm text-muted">You’re watching. Franchises are claimed in the lobby before the auction starts.</p>}
+          {!controls.length && (view.online
+            ? <TakeoverPanel client={client} data={data} auction={auction} startOpen={wantsTeam} />
+            : <p className="copy text-center text-sm text-muted">You’re watching. Franchises are claimed in the lobby before the auction starts.</p>)}
           {!wide && <InfoTabs data={data} auction={auction} focus={focus} setFocus={setFocus} mine={mine} stars={starsFor} className="mt-2" scrollClass="max-h-[460px]" />}
         </div>
         <aside className="hidden min-w-0 flex-col gap-5 lg:flex">
+          {wide && !three && <ReactionBar client={client} />}
           {wide && !three && (
-            <InfoTabs data={data} auction={auction} focus={focus} setFocus={setFocus} mine={mine} stars={starsFor} scrollClass="max-h-[calc(100dvh-160px)]" compact
+            <InfoTabs chat={chatTab} data={data} auction={auction} focus={focus} setFocus={setFocus} mine={mine} stars={starsFor} scrollClass={client.chat ? 'max-h-[calc(100dvh-230px)]' : 'max-h-[calc(100dvh-160px)]'} compact
               extra={[
                 ['purse', 'Purses', <PurseBoard key="purse" {...board} compact bare />],
                 ['war', 'Bids', <BiddingWar key="war" data={data} lot={lot} rows={12} compact />],
               ]} />
           )}
           {three && <BiddingWar data={data} lot={lot} rows={7} title compact={!full} />}
-          {three && <InfoTabs data={data} auction={auction} focus={focus} setFocus={setFocus} mine={mine} stars={starsFor} compact={!full} scrollClass="max-h-[max(240px,calc(100dvh-560px))]" />}
+          {three && <ReactionBar client={client} />}
+          {three && <InfoTabs chat={chatTab} data={data} auction={auction} focus={focus} setFocus={setFocus} mine={mine} stars={starsFor} compact={!full} scrollClass={client.chat ? 'max-h-[max(240px,calc(100dvh-625px))]' : 'max-h-[max(240px,calc(100dvh-560px))]'} />}
         </aside>
       </main>
       <Footer className="hidden lg:block" />
@@ -311,6 +331,10 @@ function GameScreen({ client, controls, roomCode, onExit, data, base }: Props & 
             onCancel={() => setSkip(null)}
             onConfirm={() => { send({ t: 'sim', until: skip.until }); setSkip(null); }} />
         )}
+      </AnimatePresence>
+
+      <AnimatePresence>
+        {people && <PeopleDialog key="people" client={client} onClose={closePeople} />}
       </AnimatePresence>
 
       <AnimatePresence>

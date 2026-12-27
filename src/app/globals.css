@@ -118,3 +118,17 @@ input[type='range'] { accent-color: var(--color-cyan); }
 }
 
 .safe-bottom { padding-bottom: max(12px, env(safe-area-inset-bottom)); }
+
+/* Quick reactions: rise from the foot of the lot card and fade (Chat.tsx; FLOAT_MS in useOnlineRoom.ts). */
+.float-up { animation: float-up 2.4s ease-out both; will-change: transform, opacity; }
+@keyframes float-up {
+  0% { opacity: 0; transform: translateY(20px) scale(0.6); }
+  12% { opacity: 1; transform: translateY(0) scale(1.1); }
+  20% { transform: translateY(-14px) scale(1); }
+  70% { opacity: 1; }
+  100% { opacity: 0; transform: translateY(-190px) scale(1); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .float-up { animation: float-fade 2.4s linear both !important; }
+  @keyframes float-fade { 0%, 100% { opacity: 0; } 10%, 80% { opacity: 1; } }
+}

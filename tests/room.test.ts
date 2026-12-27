@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { RoomCore, type Scheduler } from '../src/room/core';
-import { HAMMER_MS, QUICK_REVEAL_MS } from '../src/room/protocol';
+import { AWAY_MS, HAMMER_MS, QUICK_REVEAL_MS } from '../src/room/protocol';
 import { nextBidLakh } from '../src/engine/auction';
 import { getSeason } from '../src/data/all';
 import { blockFor } from '../src/lib/bidding';
@@ -137,14 +137,16 @@ describe('room flow', () => {
     expect(core.view(false).clock!.remainingMs).toBe(3000);
   });
 
-  it('hands host to someone else when the host leaves, and the room carries on', () => {
-    const { core } = room();
+  it('hands host to someone else when the host has been gone for a minute, and the room carries on', () => {
+    const { core, clock } = room();
     core.connect('a', 'Asha');
     core.connect('b', 'Ben');
     core.handle('a', { t: 'claim', team: 'LSG' });
     core.handle('b', { t: 'claim', team: 'RCB' });
     core.handle('a', { t: 'start' });
     core.disconnect('a');
+    expect(core.hostId).toBe('a'); // a refresh or a dropped connection doesn't cost them the room
+    clock.advance(AWAY_MS);
     expect(core.hostId).toBe('b');
     expect(core.handle('b', { t: 'pause' })).toBeNull();
   });

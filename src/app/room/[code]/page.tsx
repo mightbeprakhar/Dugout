@@ -7,6 +7,7 @@ import { Backdrop } from '../../../components/Backdrop';
 import { Game } from '../../../components/Game';
 import { Lobby } from '../../../components/Lobby';
 import { useOnlineRoom } from '../../../client/useOnlineRoom';
+import { Button } from '../../../components/ui';
 import type { Control } from '../../../client/types';
 import { memberId, savedName, saveName } from '../../../lib/identity';
 
@@ -15,33 +16,50 @@ export default function RoomPage({ params }: { params: Promise<{ code: string }>
   const code = raw.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 8);
   const [me, setMe] = useState('');
   const [name, setName] = useState<string | null>(null);
+  const [watch, setWatch] = useState(false);
 
-  useEffect(() => { setMe(memberId()); setName(savedName()); }, []);
+  useEffect(() => {
+    setWatch(new URLSearchParams(window.location.search).get('watch') === '1');
+    setMe(memberId());
+    setName(savedName());
+  }, []);
 
   if (name === null) return <Shell>Opening room {code}…</Shell>;
   if (!name) return <NameForm code={code} onDone={n => { saveName(n); setName(n.trim()); }} />;
-  return <Room code={code} me={me} name={name} />;
+  return <Room code={code} secret={me} name={name} watch={watch} />;
 }
 
-function Room({ code, me, name }: { code: string; me: string; name: string }) {
+function Room({ code, secret, name, watch }: { code: string; secret: string; name: string; watch: boolean }) {
   const router = useRouter();
-  const client = useOnlineRoom(code, me, name);
+  const client = useOnlineRoom(code, secret, name, watch);
+  const me = client.me;
   const [slow, setSlow] = useState(false);
   const myTeam = client.view?.members.find(m => m.id === me)?.team ?? null;
   const controls: Control[] = useMemo(() => (myTeam ? [{ team: myTeam, memberId: me }] : []), [myTeam, me]);
 
   useEffect(() => { const id = setTimeout(() => setSlow(true), 5000); return () => clearTimeout(id); }, []);
 
-  // A room created from the home page carries the season that was picked there: the host sets it once.
-  const [seasonSent, setSeasonSent] = useState(false);
+  // A room created from the home page carries the season and the visibility picked there. The host sets them
+  // once, and the address loses them, so a refresh doesn't undo what was changed in the lobby since.
   const v = client.view;
+  const { send } = client;
   useEffect(() => {
-    if (seasonSent || !v || v.stage !== 'lobby' || v.hostId !== me) return;
-    setSeasonSent(true);
-    const want = Number(new URLSearchParams(window.location.search).get('season'));
-    if (want && want !== v.settings.season) client.send({ t: 'settings', settings: { season: want } });
-  }, [v, me, seasonSent, client]);
+    if (!v || v.stage !== 'lobby' || v.hostId !== me) return;
+    const q = new URLSearchParams(window.location.search);
+    const season = Number(q.get('season')), open = q.get('public') === '1';
+    if (!season && !open) return;
+    window.history.replaceState(null, '', window.location.pathname);
+    send({ t: 'settings', settings: { ...(season ? { season } : {}), ...(open ? { visibility: 'public' } : {}) } });
+  }, [v, me, send]);
 
+  if (client.refused) {
+    return (
+      <Shell>
+        <span className="block">{client.refused}</span>
+        <Button variant="secondary" className="mt-5 min-h-12" onClick={() => router.push('/')}>Back to the home page</Button>
+      </Shell>
+    );
+  }
   if (!client.view) {
     return (
       <Shell>
@@ -51,7 +69,7 @@ function Room({ code, me, name }: { code: string; me: string; name: string }) {
     );
   }
   if (client.view.stage === 'lobby') return <Lobby client={client} code={code} onExit={() => router.push('/')} />;
-  return <Game client={client} controls={controls} roomCode={code} onExit={() => router.push('/')} />;
+  return <Game client={client} controls={controls} roomCode={code} wantsTeam={!watch} onExit={() => router.push('/')} />;
 }
 
 function Shell({ children }: { children: React.ReactNode }) {

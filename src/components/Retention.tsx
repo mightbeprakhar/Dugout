@@ -14,6 +14,7 @@ import { teamMeta } from '../lib/squads';
 import { teamInk } from '../lib/teamInk';
 import { useWide } from '../client/useWide';
 import { Backdrop } from './Backdrop';
+import { ChatPanel } from './Chat';
 import { usePlayerCard } from './PlayerSheet';
 import { BRow, BTable, BottomBar, Button, FramePanel, HeaderBar, SectionTitle, TeamCode, Wordmark, cx } from './ui';
 
@@ -74,13 +75,14 @@ export function RetentionScreen({ client, controls, base, isHost, onExit }: Prop
         )}
         {team ? <TeamRetention key={team} client={client} base={base} team={team} control={controls.find(c => c.team === team)!} draft={rv.drafts[team] ?? realKeep(base, team)} locked={rv.locked.includes(team)} /> : (
           <FramePanel className="p-5">
-            <SectionTitle title="The others are choosing" sub="Your franchise has no squad from last season, so it keeps its real picks" />
+            <SectionTitle title="The others are choosing" sub={controls.length ? 'Your franchise has no squad from last season, so it keeps its real picks' : 'You’re watching: their choices stay secret until everyone is done'} />
           </FramePanel>
         )}
         <p className="mt-5 text-sm font-semibold text-fg-2" aria-live="polite">
           {waiting.length ? <>Still choosing: {waiting.map((t, i) => <span key={t}>{i ? ', ' : ''}<TeamCode id={t} colors={teamMeta(base, t).colors} /></span>)}</> : 'Everyone is locked in'}
           {left !== null && ' · anyone not locked in when time runs out keeps their real retentions'}
         </p>
+        <ChatPanel client={client} className="mt-5 lg:max-w-[720px]" />
       </main>
       {toast && <div role="alert" className="fixed inset-x-4 bottom-28 z-30 mx-auto max-w-md bg-amber px-4 py-2 text-center font-bold text-black">{toast}</div>}
     </div>
@@ -292,6 +294,7 @@ export function RevealScreen({ client, controls, base, isHost, onExit }: Props) 
           </div>
         )}
         <p className="mt-4 text-sm font-semibold text-fg-2">{after.pool.length} players in the auction{after.fresh?.length ? `, ${after.fresh.length} of them released here but kept in reality` : ''}.</p>
+        <ChatPanel client={client} className="mt-5 lg:max-w-[720px]" />
       </main>
       <BottomBar>
         <span className="mr-auto min-w-0 truncate text-sm font-semibold text-fg-2">{isHost ? 'Ready when you are' : `Waiting for ${host?.name ?? 'the host'} to start`}</span>

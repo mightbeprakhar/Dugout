@@ -5,6 +5,7 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import { Suspense, useEffect, useMemo, useState } from 'react';
 import { Backdrop } from '../../components/Backdrop';
 import { Game, Loading } from '../../components/Game';
+import { LiveRooms } from '../../components/LiveRooms';
 import { TeamTile } from '../../components/TeamTile';
 import { BottomBar, Button, FramePanel, HeaderBar, SectionTitle, Wordmark } from '../../components/ui';
 import { CantBidChoice, DraftOptions, RealismSlider, RetentionChoice, SpeedChoice } from '../../components/SettingsFields';
@@ -139,6 +140,8 @@ function Setup({ shared, initialSeason, onStart }: { shared: boolean; initialSea
           {!all && <div className="sm:col-span-2"><RetentionChoice season={season} value={retentions} onChange={setRetentions} /></div>}
           <div className="sm:col-span-2"><CantBidChoice value={cantBid} note={shared ? 'For everyone at this screen' : undefined} onChange={m => { setCantBid(m); saveCantBid(m); }} /></div>
         </FramePanel>
+
+        <LiveRooms className="mt-10" />
       </main>
 
       <BottomBar>
