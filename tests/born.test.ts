@@ -72,6 +72,8 @@ describe('dates of birth', () => {
     expect(box('{{Birth date and age|df=yes|1992|08|07}}')).toBe('1992-08-07');
     expect(box('{{birth date|1932|1|9|df=y}}<ref>{{cite web|url=x}}</ref>')).toBe('1932-01-09');
     expect(box('7 August 1992')).toBe('1992-08-07');
+    expect(box('{{Birth date and age|1992\n|8\n|7|df=yes}}')).toBe('1992-08-07');
+    expect(box('<!-- none -->')).toBeNull();
     expect(box('{{birth-date and age|August 7, 1992}}')).toBe('1992-08-07');
     expect(box('{{birth year and age|1992}}')).toBeNull();
     expect(box('')).toBeNull();

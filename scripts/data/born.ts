@@ -6,7 +6,7 @@
 // Cricsheet id here and get no date: nothing in the ratings would read it.
 //
 // A date counts only if the item is a cricketer's with our ESPNcricinfo id on it (born-rules.ts accept), Wikidata has
-// it to the day, the player's English Wikipedia article doesn't give another (about one item in ten has a wrong
+// it to the day, the player's English Wikipedia article doesn't give another (about one item in twenty has a wrong
 // date) and the item's name isn't clearly someone else's (people.ts clash). Where an item has several, the
 // preferred one; if they disagree with none preferred, none. No date beats a wrong one.
 // data/players/born-overrides.json holds dates checked by hand, which win. Any other date that makes a player

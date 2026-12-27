@@ -34,9 +34,10 @@ const MONTHS = ['january', 'february', 'march', 'april', 'may', 'june', 'july', 
 const iso = (y: string | number, m: string | number, d: string | number) => `${y}-${String(m).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
 /** The date of birth in the lead of a Wikipedia article's source: the infobox's template, or "birth_date = 7 August 1992". */
 export function articleDate(source: string): string | null {
+  const start = /\|\s*birth[_ ]?date\s*=/i.exec(source), at = start ? start.index + start[0].length : -1;
   const field = /\|\s*birth[_ ]?date\s*=([^\n]*(?:\n(?!\s*\|)[^\n]*)*)/i.exec(source)?.[1] ?? /\{\{\s*(?:birth|bda|dob)[^}]*\}\}/i.exec(source)?.[0];
   if (!field) return null;
-  const template = /\{\{\s*(?:birth[ _-]?date[^|}]*|bda|dob|b-da)\s*\|([^}]*)\}\}/i.exec(field);
+  const template = /^\s*\{\{\s*(?:birth[ _-]?date[^|}]*|bda|dob|b-da)\s*\|([^}]*)\}\}/i.exec(at < 0 ? field : source.slice(at)); // it may run over several lines
   if (template) {
     const args = template[1]!.split('|').map(x => x.trim()).filter(x => x && !x.includes('='));
     if (args.length >= 3 && args.slice(0, 3).every(x => /^\d+$/.test(x))) return iso(args[0]!, Number(args[1]), Number(args[2]));
