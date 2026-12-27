@@ -1,23 +1,7 @@
 [
   {
-    "id": "sunil-narine",
-    "lot": 1,
-    "set": "M1",
-    "name": "Sunil Narine",
-    "country": "West Indies",
-    "overseas": true,
-    "role": "SPIN",
-    "status": "capped",
-    "basePriceLakh": 200,
-    "ver": {
-      "from": 2024,
-      "to": 2024,
-      "asOf": true
-    }
-  },
-  {
     "id": "jasprit-bumrah",
-    "lot": 2,
+    "lot": 1,
     "set": "M1",
     "name": "Jasprit Bumrah",
     "country": "India",
@@ -33,7 +17,7 @@
   },
   {
     "id": "wanindu-hasaranga",
-    "lot": 3,
+    "lot": 2,
     "set": "M1",
     "name": "Wanindu Hasaranga",
     "country": "Sri Lanka",
@@ -50,7 +34,7 @@
   },
   {
     "id": "rashid-khan",
-    "lot": 4,
+    "lot": 3,
     "set": "M1",
     "name": "Rashid Khan",
     "country": "Afghanistan",
@@ -66,7 +50,7 @@
   },
   {
     "id": "suryakumar-yadav",
-    "lot": 5,
+    "lot": 4,
     "set": "M1",
     "name": "Suryakumar Yadav",
     "country": "India",
@@ -82,10 +66,26 @@
   },
   {
     "id": "nicholas-pooran",
-    "lot": 6,
+    "lot": 5,
     "set": "M1",
     "name": "Nicholas Pooran",
     "country": "West Indies",
+    "overseas": true,
+    "role": "WK",
+    "status": "capped",
+    "basePriceLakh": 200,
+    "ver": {
+      "from": 2024,
+      "to": 2024,
+      "asOf": true
+    }
+  },
+  {
+    "id": "jos-buttler",
+    "lot": 6,
+    "set": "M1",
+    "name": "Jos Buttler",
+    "country": "England",
     "overseas": true,
     "role": "WK",
     "status": "capped",
@@ -113,24 +113,8 @@
     }
   },
   {
-    "id": "jos-buttler",
-    "lot": 8,
-    "set": "M2",
-    "name": "Jos Buttler",
-    "country": "England",
-    "overseas": true,
-    "role": "WK",
-    "status": "capped",
-    "basePriceLakh": 200,
-    "ver": {
-      "from": 2024,
-      "to": 2024,
-      "asOf": true
-    }
-  },
-  {
     "id": "devon-conway",
-    "lot": 9,
+    "lot": 8,
     "set": "M2",
     "name": "Devon Conway",
     "country": "New Zealand",
@@ -147,7 +131,7 @@
   },
   {
     "id": "varun-chakaravarthy",
-    "lot": 10,
+    "lot": 9,
     "set": "M2",
     "name": "Varun Chakaravarthy",
     "country": "India",
@@ -163,7 +147,7 @@
   },
   {
     "id": "faf-du-plessis",
-    "lot": 11,
+    "lot": 10,
     "set": "M2",
     "name": "Faf du Plessis",
     "country": "South Africa",
@@ -179,7 +163,7 @@
   },
   {
     "id": "mohammed-shami",
-    "lot": 12,
+    "lot": 11,
     "set": "M2",
     "name": "Mohammed Shami",
     "country": "India",
@@ -192,6 +176,22 @@
       "to": 2024,
       "asOf": true,
       "pre": true
+    }
+  },
+  {
+    "id": "sunil-narine",
+    "lot": 12,
+    "set": "M2",
+    "name": "Sunil Narine",
+    "country": "West Indies",
+    "overseas": true,
+    "role": "SPIN",
+    "status": "capped",
+    "basePriceLakh": 200,
+    "ver": {
+      "from": 2024,
+      "to": 2024,
+      "asOf": true
     }
   },
   {
@@ -605,7 +605,7 @@
     "overseas": true,
     "role": "WK",
     "status": "capped",
-    "basePriceLakh": 100,
+    "basePriceLakh": 75,
     "ver": {
       "from": 2024,
       "to": 2024,
@@ -879,7 +879,7 @@
     "overseas": true,
     "role": "SPIN",
     "status": "capped",
-    "basePriceLakh": 100,
+    "basePriceLakh": 75,
     "ver": {
       "from": 2024,
       "to": 2024,
@@ -1292,12 +1292,12 @@
     }
   },
   {
-    "id": "ravindra-jadeja",
+    "id": "daryl-mitchell",
     "lot": 81,
     "set": "AL2",
-    "name": "Ravindra Jadeja",
-    "country": "India",
-    "overseas": false,
+    "name": "Daryl Mitchell",
+    "country": "New Zealand",
+    "overseas": true,
     "role": "AR",
     "status": "capped",
     "basePriceLakh": 100,
@@ -1543,7 +1543,7 @@
     "overseas": false,
     "role": "PACE",
     "status": "capped",
-    "basePriceLakh": 75,
+    "basePriceLakh": 100,
     "ver": {
       "from": 2024,
       "to": 2024,
@@ -1671,7 +1671,7 @@
     "overseas": false,
     "role": "BAT",
     "status": "capped",
-    "basePriceLakh": 100,
+    "basePriceLakh": 75,
     "ver": {
       "from": 2024,
       "to": 2024,
@@ -1687,7 +1687,7 @@
     "overseas": true,
     "role": "BAT",
     "status": "capped",
-    "basePriceLakh": 100,
+    "basePriceLakh": 75,
     "ver": {
       "from": 2024,
       "to": 2024,
@@ -1743,11 +1743,11 @@
     }
   },
   {
-    "id": "daryl-mitchell",
+    "id": "glenn-maxwell",
     "lot": 109,
     "set": "AL3",
-    "name": "Daryl Mitchell",
-    "country": "New Zealand",
+    "name": "Glenn Maxwell",
+    "country": "Australia",
     "overseas": true,
     "role": "AR",
     "status": "capped",
@@ -1759,24 +1759,8 @@
     }
   },
   {
-    "id": "glenn-maxwell",
-    "lot": 110,
-    "set": "AL3",
-    "name": "Glenn Maxwell",
-    "country": "Australia",
-    "overseas": true,
-    "role": "AR",
-    "status": "capped",
-    "basePriceLakh": 100,
-    "ver": {
-      "from": 2024,
-      "to": 2024,
-      "asOf": true
-    }
-  },
-  {
     "id": "riyan-parag",
-    "lot": 111,
+    "lot": 110,
     "set": "AL3",
     "name": "Riyan Parag",
     "country": "India",
@@ -1792,7 +1776,7 @@
   },
   {
     "id": "sai-kishore",
-    "lot": 112,
+    "lot": 111,
     "set": "AL3",
     "name": "Sai Kishore",
     "country": "India",
@@ -1808,14 +1792,14 @@
   },
   {
     "id": "azmatullah-omarzai",
-    "lot": 113,
+    "lot": 112,
     "set": "AL3",
     "name": "Azmatullah Omarzai",
     "country": "Afghanistan",
     "overseas": true,
     "role": "AR",
     "status": "capped",
-    "basePriceLakh": 100,
+    "basePriceLakh": 75,
     "ver": {
       "from": 2024,
       "to": 2024,
@@ -1824,7 +1808,7 @@
   },
   {
     "id": "sam-curran",
-    "lot": 114,
+    "lot": 113,
     "set": "AL3",
     "name": "Sam Curran",
     "country": "England",
@@ -1840,7 +1824,7 @@
   },
   {
     "id": "cameron-green",
-    "lot": 115,
+    "lot": 114,
     "set": "AL3",
     "name": "Cameron Green",
     "country": "Australia",
@@ -1856,7 +1840,7 @@
   },
   {
     "id": "moeen-ali",
-    "lot": 116,
+    "lot": 115,
     "set": "AL3",
     "name": "Moeen Ali",
     "country": "England",
@@ -1872,7 +1856,7 @@
   },
   {
     "id": "nitish-rana",
-    "lot": 117,
+    "lot": 116,
     "set": "AL3",
     "name": "Nitish Rana",
     "country": "India",
@@ -1880,6 +1864,22 @@
     "role": "AR",
     "status": "capped",
     "basePriceLakh": 75,
+    "ver": {
+      "from": 2024,
+      "to": 2024,
+      "asOf": true
+    }
+  },
+  {
+    "id": "ravindra-jadeja",
+    "lot": 117,
+    "set": "AL3",
+    "name": "Ravindra Jadeja",
+    "country": "India",
+    "overseas": false,
+    "role": "AR",
+    "status": "capped",
+    "basePriceLakh": 100,
     "ver": {
       "from": 2024,
       "to": 2024,

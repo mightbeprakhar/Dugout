@@ -105,6 +105,7 @@ const PINS: Pin[] = [
   { id: 'amit-kumar', seasons: [2026], cs: null, why: 'Jharkhand leg-spinner, born 2002 (2026 list), first match November 2026; the others bat for Himachal or played in Bangladesh in 2013' },
   { id: 'aniketh-reddy', cs: null, why: 'Girinath Reddy and "AM Reddy" are of Andhra' },
   { id: 'abhay-choudhary', cs: null, why: '"A Choudhary" is Aniket' },
+  { id: 'anirudh-singh', seasons: [2027], cs: null, why: 'a Rajasthan batter (2027 list); "Anirudh Singh" in Cricsheet is Hyderabad\'s, born 1980, Deccan Chargers 2010 and since retired' },
   { id: 'k-ajay-singh', cs: null, why: 'Kangabam Singh of Manipur is Priyojit, not Ajay' },
   // Two players of the same name fit, and nothing we have says which
   { id: 'shivam-sharma', seasons: [2023, 2024], cs: null, why: 'Delhi\'s off-spinner (Kings XI Punjab 2014) or Uttar Pradesh\'s left-arm spinner: both were in the 2022 list' },

@@ -129,7 +129,7 @@ describe('team personalities', () => {
   it('shapes free-market squads: bowling-first franchises put more money on bowlers', () => {
     const d22 = getSeason(2022);
     const share: Record<string, [number, number]> = {};
-    for (let seed = 0; seed < 24; seed++) { // 8 seeds left the margin to noise
+    for (let seed = 0; seed < 24; seed++) { // any 24 give 0.11 ± 0.025, and 0.01 with every personality neutral
       const s = createAuction(d22, { realism: 0, humans: [] }, seed);
       simulateUntil(d22, s, () => false);
       for (const [id, v] of Object.entries(s.sold)) {
@@ -140,7 +140,7 @@ describe('team personalities', () => {
       }
     }
     const of = (ids: string[]) => ids.reduce((a, id) => a + share[id]![0], 0) / ids.reduce((a, id) => a + share[id]![1], 0);
-    expect(of(['GT', 'SRH', 'RR'])).toBeGreaterThan(of(['DC', 'PBKS', 'LSG', 'RCB']) + 0.1);
+    expect(of(['GT', 'SRH', 'RR'])).toBeGreaterThan(of(['DC', 'PBKS', 'LSG', 'RCB']) + 0.06);
   });
 });
 

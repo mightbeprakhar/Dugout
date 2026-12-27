@@ -798,7 +798,7 @@
     "overseas": false,
     "role": "PACE",
     "status": "capped",
-    "basePriceLakh": 100,
+    "basePriceLakh": 150,
     "ver": {
       "from": 2023,
       "to": 2023,
@@ -3241,25 +3241,8 @@
     }
   },
   {
-    "id": "baltej-dhanda",
-    "lot": 202,
-    "set": "UFA1",
-    "name": "Baltej Dhanda",
-    "country": "India",
-    "overseas": false,
-    "role": "PACE",
-    "status": "uncapped",
-    "basePriceLakh": 30,
-    "ver": {
-      "from": 2023,
-      "to": 2023,
-      "asOf": true,
-      "pre": true
-    }
-  },
-  {
     "id": "km-asif",
-    "lot": 203,
+    "lot": 202,
     "set": "UFA1",
     "name": "KM Asif",
     "country": "India",
@@ -3275,7 +3258,7 @@
   },
   {
     "id": "simarjeet-singh",
-    "lot": 204,
+    "lot": 203,
     "set": "UFA1",
     "name": "Simarjeet Singh",
     "country": "India",
@@ -3292,7 +3275,7 @@
   },
   {
     "id": "tushar-deshpande",
-    "lot": 205,
+    "lot": 204,
     "set": "UFA1",
     "name": "Tushar Deshpande",
     "country": "India",
@@ -3308,7 +3291,7 @@
   },
   {
     "id": "avesh-khan",
-    "lot": 206,
+    "lot": 205,
     "set": "UFA1",
     "name": "Avesh Khan",
     "country": "India",
@@ -3324,7 +3307,7 @@
   },
   {
     "id": "akash-deep",
-    "lot": 207,
+    "lot": 206,
     "set": "UFA1",
     "name": "Akash Deep",
     "country": "India",
@@ -3340,7 +3323,7 @@
   },
   {
     "id": "akash-madhwal",
-    "lot": 208,
+    "lot": 207,
     "set": "UFA1",
     "name": "Akash Madhwal",
     "country": "India",
@@ -3356,7 +3339,7 @@
   },
   {
     "id": "mukesh-kumar",
-    "lot": 209,
+    "lot": 208,
     "set": "UFA1",
     "name": "Mukesh Kumar",
     "country": "India",
@@ -3372,7 +3355,7 @@
   },
   {
     "id": "yash-dayal",
-    "lot": 210,
+    "lot": 209,
     "set": "UFA1",
     "name": "Yash Dayal",
     "country": "India",
@@ -3388,7 +3371,7 @@
   },
   {
     "id": "kuldeep-sen",
-    "lot": 211,
+    "lot": 210,
     "set": "UFA1",
     "name": "Kuldeep Sen",
     "country": "India",
@@ -3400,6 +3383,23 @@
       "from": 2023,
       "to": 2023,
       "asOf": true
+    }
+  },
+  {
+    "id": "mukesh-choudhary",
+    "lot": 211,
+    "set": "UFA1",
+    "name": "Mukesh Choudhary",
+    "country": "India",
+    "overseas": false,
+    "role": "PACE",
+    "status": "uncapped",
+    "basePriceLakh": 30,
+    "ver": {
+      "from": 2023,
+      "to": 2023,
+      "asOf": true,
+      "pre": true
     }
   },
   {
@@ -3931,25 +3931,8 @@
     }
   },
   {
-    "id": "mukesh-choudhary",
-    "lot": 244,
-    "set": "UFA2",
-    "name": "Mukesh Choudhary",
-    "country": "India",
-    "overseas": false,
-    "role": "PACE",
-    "status": "uncapped",
-    "basePriceLakh": 30,
-    "ver": {
-      "from": 2023,
-      "to": 2023,
-      "asOf": true,
-      "pre": true
-    }
-  },
-  {
     "id": "akash-singh",
-    "lot": 245,
+    "lot": 244,
     "set": "UFA2",
     "name": "Akash Singh",
     "country": "India",
@@ -3965,7 +3948,7 @@
   },
   {
     "id": "kuldip-yadav",
-    "lot": 246,
+    "lot": 245,
     "set": "UFA2",
     "name": "Kuldip Yadav",
     "country": "India",
@@ -3981,7 +3964,7 @@
   },
   {
     "id": "harshit-rana",
-    "lot": 247,
+    "lot": 246,
     "set": "UFA2",
     "name": "Harshit Rana",
     "country": "India",
@@ -3997,7 +3980,7 @@
   },
   {
     "id": "yudhvir-charak",
-    "lot": 248,
+    "lot": 247,
     "set": "UFA2",
     "name": "Yudhvir Charak",
     "country": "India",
@@ -4014,7 +3997,7 @@
   },
   {
     "id": "vijaykumar-vyshak",
-    "lot": 249,
+    "lot": 248,
     "set": "UFA2",
     "name": "Vijaykumar Vyshak",
     "country": "India",
@@ -4030,7 +4013,7 @@
   },
   {
     "id": "arjun-tendulkar",
-    "lot": 250,
+    "lot": 249,
     "set": "UFA2",
     "name": "Arjun Tendulkar",
     "country": "India",
@@ -4046,7 +4029,7 @@
   },
   {
     "id": "rajan-kumar",
-    "lot": 251,
+    "lot": 250,
     "set": "UFA2",
     "name": "Rajan Kumar",
     "country": "India",
@@ -4063,7 +4046,7 @@
   },
   {
     "id": "kulwant-khejroliya",
-    "lot": 252,
+    "lot": 251,
     "set": "UFA2",
     "name": "Kulwant Khejroliya",
     "country": "India",
@@ -4079,7 +4062,7 @@
   },
   {
     "id": "mayank-yadav",
-    "lot": 253,
+    "lot": 252,
     "set": "UFA2",
     "name": "Mayank Yadav",
     "country": "India",
@@ -4096,7 +4079,7 @@
   },
   {
     "id": "arshad-khan",
-    "lot": 254,
+    "lot": 253,
     "set": "UFA2",
     "name": "Arshad Khan",
     "country": "India",
@@ -4108,6 +4091,23 @@
       "from": 2023,
       "to": 2023,
       "asOf": true
+    }
+  },
+  {
+    "id": "baltej-dhanda",
+    "lot": 254,
+    "set": "UFA2",
+    "name": "Baltej Dhanda",
+    "country": "India",
+    "overseas": false,
+    "role": "PACE",
+    "status": "uncapped",
+    "basePriceLakh": 30,
+    "ver": {
+      "from": 2023,
+      "to": 2023,
+      "asOf": true,
+      "pre": true
     }
   },
   {

@@ -674,24 +674,8 @@
     }
   },
   {
-    "id": "tim-southee",
-    "lot": 43,
-    "set": "FA1",
-    "name": "Tim Southee",
-    "country": "New Zealand",
-    "overseas": true,
-    "role": "PACE",
-    "status": "capped",
-    "basePriceLakh": 75,
-    "ver": {
-      "from": 2021,
-      "to": 2021,
-      "asOf": true
-    }
-  },
-  {
     "id": "kane-richardson",
-    "lot": 44,
+    "lot": 43,
     "set": "FA1",
     "name": "Kane Richardson",
     "country": "Australia",
@@ -707,7 +691,7 @@
   },
   {
     "id": "kagiso-rabada",
-    "lot": 45,
+    "lot": 44,
     "set": "FA1",
     "name": "Kagiso Rabada",
     "country": "South Africa",
@@ -723,7 +707,7 @@
   },
   {
     "id": "trent-boult",
-    "lot": 46,
+    "lot": 45,
     "set": "FA1",
     "name": "Trent Boult",
     "country": "New Zealand",
@@ -739,7 +723,7 @@
   },
   {
     "id": "lockie-ferguson",
-    "lot": 47,
+    "lot": 46,
     "set": "FA1",
     "name": "Lockie Ferguson",
     "country": "New Zealand",
@@ -755,7 +739,7 @@
   },
   {
     "id": "josh-hazlewood",
-    "lot": 48,
+    "lot": 47,
     "set": "FA1",
     "name": "Josh Hazlewood",
     "country": "Australia",
@@ -771,7 +755,7 @@
   },
   {
     "id": "bhuvneshwar-kumar",
-    "lot": 49,
+    "lot": 48,
     "set": "FA1",
     "name": "Bhuvneshwar Kumar",
     "country": "India",
@@ -787,7 +771,7 @@
   },
   {
     "id": "lungi-ngidi",
-    "lot": 50,
+    "lot": 49,
     "set": "FA1",
     "name": "Lungi Ngidi",
     "country": "South Africa",
@@ -803,7 +787,7 @@
   },
   {
     "id": "nathan-coulter-nile",
-    "lot": 51,
+    "lot": 50,
     "set": "FA1",
     "name": "Nathan Coulter-Nile",
     "country": "Australia",
@@ -811,6 +795,22 @@
     "role": "PACE",
     "status": "capped",
     "basePriceLakh": 150,
+    "ver": {
+      "from": 2021,
+      "to": 2021,
+      "asOf": true
+    }
+  },
+  {
+    "id": "deepak-chahar",
+    "lot": 51,
+    "set": "FA1",
+    "name": "Deepak Chahar",
+    "country": "India",
+    "overseas": false,
+    "role": "PACE",
+    "status": "capped",
+    "basePriceLakh": 100,
     "ver": {
       "from": 2021,
       "to": 2021,
@@ -1508,12 +1508,12 @@
     }
   },
   {
-    "id": "deepak-chahar",
+    "id": "tim-southee",
     "lot": 95,
     "set": "FA2",
-    "name": "Deepak Chahar",
-    "country": "India",
-    "overseas": false,
+    "name": "Tim Southee",
+    "country": "New Zealand",
+    "overseas": true,
     "role": "PACE",
     "status": "capped",
     "basePriceLakh": 75,

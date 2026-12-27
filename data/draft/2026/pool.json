@@ -788,12 +788,12 @@
     }
   },
   {
-    "id": "jacob-duffy",
+    "id": "deepak-chahar",
     "lot": 50,
     "set": "FA1",
-    "name": "Jacob Duffy",
-    "country": "New Zealand",
-    "overseas": true,
+    "name": "Deepak Chahar",
+    "country": "India",
+    "overseas": false,
     "role": "PACE",
     "status": "capped",
     "basePriceLakh": 100,
@@ -1198,7 +1198,7 @@
     "overseas": true,
     "role": "AR",
     "status": "capped",
-    "basePriceLakh": 100,
+    "basePriceLakh": 75,
     "ver": {
       "from": 2026,
       "to": 2026,
@@ -1231,7 +1231,7 @@
     "overseas": true,
     "role": "AR",
     "status": "capped",
-    "basePriceLakh": 100,
+    "basePriceLakh": 75,
     "ver": {
       "from": 2026,
       "to": 2026,
@@ -1435,8 +1435,24 @@
     }
   },
   {
-    "id": "adam-milne",
+    "id": "jacob-duffy",
     "lot": 90,
+    "set": "FA2",
+    "name": "Jacob Duffy",
+    "country": "New Zealand",
+    "overseas": true,
+    "role": "PACE",
+    "status": "capped",
+    "basePriceLakh": 100,
+    "ver": {
+      "from": 2026,
+      "to": 2026,
+      "asOf": true
+    }
+  },
+  {
+    "id": "adam-milne",
+    "lot": 91,
     "set": "FA2",
     "name": "Adam Milne",
     "country": "New Zealand",
@@ -1452,7 +1468,7 @@
   },
   {
     "id": "arshdeep-singh",
-    "lot": 91,
+    "lot": 92,
     "set": "FA2",
     "name": "Arshdeep Singh",
     "country": "India",
@@ -1468,14 +1484,14 @@
   },
   {
     "id": "pat-cummins",
-    "lot": 92,
+    "lot": 93,
     "set": "FA2",
     "name": "Pat Cummins",
     "country": "Australia",
     "overseas": true,
     "role": "PACE",
     "status": "capped",
-    "basePriceLakh": 100,
+    "basePriceLakh": 75,
     "ver": {
       "from": 2026,
       "to": 2026,
@@ -1484,7 +1500,7 @@
   },
   {
     "id": "anrich-nortje",
-    "lot": 93,
+    "lot": 94,
     "set": "FA2",
     "name": "Anrich Nortje",
     "country": "South Africa",
@@ -1500,27 +1516,11 @@
   },
   {
     "id": "mitchell-starc",
-    "lot": 94,
+    "lot": 95,
     "set": "FA2",
     "name": "Mitchell Starc",
     "country": "Australia",
     "overseas": true,
-    "role": "PACE",
-    "status": "capped",
-    "basePriceLakh": 100,
-    "ver": {
-      "from": 2026,
-      "to": 2026,
-      "asOf": true
-    }
-  },
-  {
-    "id": "mohammed-siraj",
-    "lot": 95,
-    "set": "FA2",
-    "name": "Mohammed Siraj",
-    "country": "India",
-    "overseas": false,
     "role": "PACE",
     "status": "capped",
     "basePriceLakh": 75,
@@ -1531,10 +1531,10 @@
     }
   },
   {
-    "id": "deepak-chahar",
+    "id": "mohammed-siraj",
     "lot": 96,
     "set": "FA2",
-    "name": "Deepak Chahar",
+    "name": "Mohammed Siraj",
     "country": "India",
     "overseas": false,
     "role": "PACE",
@@ -1717,7 +1717,7 @@
     "overseas": false,
     "role": "BAT",
     "status": "capped",
-    "basePriceLakh": 100,
+    "basePriceLakh": 75,
     "ver": {
       "from": 2026,
       "to": 2026,
@@ -1823,24 +1823,8 @@
     }
   },
   {
-    "id": "shahbaz-ahmed",
-    "lot": 114,
-    "set": "AL3",
-    "name": "Shahbaz Ahmed",
-    "country": "India",
-    "overseas": false,
-    "role": "AR",
-    "status": "capped",
-    "basePriceLakh": 50,
-    "ver": {
-      "from": 2026,
-      "to": 2026,
-      "asOf": true
-    }
-  },
-  {
     "id": "cooper-connolly",
-    "lot": 115,
+    "lot": 114,
     "set": "AL3",
     "name": "Cooper Connolly",
     "country": "Australia",
@@ -1856,7 +1840,7 @@
   },
   {
     "id": "rahul-tewatia",
-    "lot": 116,
+    "lot": 115,
     "set": "AL3",
     "name": "Rahul Tewatia",
     "country": "India",
@@ -1864,6 +1848,22 @@
     "role": "AR",
     "status": "capped",
     "basePriceLakh": 50,
+    "ver": {
+      "from": 2026,
+      "to": 2026,
+      "asOf": true
+    }
+  },
+  {
+    "id": "venkatesh-iyer",
+    "lot": 116,
+    "set": "AL3",
+    "name": "Venkatesh Iyer",
+    "country": "India",
+    "overseas": false,
+    "role": "AR",
+    "status": "capped",
+    "basePriceLakh": 75,
     "ver": {
       "from": 2026,
       "to": 2026,
@@ -2115,15 +2115,15 @@
     }
   },
   {
-    "id": "venkatesh-iyer",
+    "id": "shahbaz-ahmed",
     "lot": 132,
     "set": "AL4",
-    "name": "Venkatesh Iyer",
+    "name": "Shahbaz Ahmed",
     "country": "India",
     "overseas": false,
     "role": "AR",
     "status": "capped",
-    "basePriceLakh": 30,
+    "basePriceLakh": 50,
     "ver": {
       "from": 2026,
       "to": 2026,
