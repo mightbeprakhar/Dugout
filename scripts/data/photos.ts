@@ -128,7 +128,7 @@ async function get(url: string, { json = true, gap = 3000, patience = 40, header
         if (!err) { writeFileSync(file, buf); return buf; }
         why = String(err.code);
         if (!['maxlag', 'ratelimited', 'cirrussearch-too-busy-error', 'cirrussearch-too-busy'].includes(why)) throw new Gone(`${why}: ${err.info ?? ''} ${url}`);
-      } else if ([400, 401, 403, 404, 410].includes(res.status)) throw new Gone(`${res.status} ${url}`);
+      } else if ([400, 401, 403, 404, 410, 414].includes(res.status)) throw new Gone(`${res.status} ${url}`);
       else why = String(res.status);
       retryAfter = Number(res.headers.get('retry-after')) || 0;
     }
@@ -203,7 +203,10 @@ type Raw = FileInfo & Pick<Candidate, 'thumb' | 'artist' | 'license' | 'licenseU
 /** What Commons says of each file: licence, author, description, categories, dates. Files we can't use are left out. */
 async function fileInfos(titles: string[]): Promise<Map<string, Raw>> {
   const out = new Map<string, Raw>();
-  for (const [i, batch] of chunks([...new Set(titles)].sort(), 50).entries()) {
+  // an address may be some 8,000 characters long, and fifty long names don't fit in one
+  const fits = (xs: string[]): string[][] => (xs.length > 1 && encodeURIComponent(xs.join('|')).length > 6500 ? [...fits(xs.slice(0, xs.length >> 1)), ...fits(xs.slice(xs.length >> 1))] : [xs]);
+  const batches = chunks([...new Set(titles)].sort(), 50).flatMap(fits);
+  for (const [i, batch] of batches.entries()) {
     const r = await api(COMMONS, { titles: batch.join('|'), prop: 'imageinfo', iiprop: 'url|size|mime|timestamp|extmetadata', iiurlwidth: '960', iiextmetadatalanguage: 'en' });
     for (const pg of r.query?.pages ?? []) {
       const ii = pg.imageinfo?.[0];
@@ -219,7 +222,7 @@ async function fileInfos(titles: string[]): Promise<Map<string, Raw>> {
         original: `${m.DateTimeOriginal?.value ?? ''}`.replace(/<[^>]*datetime="([^"]+)"[^>]*>/, ' $1 ').replace(/<[^>]*>/g, ' ').trim(), uploaded: ii.timestamp,
       });
     }
-    if (i % 10 === 9) log(`file details: ${(i + 1) * 50}`);
+    if (i % 50 === 49) log(`file details: ${i + 1} of ${batches.length} requests`);
   }
   return out;
 }
@@ -454,6 +457,7 @@ async function main() {
   const misses: string[] = [];
   const used = new Set(Object.values(manifest).flatMap(m => m.photos.map(p => photoKey(p.file)))); // a crop and its original are one photo
   const outcome = new Map<string, string>(Object.entries(readJson<Record<string, string>>(join(CACHE, 'outcomes.json'), {}))); // files that failed before, and why
+  let broken = 0;
   /** Fills one year of one player from the best file that passes. */
   async function fill(p: Who, year: number, cands: Candidate[]): Promise<boolean> {
     let tried = 0;
@@ -464,6 +468,7 @@ async function main() {
       if (why) { misses.push(`${p.id} ${year}: ${c.title}: ${why}`); tried++; continue; }
       try {
         const src = await get(c.thumb, { json: false, gap: c.title.startsWith('openverse:') ? 1500 : IMAGE_GAP });
+        broken = 0;
         const { faces, width, height } = await finder.faces(src);
         const frame = frameFor(faces, width, height);
         if (typeof frame === 'string') { outcome.set(c.title, frame); misses.push(`${p.id} ${year}: ${c.title}: ${frame}`); tried++; continue; }
@@ -474,7 +479,8 @@ async function main() {
         const m = (manifest[p.id] ??= { name: p.player.name, photos: [] });
         m.photos = [...m.photos.filter(x => x.year !== year), { year, date: c.date, ...(c.guess ? { guess: true as const } : {}), ...(c.nc ? { nc: true as const } : {}), file: c.title, artist: c.artist, license: c.license, licenseUrl: c.licenseUrl, source: c.source, by: c.by }];
         return true;
-      } catch (e) { if (!(e instanceof Gone)) throw e; misses.push(`${p.id} ${year}: ${c.title}: ${e.message}`); }
+        // one file that won't load is a miss; several in a row, and the server or the network is gone
+      } catch (e) { if (!(e instanceof Gone) && ++broken > 4) throw e; misses.push(`${p.id} ${year}: ${c.title}: ${(e as Error).message}`); }
     }
     return false;
   }

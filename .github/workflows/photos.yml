@@ -1,6 +1,6 @@
 # Player photos: runs scripts/data/photos.ts on GitHub's machines (Wikimedia rate-limits busy shared
-# addresses) and uploads the photos and their credits as an artifact, to be checked
-# before they go in. Freely licensed photos only. A run only adds photos, and replaces rejected ones.
+# addresses) and commits the photos and their credits, to be checked before
+# the game uses them. Freely licensed photos only. A run only adds photos, and replaces rejected ones.
 name: Player photos
 
 on:
@@ -10,7 +10,7 @@ on:
     paths: [.github/workflows/photos.yml, data/photos/overrides.json, data/photos/rejected.json]
 
 permissions:
-  contents: read
+  contents: write
 
 concurrency:
   group: player-photos
@@ -45,14 +45,19 @@ jobs:
         with:
           path: .cache/photos
           key: photos-${{ github.run_id }}
-      # Checked by hand before they go in
-      - uses: actions/upload-artifact@v4
+      # Into folders the game doesn't read yet: checked by hand before it switches over
+      - name: Commit what it found
         if: always()
-        with:
-          name: photos
-          include-hidden-files: true
-          path: |
-            public/players/*/
-            data/photos
-            .cache/photos/*.txt
-            .cache/photos/*.json
+        run: |
+          [ -d public/players ] || exit 0
+          mkdir -p data/photos/run
+          for f in candidates.json refused.txt misses.txt outcomes.json; do [ -f .cache/photos/$f ] && gzip -9 -c .cache/photos/$f > data/photos/run/$f.gz; done
+          git config user.name "Prakhar Sinha"
+          git config user.email "prakharsinha2005@gmail.com"
+          git add data/photos
+          find public/players -mindepth 2 -name '*.webp' -print0 | xargs -0 -r git add
+          if git diff --cached --quiet; then echo "Nothing new"; exit 0; fi
+          git commit -m "Photo search results, to be checked"
+          git stash -u -q || true
+          for i in 1 2 3 4; do git pull --rebase origin "$GITHUB_REF_NAME" && git push origin "HEAD:$GITHUB_REF_NAME" && exit 0; sleep $((i * 10)); done
+          exit 1
