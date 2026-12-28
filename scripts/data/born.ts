@@ -14,7 +14,8 @@
 // is written: find out what's wrong (the item's date, or whose record he has: people.ts), then override or pin him.
 //
 // Output, data/players/born.json: `players` (our ids), and `others`, the archive's other regulars by Cricsheet id,
-// who are only used to measure how players age (scripts/fit-age.ts).
+// who are only used to measure how players age (scripts/fit-age.ts). And data/players/wikidata.json, our id → his
+// Wikidata item, which photos.ts reads.
 //
 // Wikimedia limits anonymous clients: one request at a time, waiting as long as it asks. Answers are cached in
 // .cache/born, so a rerun only asks for what's missing.
@@ -148,6 +149,11 @@ for (const id of others.sort()) {
   const bad = implausible(hits[0]!.born, firstT20(id));
   if (bad) dropped.push(`${hits[0]!.names[0]} (${id}, not ours): born ${hits[0]!.born}, ${bad}`); else rest[id] = hits[0]!.born;
 }
+// whose Wikidata item is whose, for the photos (photos.ts): the one cricketer's item with his ESPNcricinfo id
+const itemOf = new Map<string, Set<string>>();
+for (const e of items.values()) for (const id of new Set(best(e.claims?.P2697).map(v => want.get(String(v))))) if (id && accept(e, infoIds(id))) itemOf.set(id, (itemOf.get(id) ?? new Set()).add(e.id));
+const qidOf = Object.fromEntries(Object.entries(ours).flatMap(([id, cs]) => { const q = [...(itemOf.get(cs) ?? [])]; return q.length === 1 ? [[id, q[0]!]] : []; }));
+
 if (wrong.length) {
   console.error(`born.json not written. ${wrong.length} dates of birth can't be right:\n  ${wrong.join('\n  ')}\nCheck each by hand: a date in data/players/born-overrides.json with its source, or a pin in people.ts if he has another man's record.`);
   process.exit(1);
@@ -158,6 +164,7 @@ writeFileSync(join(DATA, 'players/born.json'), `${JSON.stringify({
   source: 'https://www.wikidata.org', license: 'CC0 1.0', licenseUrl: 'https://creativecommons.org/publicdomain/zero/1.0/', fetched: new Date().toISOString().slice(0, 10),
   players: Object.fromEntries(Object.entries(out).sort(([a], [b]) => (a < b ? -1 : 1))), others: rest,
 }, null, 1)}\n`);
+writeFileSync(join(DATA, 'players/wikidata.json'), `${JSON.stringify(qidOf, null, 1)}\n`);
 console.log(`${Object.keys(out).length} of ${Object.keys(ours).length} players with a T20 record have a date of birth; ${Object.keys(rest).length} of ${others.length} others in ${COMPS.length} competitions`);
 console.log(`dropped ${dropped.length}:\n  ${dropped.join('\n  ')}`);
 console.log(`no age, because Wikidata and Wikipedia disagree, ${disagree.length} (check them and add them to born-overrides.json), and ${differ} of the others:\n  ${disagree.join('\n  ')}`);

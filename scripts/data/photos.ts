@@ -1,51 +1,75 @@
-// Finds a freely licensed photo for every player in every season, from Wikimedia Commons.
+// Finds freely licensed photos of the players, several each where we can, with the date each was taken.
 //
-// 1. Resolve players to Wikidata items in batches of 50 through English Wikipedia titles
-//    ("Name", "Name (cricketer)", "Name (Indian cricketer)"), following redirects. Players left over
-//    get a slower one-by-one Wikidata search.
-// 2. Keep an item only if it is a cricketer from the player's country, born after 1960; two equally
-//    good namesakes means no photo rather than the wrong face.
-// 3. Take the item's image (P18), or the article's free lead image, and keep it only if Commons says
-//    it is under a free licence (CC0, CC BY, CC BY-SA, public domain or India's GODL).
-// 4. Find the face (face-api in headless Chromium) and crop a 4:5 head-and-shoulders frame around it;
-//    no clear face, a tiny one or a group shot means no photo. Save public/players/<id>.webp and record
-//    photographer, licence and source in data/photos/credits.json for the credits page.
-//    No match: the illustrated card.
+// 1. Who: data/players/wikidata.json gives each player's Wikidata item, matched by his ESPNcricinfo id, and the
+//    item his names and his Commons category.
+// 2. Files: everything in his Commons category and its sub-categories, a search of Commons for his full name, the
+//    files in his Wikipedia article and his item's image; then Openverse (Flickr) for players still without one.
+// 3. Which are his: photo-rules.ts. The file is in his category, or its title or description names him in a
+//    cricket context; never one that could be another player's, and only under a free licence.
+// 4. Faces: face-api's detector (it finds faces, it doesn't recognise anyone) runs in headless Chromium. A photo
+//    must show exactly one face, big enough to crop a 4:5 head and shoulders around.
 //
-// Wikimedia rate-limits anonymous clients, so requests go one at a time with a gap, back off on 429,
-// and every good response is cached in .cache/photos (re-runs are quick).
+// Output: public/players/<id>/<year>.webp (at most 25 KB; one photo a year), data/photos/manifest.json (author, licence,
+// source, date and why it's his, for every photo) and data/photos/index.json (the dates only, bundled with the game).
+// A photo that's in the manifest stays until it's rejected, so a run only adds. data/photos/rejected.json lists the
+// files never to use again (the Reject button on /credits/review writes it).
 //
-// Usage: npm run data:photos -- [--only id,id] [--limit N] [--refresh] [--search all] [--offline] [--gap ms]
-// Fix a wrong match in data/photos/overrides.json:
-//   { "<id>": { "qid": "Q..." } | { "file": "File:..." } | { "skip": true } | { "face": false } | { "top": 0.1 } }
-//   (face: false / top: crop without face detection, from that fraction of the height)
+// Wikimedia limits anonymous clients: one request at a time, waiting as long as it asks, and every answer is kept in
+// .cache/photos, so a run that's stopped carries on where it was. Openverse allows an anonymous client 10 searches a
+// day; OPENVERSE_CLIENT_ID and OPENVERSE_CLIENT_SECRET (from its API) raise that.
+//
+// Usage: npm run data:photos -- [--only id,id] [--find] [--prune] [--refresh] [--offline] [--gap ms] [--openverse N]
+//   --find: stop after listing the candidates; --prune: no network, only drop rejected (and switched-off NC) photos;
+//   --openverse N: at most N searches (0 = none)
+// data/photos/overrides.json fixes the rest: { "<id>": { "skip": true } | { "qid": "Q..." } | { "files": ["File:..."] } }
+//   (files: his for certain, whatever the rules say of the title; say why in "why")
 
 import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';
-import { join } from 'node:path';
+import { dirname, join } from 'node:path';
 import sharp from 'sharp';
+import { FREE, NON_COMMERCIAL, cricketContext, fullNames, photoKey, plain, spread, taken, whose, type FileInfo, type Person } from './photo-rules';
 
 const ROOT = join(import.meta.dirname, '..', '..');
 const SEASONS = join(ROOT, 'data', 'seasons');
 const OUT_IMG = join(ROOT, 'public', 'players');
 const OUT_DATA = join(ROOT, 'data', 'photos');
 const CACHE = join(ROOT, '.cache', 'photos');
-const UA = 'DugoutPhotos/1.0 (https://github.com/mightbeprakhar/dugout; freely licensed player photos, one request at a time) node/22';
+const UA = 'cricket-photo-credits/1.0 (freely licensed photos; one request at a time) node/22';
 const W = 300, H = 375; // 4:5 head and shoulders
+const MAX_BYTES = 25_000;
+/** Photos kept per player, and files tried for one year before giving up on it. */
+const PER_PLAYER = 6, TRIES = 3;
 
 const args = process.argv.slice(2);
 const flag = (n: string) => { const i = args.indexOf(n); return i >= 0 ? args[i + 1] : undefined; };
 const ONLY = flag('--only')?.split(',');
-const LIMIT = Number(flag('--limit') ?? Infinity);
 const REFRESH = args.includes('--refresh');
-/** Use only what's already in the cache: no network (to rebuild crops, or finish after a block). */
 const OFFLINE = args.includes('--offline');
 /** Pause between image downloads (ms). The image server blocks bursts from busy shared addresses; a quiet one can go faster. */
 const IMAGE_GAP = Number(flag('--gap') ?? 8000);
+const OPENVERSE = Number(flag('--openverse') ?? 10);
 
 type Player = { id: string; name: string; country: string; notable?: boolean };
-type Override = { qid?: string; file?: string; skip?: boolean; top?: number; face?: false };
-type Credit = { name: string; artist: string; license: string; licenseUrl?: string; source: string; qid: string };
+type Override = { qid?: string; files?: string[]; skip?: boolean; why?: string };
+export interface Photo {
+  year: number;
+  /** As precise as we know: 2009, 2009-01 or 2009-01-25. */
+  date: string;
+  /** Nothing says when it was taken: this is the day it was uploaded. */
+  guess?: true;
+  /** Non-commercial licence: data/photos/config.json switches these off. */
+  nc?: true;
+  file: string;
+  artist: string;
+  license: string;
+  licenseUrl?: string;
+  source: string;
+  /** Why it's him: in his Commons category, named in the title or description, or checked by hand (overrides.json). */
+  by: 'category' | 'name' | 'hand';
+}
+type Manifest = Record<string, { name: string; photos: Photo[] }>;
+interface Candidate extends FileInfo { thumb: string; artist: string; license: string; licenseUrl?: string; source: string; date: string; guess?: true; nc?: true; by: Photo['by'] }
 
 /** Country unknown, but not India. */
 const OVERSEAS = '?';
@@ -79,192 +103,230 @@ function players(): Player[] {
 // ---------- polite http with a disk cache ----------
 
 const sleep = (ms: number) => new Promise(r => setTimeout(r, ms));
-let lastCall = 0;
+const readJson = <T,>(f: string, or: T): T => (existsSync(f) ? JSON.parse(readFileSync(f, 'utf8')) as T : or);
+const chunks = <T,>(xs: T[], n: number) => Array.from({ length: Math.ceil(xs.length / n) }, (_, i) => xs.slice(i * n, i * n + n));
+const lastCall = new Map<string, number>();
 let requests = 0;
-async function get(url: string, { json = true, gap = 1100 } = {}): Promise<Buffer> {
+class Gone extends Error {}
+async function get(url: string, { json = true, gap = 3000, patience = 40, headers = {} as Record<string, string> } = {}): Promise<Buffer> {
   const file = join(CACHE, createHash('sha1').update(url).digest('hex'));
   if (!REFRESH && existsSync(file)) return readFileSync(file);
-  if (OFFLINE) throw new Error(`not cached (offline): ${url}`);
-  let ask = url;
+  if (OFFLINE) throw new Gone(`not cached (offline): ${url}`);
+  const host = new URL(url).host;
   for (let attempt = 0; ; attempt++) {
-    const wait = lastCall + gap - Date.now();
+    const wait = (lastCall.get(host) ?? 0) + gap - Date.now();
     if (wait > 0) await sleep(wait);
-    lastCall = Date.now();
+    lastCall.set(host, Date.now());
     requests++;
-    const res = await fetch(ask, { headers: { 'User-Agent': UA, 'Api-User-Agent': UA } }).catch(e => e as Error);
-    let retryAfter = 0, code = '';
-    if (!(res instanceof Error)) {
+    const res = await fetch(url, { headers: { 'User-Agent': UA, ...headers } }).catch(e => e as Error);
+    let why = '', retryAfter = 0;
+    if (res instanceof Error) why = res.message;
+    else {
       const buf = Buffer.from(await res.arrayBuffer());
-      const looksOk = res.ok && (!json || buf[0] === 0x7b /* { */);
-      if (looksOk) {
-        const body = json ? JSON.parse(buf.toString('utf8')) : null;
-        if (!body?.error) { writeFileSync(file, buf); return buf; }
-        // busy, not wrong: wait it out (Wikidata's maxlag can last minutes; search reports too-busy)
-        code = String(body.error.code);
-        if (!['maxlag', 'ratelimited', 'cirrussearch-too-busy'].includes(code)) throw new Error(`${code} ${url}`);
-        // maxlag asks Wikidata to refuse us while its replicas lag; that can last hours, and we
-        // only read, so after two refusals ask without it
-        if (code === 'maxlag' && attempt >= 1) ask = ask.replace(/([?&])maxlag=\d+&?/, '$1').replace(/[?&]$/, '');
-      } else if (res.status === 404) throw new Error(`404 ${url}`);
-      else if (res.ok) code = `200 but not JSON: ${JSON.stringify(buf.subarray(0, 80).toString('utf8'))}`;
+      if (res.ok && (!json || buf[0] === 0x7b /* { */)) {
+        const err = json ? JSON.parse(buf.toString('utf8')).error : null;
+        if (!err) { writeFileSync(file, buf); return buf; }
+        why = String(err.code);
+        if (!['maxlag', 'ratelimited', 'cirrussearch-too-busy-error', 'cirrussearch-too-busy'].includes(why)) throw new Gone(`${why}: ${err.info ?? ''} ${url}`);
+      } else if ([400, 401, 403, 404, 410].includes(res.status)) throw new Gone(`${res.status} ${url}`);
+      else why = String(res.status);
       retryAfter = Number(res.headers.get('retry-after')) || 0;
     }
-    const why = res instanceof Error ? res.message : code || res.status;
-    if (attempt >= 10) throw new Error(`gave up: ${why} ${url}`);
-    console.warn(`  retry ${attempt + 1} after ${why} from ${new URL(url).host}`);
-    // The image server blocks bursts for a while: back off harder there.
-    const floor = json ? 2000 : 30000;
-    await sleep(Math.min(120_000, Math.max(retryAfter * 1000, floor * 2 ** attempt)));
+    if (attempt % 5 === 4) log(`waiting for ${host}: ${why}, asked ${attempt + 1} times`);
+    if (attempt >= patience) throw new Error(`gave up: ${why} ${url}`);
+    // as long as it asks, and a little longer each time it keeps refusing
+    await sleep(Math.max(retryAfter * 1000 + 1000, Math.min(60_000, 5000 * (attempt + 1))));
   }
 }
-const api = async (host: string, params: Record<string, string>) => {
-  const q = new URLSearchParams({ format: 'json', formatversion: '2', maxlag: '5', ...params });
-  return JSON.parse((await get(`https://${host}/w/api.php?${q}`)).toString('utf8'));
-};
-const chunks = <T,>(xs: T[], n: number) => Array.from({ length: Math.ceil(xs.length / n) }, (_, i) => xs.slice(i * n, i * n + n));
+const api = async (host: string, params: Record<string, string>) =>
+  JSON.parse((await get(`https://${host}/w/api.php?${new URLSearchParams({ action: 'query', format: 'json', formatversion: '2', ...params })}`)).toString('utf8'));
+const COMMONS = 'commons.wikimedia.org';
+const log = (s: string) => console.log(`${new Date().toISOString().slice(11, 19)} ${s} (${requests} requests)`);
 
-// ---------- matching ----------
+// ---------- who ----------
 
-const CRICKETER = 'Q12299841';
-// Countries of citizenship that count for each team (West Indies players are citizens of their islands).
-const CITIZEN: Record<string, string[]> = {
-  India: ['Q668'], Australia: ['Q408'], England: ['Q145', 'Q21', 'Q174193'], 'South Africa': ['Q258'], 'New Zealand': ['Q664'],
-  'West Indies': ['Q766', 'Q754', 'Q244', 'Q734', 'Q781', 'Q760', 'Q769', 'Q763', 'Q757', 'Q784', 'Q145'],
-  'Sri Lanka': ['Q854'], Afghanistan: ['Q889'], USA: ['Q30'], Zimbabwe: ['Q954'], Bangladesh: ['Q902'], Netherlands: ['Q55', 'Q29999'],
-  Ireland: ['Q27'], Scotland: ['Q22', 'Q145'], Nepal: ['Q837'], Namibia: ['Q1030'], Canada: ['Q16'], Pakistan: ['Q843'], UAE: ['Q878'],
-  Singapore: ['Q334'], Kenya: ['Q114'],
-};
-// How descriptions and article titles name the country ("Indian cricketer").
-const ADJ: Record<string, string[]> = {
-  India: ['indian'], Australia: ['australian'], England: ['english', 'british'], 'South Africa': ['south african'],
-  'New Zealand': ['new zealand'], 'West Indies': ['west indian', 'jamaican', 'trinidad', 'barbad', 'guyan', 'antigu', 'saint lucian', 'grenad', 'kittitian', 'vincentian', 'dominican'],
-  'Sri Lanka': ['sri lankan'], Afghanistan: ['afghan'], USA: ['american'], Zimbabwe: ['zimbabwe'], Bangladesh: ['bangladesh'],
-  Netherlands: ['dutch'], Ireland: ['irish'], Scotland: ['scottish'], Nepal: ['nepal'], Namibia: ['namibian'], Canada: ['canadian'],
-  Pakistan: ['pakistan'], UAE: ['emirati'], Singapore: ['singapore'], Kenya: ['kenyan'],
-};
-const TITLE_ADJ: Record<string, string> = {
-  India: 'Indian', Australia: 'Australian', England: 'English', 'South Africa': 'South African', 'New Zealand': 'New Zealand',
-  'West Indies': 'West Indian', 'Sri Lanka': 'Sri Lankan', Afghanistan: 'Afghan', Bangladesh: 'Bangladeshi', Zimbabwe: 'Zimbabwean',
-};
-
-type Snak = { mainsnak: { datavalue?: { value: unknown } } };
-type Entity = { id: string; missing?: string; labels?: { en?: { value: string } }; descriptions?: { en?: { value: string } }; claims?: Record<string, Snak[]>; sitelinks?: { enwiki?: { title: string } } };
-const claimIds = (e: Entity, p: string) => (e.claims?.[p] ?? []).map(c => (c.mainsnak.datavalue?.value as { id?: string } | undefined)?.id).filter(Boolean) as string[];
+type Entity = { id: string; labels?: { en?: { value: string } }; aliases?: { en?: { value: string }[] }; claims?: Record<string, { mainsnak: { datavalue?: { value: unknown } } }[]>; sitelinks?: Record<string, { title: string }> };
 const claimStr = (e: Entity, p: string) => (e.claims?.[p] ?? []).map(c => c.mainsnak.datavalue?.value).filter((v): v is string => typeof v === 'string');
-const born = (e: Entity) => {
-  const t = (e.claims?.P569?.[0]?.mainsnak.datavalue?.value as { time?: string } | undefined)?.time;
-  return t ? Number(t.slice(1, 5)) : null;
-};
 
-const entityCache = new Map<string, Entity>();
-async function entities(ids: string[]): Promise<Entity[]> {
-  const need = [...new Set(ids)].filter(id => !entityCache.has(id));
-  for (const batch of chunks(need, 50)) {
-    const r = await api('www.wikidata.org', { action: 'wbgetentities', ids: batch.join('|'), props: 'claims|descriptions|sitelinks|labels', languages: 'en', sitefilter: 'enwiki' });
-    for (const e of Object.values(r.entities ?? {}) as Entity[]) if (!e.missing) entityCache.set(e.id, slim(e));
+interface Who extends Person { player: Player; born?: string; article?: string; image?: string }
+
+async function everyone(list: Player[], overrides: Record<string, Override>): Promise<Who[]> {
+  const qids = readJson<Record<string, string>>(join(ROOT, 'data/players/wikidata.json'), {});
+  const born = readJson<{ players: Record<string, { born: string }> }>(join(ROOT, 'data/players/born.json'), { players: {} }).players;
+  const of = (p: Player) => overrides[p.id]?.qid ?? qids[p.id];
+  const items = new Map<string, Entity>();
+  for (const batch of chunks([...new Set(list.filter(p => !ONLY || ONLY.includes(p.id)).map(of).filter((q): q is string => !!q))].sort(), 50)) {
+    const r = await api('www.wikidata.org', { action: 'wbgetentities', ids: batch.join('|'), props: 'claims|labels|aliases|sitelinks', languages: 'en', sitefilter: 'enwiki|commonswiki' });
+    for (const e of Object.values(r.entities ?? {}) as Entity[]) items.set(e.id, e);
   }
-  return ids.map(id => entityCache.get(id)).filter((e): e is Entity => !!e);
-}
-// Only the claims we read, so the in-memory cache stays small.
-const slim = (e: Entity): Entity => ({ ...e, claims: Object.fromEntries(['P18', 'P27', 'P106', 'P569', 'P2697'].map(p => [p, e.claims?.[p] ?? []])) });
-
-function fits(e: Entity, p: Player): number {
-  const desc = (e.descriptions?.en?.value ?? '').toLowerCase();
-  const title = (e.sitelinks?.enwiki?.title ?? '').toLowerCase();
-  if (!claimIds(e, 'P106').includes(CRICKETER) && !desc.includes('cricket')) return 0;
-  const b = born(e);
-  if (b !== null && (b < 1960 || b > 2010)) return 0;
-  if (p.country === OVERSEAS) {
-    const indian = claimIds(e, 'P27').includes('Q668') || desc.includes('indian');
-    return indian ? 0 : 1 + (claimStr(e, 'P2697').length ? 1 : 0) + (e.sitelinks?.enwiki ? 1 : 0);
-  }
-  const citizen = claimIds(e, 'P27').some(c => (CITIZEN[p.country] ?? []).includes(c));
-  const adj = (ADJ[p.country] ?? [p.country.toLowerCase()]).some(a => desc.includes(a) || title.includes(a));
-  if (!citizen && !adj) return 0;
-  return 1 + (claimStr(e, 'P2697').length ? 1 : 0) + (e.sitelinks?.enwiki ? 1 : 0) + (citizen && adj ? 1 : 0);
-}
-const plain = (x: string) => x.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/\(.*?\)/g, ' ').replace(/[^a-z ]/g, ' ');
-/** The item's name has the player's surname, so a search hit for another cricketer isn't taken. */
-function sameName(e: Entity, p: Player): boolean {
-  const surname = plain(p.name).trim().split(/\s+/).at(-1) ?? '';
-  const names = [e.sitelinks?.enwiki?.title, e.labels?.en?.value].filter(Boolean).map(n => ` ${plain(n!)} `);
-  return surname.length > 1 && names.some(n => n.includes(` ${surname} `));
+  return list.map(player => {
+    const e = items.get(of(player) ?? '');
+    const link = e?.sitelinks?.commonswiki?.title;
+    return {
+      player, id: player.id, born: born[player.id]?.born,
+      names: fullNames([player.name, ...(e ? [e.labels?.en?.value ?? '', ...(e.aliases?.en ?? []).map(a => a.value), e.sitelinks?.enwiki?.title ?? ''] : [])]),
+      categories: [...new Set([...(e ? claimStr(e, 'P373') : []), ...(link?.startsWith('Category:') ? [link.slice(9)] : [])])],
+      article: e?.sitelinks?.enwiki?.title, image: e ? claimStr(e, 'P18')[0] : undefined,
+    };
+  });
 }
 
-function pick(es: Entity[], p: Player): Entity | null {
-  const uniq = [...new Map(es.map(e => [e.id, e])).values()].filter(e => sameName(e, p));
-  const scored = uniq.map(e => ({ e, s: fits(e, p) })).filter(x => x.s > 0).sort((a, b) => b.s - a.s);
-  if (!scored.length) return null;
-  if (scored.length > 1 && scored[1]!.s === scored[0]!.s) return null; // equally good namesakes: leave him illustrated
-  return scored[0]!.e;
-}
+// ---------- files on Commons ----------
 
-/** Wikipedia title → { Wikidata id, free lead image }, following redirects, 50 titles a call. */
-async function resolveTitles(titles: string[]) {
-  const out = new Map<string, { qid?: string; image?: string }>();
-  for (const batch of chunks([...new Set(titles)], 50)) {
-    const r = await api('en.wikipedia.org', { action: 'query', titles: batch.join('|'), redirects: '1', prop: 'pageprops', ppprop: 'wikibase_item|page_image_free|disambiguation' });
-    const norm = new Map<string, string>();
-    for (const n of r.query?.normalized ?? []) norm.set(n.from, n.to);
-    const redir = new Map<string, string>();
-    for (const n of r.query?.redirects ?? []) redir.set(n.from, n.to);
-    const pages = new Map<string, { qid?: string; image?: string; disamb: boolean }>();
-    for (const pg of r.query?.pages ?? []) if (!pg.missing) pages.set(pg.title, { qid: pg.pageprops?.wikibase_item, image: pg.pageprops?.page_image_free, disamb: pg.pageprops?.disambiguation !== undefined });
-    for (const t of batch) {
-      let x = norm.get(t) ?? t;
-      x = redir.get(x) ?? x;
-      const pg = pages.get(x);
-      if (pg && !pg.disamb && pg.qid) out.set(t, { qid: pg.qid, image: pg.image });
-    }
+/** Every title a Commons search finds (500 a request). */
+async function search(srsearch: string, ns: number, most = 1500): Promise<string[]> {
+  const out: string[] = [];
+  for (let offset = 0; offset < most; offset += 500) {
+    const r = await api(COMMONS, { list: 'search', srnamespace: String(ns), srlimit: '500', srprop: '', srinfo: '', srsearch, ...(offset ? { sroffset: String(offset) } : {}) });
+    out.push(...(r.query?.search ?? []).map((x: { title: string }) => x.title));
+    if (!r.continue) break;
   }
   return out;
 }
-
-const titlesFor = (p: Player) => {
-  const adj = TITLE_ADJ[p.country];
-  return [p.name, `${p.name} (cricketer)`, ...(adj ? [`${p.name} (${adj} cricketer)`] : [])];
-};
-
-/** Wikipedia's full-text search ("Name cricketer"): one request, returning Wikidata ids and free lead images. */
-async function search(p: Player) {
-  const r = await api('en.wikipedia.org', { action: 'query', generator: 'search', gsrsearch: `${p.name} cricketer`, gsrlimit: '4', prop: 'pageprops', ppprop: 'wikibase_item|page_image_free' });
-  return ((r.query?.pages ?? []) as { pageprops?: { wikibase_item?: string; page_image_free?: string } }[])
-    .map(pg => ({ qid: pg.pageprops?.wikibase_item, image: pg.pageprops?.page_image_free }))
-    .filter((x): x is { qid: string; image: string | undefined } => !!x.qid);
+/** Terms joined into as few searches as fit Commons' limit of 300 characters. */
+function packed(terms: string[], join: (xs: string[]) => string, most = 290): string[] {
+  const out: string[] = [];
+  let cur: string[] = [];
+  for (const t of terms) {
+    if (cur.length && join([...cur, t]).length > most) { out.push(join(cur)); cur = []; }
+    cur.push(t);
+  }
+  if (cur.length) out.push(join(cur));
+  return out;
 }
+const inCategories = (xs: string[]) => `incategory:"${xs.join('|')}"`;
+const quoted = (s: string) => `"${s.replace(/["|]/g, ' ')}"`;
 
-// ---------- licence ----------
+const text = (html?: string) => (html ?? '').replace(/<[^>]*>/g, ' ').replace(/&amp;/g, '&').replace(/&quot;/g, '"').replace(/&#0?39;/g, "'").replace(/&nbsp;/g, ' ').replace(/\s+/g, ' ').trim();
+type Raw = FileInfo & Pick<Candidate, 'thumb' | 'artist' | 'license' | 'licenseUrl' | 'source' | 'nc'> & { original?: string; uploaded: string };
 
-const FREE = /^(cc0|cc[ -]by(-sa)?([ -][0-9.]+.*)?|public domain|pd\b.*|attribution(-sharealike)?\b.*|godl[- ]india)$/i;
-const text = (html?: string) => (html ?? '').replace(/<[^>]*>/g, '').replace(/&amp;/g, '&').replace(/&quot;/g, '"').replace(/&#0?39;/g, "'").replace(/\s+/g, ' ').trim();
-type Info = { thumb: string; artist: string; license: string; licenseUrl?: string; source: string };
-
-/** Commons file → licence and a 960px thumbnail, 50 files a call. Non-free files are left out. */
-async function imageInfos(files: string[]): Promise<Map<string, Info>> {
-  const out = new Map<string, Info>();
-  for (const batch of chunks([...new Set(files)], 50)) {
-    const r = await api('en.wikipedia.org', { action: 'query', titles: batch.join('|'), prop: 'imageinfo', iiprop: 'url|extmetadata|mime', iiurlwidth: '960' });
-    const norm = new Map<string, string>();
-    for (const n of r.query?.normalized ?? []) norm.set(n.to, n.from);
+/** What Commons says of each file: licence, author, description, categories, dates. Files we can't use are left out. */
+async function fileInfos(titles: string[]): Promise<Map<string, Raw>> {
+  const out = new Map<string, Raw>();
+  for (const [i, batch] of chunks([...new Set(titles)].sort(), 50).entries()) {
+    const r = await api(COMMONS, { titles: batch.join('|'), prop: 'imageinfo', iiprop: 'url|size|mime|timestamp|extmetadata', iiurlwidth: '960', iiextmetadatalanguage: 'en' });
     for (const pg of r.query?.pages ?? []) {
       const ii = pg.imageinfo?.[0];
-      if (!ii || !/image\/(jpeg|png|webp)/.test(ii.mime)) continue;
+      if (!ii || !/image\/(jpeg|png|webp)/.test(ii.mime) || ii.width < 150 || ii.height < 150) continue;
       const m = ii.extmetadata ?? {};
       const license = text(m.LicenseShortName?.value);
       if (!FREE.test(license) || /fair use|non-free/i.test(`${license} ${text(m.UsageTerms?.value)}`)) continue;
-      const info = {
-        // Thumbnails are served from upload.wikimedia.org under the same path.
-        thumb: (ii.thumburl as string).replace('://thumb.wikimedia.org/', '://upload.wikimedia.org/').replace(/\?.*$/, ''),
+      out.set(pg.title, {
+        title: pg.title, description: text(m.ImageDescription?.value).slice(0, 1500), categories: String(m.Categories?.value ?? '').split('|').filter(Boolean),
+        thumb: String(ii.thumburl ?? ii.url).replace('://thumb.wikimedia.org/', '://upload.wikimedia.org/').replace(/\?.*$/, ''),
         artist: (text(m.Artist?.value) || text(m.Credit?.value) || 'Unknown').slice(0, 160),
-        license, licenseUrl: text(m.LicenseUrl?.value) || undefined,
-        source: ii.descriptionurl as string,
-      };
-      out.set(pg.title, info);
-      const asked = norm.get(pg.title);
-      if (asked) out.set(asked, info);
+        license, licenseUrl: text(m.LicenseUrl?.value) || undefined, source: ii.descriptionurl,
+        original: `${m.DateTimeOriginal?.value ?? ''}`.replace(/<[^>]*datetime="([^"]+)"[^>]*>/, ' $1 ').replace(/<[^>]*>/g, ' ').trim(), uploaded: ii.timestamp,
+      });
     }
+    if (i % 10 === 9) log(`file details: ${(i + 1) * 50}`);
   }
   return out;
+}
+
+/** Candidates for each player, from Commons. */
+async function commons(everybody: Who[]): Promise<{ found: Map<string, Candidate[]>; refused: string[] }> {
+  const people = everybody.filter(p => !ONLY || ONLY.includes(p.id)); // ask about these; a file may still be another player's
+  const titles = new Set<string>();
+  // his category and what's under it ("Dale Steyn in 2010")
+  const ofCat = new Map<string, Who>();
+  for (const p of people) for (const c of p.categories) ofCat.set(c, p);
+  // pages of categories: one request for the sub-categories of fifty, then the files of all of them
+  const cats = [...ofCat.keys()].sort();
+  for (const batch of chunks(cats, 50)) {
+    const subs = await search(inCategories(batch), 14, 500);
+    for (const part of chunks(subs, 50)) {
+      const r = await api(COMMONS, { titles: part.join('|'), prop: 'categories', cllimit: 'max' });
+      for (const pg of r.query?.pages ?? []) {
+        const parents = new Set(((pg.categories ?? []) as { title: string }[]).map(c => ofCat.get(c.title.slice(9))).filter((p): p is Who => !!p));
+        const sub = pg.title.slice(9) as string;
+        const [p] = parents;
+        // "Dale Steyn in 2010", not "Sakshi Dhoni" or "Stadiums named after ..."
+        if (parents.size === 1 && !ofCat.has(sub) && p!.names.some(n => ` ${plain(sub)} `.includes(` ${n} `)) && !/famil|wife|fans|statue|autograph|video|house|film/i.test(sub)) { p!.categories.push(sub); ofCat.set(sub, p!); }
+      }
+    }
+  }
+  log(`${cats.length} players' categories, ${ofCat.size - cats.length} sub-categories`);
+  for (const batch of chunks([...ofCat.keys()].sort(), 40)) for (const t of await search(inCategories(batch), 6, 5000)) titles.add(t);
+  log(`${titles.size} files in their categories`);
+  // the files in his Wikipedia article
+  for (const batch of chunks(people.map(p => p.article).filter((a): a is string => !!a).sort(), 50)) {
+    let more: Record<string, string> = {};
+    do {
+      const r = await api('en.wikipedia.org', { titles: batch.join('|'), prop: 'images', imlimit: 'max', ...more });
+      for (const pg of r.query?.pages ?? []) for (const f of pg.images ?? []) if (/\.(jpe?g|png|webp)$/i.test(f.title)) titles.add(f.title);
+      more = r.continue ?? null;
+    } while (more);
+  }
+  for (const p of people) if (p.image) titles.add(`File:${p.image.replace(/_/g, ' ')}`);
+  log(`${titles.size} with their Wikipedia articles' files`);
+  // his name anywhere on a Commons file page
+  const names = [...new Set(people.map(p => p.player.name.replace(/\(.*?\)/g, '').trim()).filter(n => n.includes(' ')))].sort();
+  const queries = packed(names.map(quoted), xs => xs.join(' OR '));
+  for (const [i, q] of queries.entries()) {
+    for (const t of await search(q, 6)) if (/\.(jpe?g|png|webp)$/i.test(t)) titles.add(t);
+    if (i % 10 === 9) log(`name searches: ${i + 1} of ${queries.length}, ${titles.size} files`);
+  }
+
+  const infos = await fileInfos([...titles].filter(t => /\.(jpe?g|png|webp)$/i.test(t)));
+  const byId = new Map(people.map(p => [p.id, p]));
+  const found = new Map<string, Candidate[]>(), refused: string[] = [];
+  for (const f of infos.values()) {
+    const w = whose(f, everybody);
+    if (typeof w === 'string') { if (w !== 'names no player') refused.push(`${f.title}: ${w}`); continue; }
+    const p = byId.get(w.id);
+    if (!p) continue;
+    const c = candidate(f, w.by, p);
+    if (c) found.set(w.id, [...(found.get(w.id) ?? []), c]); else refused.push(`${f.title}: no date that fits ${w.id}`);
+  }
+  return { found, refused };
+}
+function candidate(f: Raw, by: Photo['by'], p: Who): Candidate | null {
+  const t = taken(f, p.born);
+  if (!t) return null;
+  const { original: _o, uploaded: _u, ...rest } = f;
+  return { ...rest, ...t, by };
+}
+
+// ---------- Openverse ----------
+
+const OV = 'https://api.openverse.org/v1';
+const LICENCE: Record<string, string> = { cc0: 'CC0', pdm: 'Public domain', by: 'CC BY', 'by-sa': 'CC BY-SA', 'by-nc': 'CC BY-NC', 'by-nc-sa': 'CC BY-NC-SA' };
+
+/** Flickr's freely licensed photos through Openverse, for players still without one, several names a search. */
+async function openverse(people: Who[], everybody: Who[]): Promise<{ found: Map<string, Candidate[]>; refused: string[] }> {
+  const found = new Map<string, Candidate[]>(), refused: string[] = [];
+  if (OPENVERSE <= 0) return { found, refused };
+  const headers: Record<string, string> = {};
+  const { OPENVERSE_CLIENT_ID: id, OPENVERSE_CLIENT_SECRET: secret } = process.env;
+  if (id && secret && !OFFLINE) {
+    const r = await fetch(`${OV}/auth_tokens/token/`, { method: 'POST', headers: { 'User-Agent': UA }, body: new URLSearchParams({ grant_type: 'client_credentials', client_id: id, client_secret: secret }) });
+    if (r.ok) headers.Authorization = `Bearer ${(await r.json() as { access_token: string }).access_token}`; else log(`Openverse sign-in failed: ${r.status}`);
+  }
+  const byId = new Map(people.map(p => [p.id, p]));
+  // notable players first; a search is at most 200 characters
+  const names = [...people].sort((a, b) => Number(!!b.player.notable) - Number(!!a.player.notable) || a.id.localeCompare(b.id)).map(p => quoted(p.player.name)).filter(n => n.includes(' '));
+  const queries = packed(names, xs => `(${xs.join('|')}) +cricket`, 195).slice(0, OPENVERSE);
+  for (const [i, q] of queries.entries()) {
+    let r: { results: Record<string, any>[] }; // eslint-disable-line @typescript-eslint/no-explicit-any
+    try { r = JSON.parse((await get(`${OV}/images/?${new URLSearchParams({ q, license: Object.keys(LICENCE).join(','), source: 'flickr', page_size: '20' })}`, { headers, patience: 1 })).toString('utf8')); }
+    catch (e) { log(`Openverse stopped after ${i} searches: ${(e as Error).message.slice(0, 80)}`); break; }
+    for (const x of r.results) {
+      const license = `${LICENCE[x.license] ?? '?'} ${x.license_version ?? ''}`.trim();
+      const nc = NON_COMMERCIAL.test(license);
+      if (!nc && !FREE.test(license)) continue;
+      const f: Raw = {
+        title: `File:${x.title ?? ''}`, description: ((x.tags ?? []) as { name: string }[]).map(t => t.name).join(', '), categories: [],
+        thumb: `${OV}/images/${x.id}/thumb/?full_size=true`, artist: String(x.creator ?? 'Unknown'), license, licenseUrl: x.license_url, source: x.foreign_landing_url, uploaded: x.indexed_on ?? new Date().toISOString(), ...(nc ? { nc: true as const } : {}),
+      };
+      const w = whose(f, everybody);
+      const p = typeof w === 'string' ? undefined : byId.get(w.id);
+      if (typeof w === 'string' || !p) { refused.push(`openverse ${x.foreign_landing_url} "${x.title}": ${typeof w === 'string' ? w : 'has a photo already'}`); continue; }
+      const c = candidate(f, 'name', p);
+      if (c) found.set(p.id, [...(found.get(p.id) ?? []), { ...c, title: `openverse:${x.id}` }]);
+    }
+  }
+  return { found, refused };
 }
 
 // ---------- crop ----------
@@ -309,149 +371,144 @@ async function faceFinder() {
 
 const MIN_FACE = 48; // px of face width in the 960px source: the crop is 3 face-widths, so at least ~150px before it's scaled to the card
 
-/** Where to crop: head and shoulders around the one clear face, or why the photo won't do. */
+/** Where to crop: head and shoulders around the only face, or why the photo won't do. */
 function frameFor(faces: Box[], width: number, height: number): { left: number; top: number; width: number; height: number } | string {
   const clear = faces.filter(f => f.score >= 0.6).sort((a, b) => b.w - a.w);
   const f = clear[0];
-  if (!f) return 'no clear face';
+  if (!f) return 'no face';
+  if (clear.length > 1) return `${clear.length} faces`;
   if (f.w < MIN_FACE) return `face too small (${Math.round(f.w)}px)`;
-  if (clear[1] && clear[1].w >= 0.7 * f.w) return 'several faces';
   let w = f.w * 3, h = w * H / W;
   if (w > width) { w = width; h = w * H / W; }
   if (h > height) { h = height; w = h * W / H; }
   const left = Math.min(Math.max(0, f.x + f.w / 2 - w / 2), width - w);
   const top = Math.min(Math.max(0, f.y - 0.6 * f.h), height - h);
-  return { left: Math.round(left), top: Math.round(top), width: Math.round(w), height: Math.round(h) };
+  return { left: Math.round(left), top: Math.round(top), width: Math.floor(w), height: Math.floor(h) };
 }
 
-/** Fallback crop without a face (override face: false): upper part of tall photos, then sharp's attention. */
-async function plainCrop(buf: Buffer, top?: number): Promise<Buffer> {
-  let img = sharp(buf).rotate();
-  const { width = 0, height = 0 } = await img.metadata();
-  if (top !== undefined || height > width * 1.3) {
-    const h = Math.min(height, Math.round(width * 1.25));
-    const y = Math.max(0, Math.min(height - h, Math.round((top ?? 0.04) * height)));
-    img = sharp(await img.extract({ left: 0, top: y, width, height: h }).toBuffer());
+async function encode(src: Buffer, frame: { left: number; top: number; width: number; height: number }): Promise<Buffer> {
+  const img = await sharp(await sharp(src).rotate().toBuffer()).extract(frame).resize(W, H, { fit: 'cover' }).toBuffer();
+  for (let q = 76; ; q -= 6) {
+    const out = await sharp(img).webp({ quality: q }).toBuffer();
+    if (out.length <= MAX_BYTES || q <= 30) return out;
   }
-  return img.resize(W, H, { fit: 'cover', position: sharp.strategy.attention }).webp({ quality: 74 }).toBuffer();
 }
 
 // ---------- main ----------
 
+const save = (f: string, x: unknown) => writeFileSync(join(OUT_DATA, f), `${JSON.stringify(x, null, 1)}\n`);
+/** The manifest, and the small file the game bundles: { id: [200901, 2015, …] }, year or year and month, oldest first, minus if non-commercial (src/lib/photos.ts). */
+function write(m: Manifest) {
+  const sorted: Manifest = Object.fromEntries(Object.entries(m).filter(([, x]) => x.photos.length).sort(([a], [b]) => (a < b ? -1 : 1)).map(([id, x]) => [id, { name: x.name, photos: x.photos.sort((a, b) => a.year - b.year) }]));
+  save('manifest.json', sorted);
+  writeFileSync(join(OUT_DATA, 'index.json'), `{\n${Object.entries(sorted).map(([id, x]) => `${JSON.stringify(id)}:${JSON.stringify(x.photos.map(p => Number(p.date.slice(0, 7).replace('-', '')) * (p.nc ? -1 : 1)))}`).join(',\n')}\n}\n`);
+}
+
 async function main() {
-  mkdirSync(OUT_IMG, { recursive: true });
-  mkdirSync(OUT_DATA, { recursive: true });
-  mkdirSync(CACHE, { recursive: true });
-  const overridesFile = join(OUT_DATA, 'overrides.json');
-  const overrides: Record<string, Override> = existsSync(overridesFile) ? JSON.parse(readFileSync(overridesFile, 'utf8')) : {};
-  const creditsFile = join(OUT_DATA, 'credits.json');
-  const credits: Record<string, Credit> = existsSync(creditsFile) && ONLY ? JSON.parse(readFileSync(creditsFile, 'utf8')) : {};
-  const everyone = players();
-  const list = everyone.filter(p => !ONLY || ONLY.includes(p.id)).filter(p => !overrides[p.id]?.skip).slice(0, LIMIT);
-  const misses: string[] = [];
-  const log = (s: string) => console.log(`${s} (${requests} requests so far)`);
+  for (const d of [OUT_IMG, OUT_DATA, CACHE]) mkdirSync(d, { recursive: true });
+  const overrides = readJson<Record<string, Override>>(join(OUT_DATA, 'overrides.json'), {});
+  const rejected = new Set(readJson<string[]>(join(OUT_DATA, 'rejected.json'), []).map(photoKey));
+  const { nonCommercial } = readJson(join(OUT_DATA, 'config.json'), { nonCommercial: true });
+  const manifest = readJson<Manifest>(join(OUT_DATA, 'manifest.json'), {});
+  const allPlayers = players();
+  const known = new Set(allPlayers.map(p => p.id));
+  const allowed = (file: string, nc?: boolean) => !rejected.has(photoKey(file)) && (nonCommercial || !nc);
+  const path = (id: string, year: number) => join(OUT_IMG, id, `${year}.webp`);
 
-  // 1. Wikipedia titles → Wikidata, in batches.
-  const byTitle = await resolveTitles(list.filter(p => !overrides[p.id]?.qid && !overrides[p.id]?.file).flatMap(titlesFor));
-  await entities([...byTitle.values()].map(x => x.qid!).concat(list.map(p => overrides[p.id]?.qid).filter((q): q is string => !!q)));
-  const match = new Map<string, { e: Entity; leadImage?: string }>();
-  const left: Player[] = [];
-  for (const p of list) {
-    const o = overrides[p.id];
-    if (o?.file) continue;
-    if (o?.qid) { const e = entityCache.get(o.qid); if (e) match.set(p.id, { e }); continue; }
-    const cands = titlesFor(p).map(t => byTitle.get(t)).filter((x): x is { qid?: string; image?: string } => !!x);
-    const e = pick(cands.map(c => entityCache.get(c.qid!)).filter((x): x is Entity => !!x), p);
-    if (e) match.set(p.id, { e, leadImage: cands.find(c => c.qid === e.id)?.image });
-    else left.push(p);
-  }
-  log(`titles matched ${match.size} of ${list.length}; ${left.length} left`);
-
-  // 2. Search for the rest, one request each: by default only notable players (capped, retained or sold
-  //    for a crore or more), since uncapped unknowns almost never have a free photo. --search all for everyone.
-  const searchAll = flag('--search') === 'all';
-  const toSearch = left.filter(p => searchAll || p.notable);
-  for (const p of left) if (!toSearch.includes(p)) misses.push(`${p.id}: no Wikipedia title match (not searched)`);
-  const found = new Map<string, { qid: string; image?: string }[]>();
-  let n = 0;
-  for (const p of toSearch) {
-    try { found.set(p.id, await search(p)); } catch (err) { misses.push(`${p.id}: ${(err as Error).message}`); }
-    if (++n % 50 === 0) log(`searched ${n}/${toSearch.length}`);
-  }
-  await entities([...found.values()].flat().map(x => x.qid));
-  for (const [id, cands] of found) {
-    const p = list.find(x => x.id === id)!;
-    const e = pick(cands.map(c => entityCache.get(c.qid)).filter((x): x is Entity => !!x), p);
-    if (e) match.set(id, { e, leadImage: cands.find(c => c.qid === e.id)?.image });
-    else misses.push(`${id}: no Wikidata match`);
-  }
-
-  // One Wikidata entry is one person: when two players matched the same one (two Amit Mishras, Karan and
-  // Karn Sharma), keep it only for the single notable one, else for neither. Overrides decide the rest.
-  const byQid = new Map<string, string[]>();
-  for (const [id, m] of match) if (!overrides[id]?.qid) byQid.set(m.e.id, [...(byQid.get(m.e.id) ?? []), id]);
-  for (const [qid, ids] of byQid) {
-    if (ids.length < 2) continue;
-    const notable = ids.filter(id => list.find(p => p.id === id)?.notable);
-    for (const id of ids) {
-      if (notable.length === 1 && id === notable[0]) continue;
-      match.delete(id);
-      misses.push(`${id}: ${qid} also matched ${ids.filter(x => x !== id).join(', ')}`);
+  // what's rejected, switched off, skipped or gone from the pools goes first
+  for (const [id, m] of Object.entries(manifest)) m.photos = known.has(id) && !overrides[id]?.skip ? m.photos.filter(p => allowed(p.file, p.nc) && existsSync(path(id, p.year))) : [];
+  const tidy = () => {
+    write(manifest);
+    for (const d of readdirSync(OUT_IMG, { withFileTypes: true })) {
+      const keep = new Set(manifest[d.name]?.photos.map(p => `${p.year}.webp`));
+      if (!d.isDirectory() || !keep.size) { rmSync(join(OUT_IMG, d.name), { recursive: true }); continue; }
+      for (const f of readdirSync(join(OUT_IMG, d.name))) if (!keep.has(f)) rmSync(join(OUT_IMG, d.name, f));
     }
-  }
-
-  // 3. Licences, in batches.
-  const fileOf = new Map<string, string>();
-  for (const p of list) {
-    const o = overrides[p.id];
-    if (o?.file) { fileOf.set(p.id, o.file); continue; }
-    const m = match.get(p.id);
-    if (!m) continue;
-    const img = claimStr(m.e, 'P18')[0] ?? m.leadImage;
-    if (img) fileOf.set(p.id, `File:${img.replace(/_/g, ' ')}`);
-    else misses.push(`${p.id}: ${m.e.id} has no image`);
-  }
-  const infos = await imageInfos([...fileOf.values()]);
-  log(`${infos.size} freely licensed files for ${fileOf.size} players with an image`);
-
-  // 4. Download, find the face, crop. Credits are written as we go, so a run that is stopped keeps what it saved.
-  const writeCredits = () => {
-    const sorted = Object.fromEntries(Object.entries(credits).sort(([a], [b]) => a.localeCompare(b)));
-    writeFileSync(creditsFile, JSON.stringify(sorted, null, 1) + '\n');
-    writeFileSync(join(OUT_DATA, 'ids.json'), JSON.stringify(Object.keys(sorted)) + '\n');
-    return sorted;
   };
+  const count = () => { const x = Object.values(manifest).filter(m => m.photos.length); return `${x.reduce((s, m) => s + m.photos.length, 0)} photos of ${x.length} of ${allPlayers.length} players`; };
+  if (args.includes('--prune')) { tidy(); log(count()); return; }
+
+  const people = await everyone(allPlayers, overrides);
+  log(`${people.length} players, ${people.filter(p => p.categories.length).length} with a Commons category`);
+  const { found, refused } = await commons(people);
+  for (const p of people) {
+    const files = overrides[p.id]?.files;
+    if (!files) continue;
+    const mine = [...(await fileInfos(files)).values()].map(f => candidate(f, 'hand', p)).filter((c): c is Candidate => !!c);
+    found.set(p.id, [...mine, ...(found.get(p.id) ?? []).filter(c => !files.includes(c.title))]);
+  }
+  log(`Commons: ${[...found.values()].flat().length} files of ${found.size} players`);
+  save('../../.cache/photos/candidates.json', Object.fromEntries([...found].sort(([a], [b]) => (a < b ? -1 : 1))));
+  if (args.includes('--find')) { writeFileSync(join(CACHE, 'refused.txt'), refused.sort().join('\n')); return; }
+
   const finder = await faceFinder();
-  let saved = 0;
-  for (const p of list) {
-    delete credits[p.id];
-    const file = fileOf.get(p.id);
-    if (!file) continue;
-    const info = infos.get(file);
-    if (!info) { misses.push(`${p.id}: ${file} not freely licensed`); continue; }
-    try {
-      const o = overrides[p.id] ?? {};
-      const src = await get(info.thumb, { json: false, gap: IMAGE_GAP });
-      let out: Buffer;
-      if (o.face === false || o.top !== undefined) out = await plainCrop(src, o.top);
-      else {
+  const misses: string[] = [];
+  const used = new Set(Object.values(manifest).flatMap(m => m.photos.map(p => photoKey(p.file)))); // a crop and its original are one photo
+  const outcome = new Map<string, string>(Object.entries(readJson<Record<string, string>>(join(CACHE, 'outcomes.json'), {}))); // files that failed before, and why
+  /** Fills one year of one player from the best file that passes. */
+  async function fill(p: Who, year: number, cands: Candidate[]): Promise<boolean> {
+    let tried = 0;
+    for (const c of cands.filter(x => +x.date.slice(0, 4) === year).sort((a, b) => score(b, p) - score(a, p))) {
+      if (tried >= TRIES) break;
+      if (used.has(photoKey(c.title))) continue;
+      const why = outcome.get(c.title);
+      if (why) { misses.push(`${p.id} ${year}: ${c.title}: ${why}`); tried++; continue; }
+      try {
+        const src = await get(c.thumb, { json: false, gap: c.title.startsWith('openverse:') ? 1500 : IMAGE_GAP });
         const { faces, width, height } = await finder.faces(src);
         const frame = frameFor(faces, width, height);
-        if (typeof frame === 'string') { misses.push(`${p.id}: ${file}: ${frame}`); continue; }
-        out = await sharp(src).rotate().extract(frame).resize(W, H, { fit: 'cover' }).webp({ quality: 76 }).toBuffer();
-      }
-      writeFileSync(join(OUT_IMG, `${p.id}.webp`), out);
-      credits[p.id] = { name: p.name, artist: info.artist, license: info.license, licenseUrl: info.licenseUrl, source: info.source, qid: match.get(p.id)?.e.id ?? '' };
-      if (++saved % 10 === 0) { writeCredits(); log(`saved ${saved}`); }
-    } catch (err) { misses.push(`${p.id}: ${(err as Error).message}`); }
+        if (typeof frame === 'string') { outcome.set(c.title, frame); misses.push(`${p.id} ${year}: ${c.title}: ${frame}`); tried++; continue; }
+        const out = await encode(src, frame);
+        mkdirSync(dirname(path(p.id, year)), { recursive: true });
+        writeFileSync(path(p.id, year), out);
+        used.add(photoKey(c.title));
+        const m = (manifest[p.id] ??= { name: p.player.name, photos: [] });
+        m.photos = [...m.photos.filter(x => x.year !== year), { year, date: c.date, ...(c.guess ? { guess: true as const } : {}), ...(c.nc ? { nc: true as const } : {}), file: c.title, artist: c.artist, license: c.license, licenseUrl: c.licenseUrl, source: c.source, by: c.by }];
+        return true;
+      } catch (e) { if (!(e instanceof Gone)) throw e; misses.push(`${p.id} ${year}: ${c.title}: ${e.message}`); }
+    }
+    return false;
   }
-  await finder.close();
+  const wanted = people.filter(p => (!ONLY || ONLY.includes(p.id)) && !overrides[p.id]?.skip);
+  const usable = (id: string) => (found.get(id) ?? []).filter(c => allowed(c.title, c.nc));
+  let done = 0;
+  const step = () => { if (++done % 20 === 0) { write(manifest); writeFileSync(join(CACHE, 'outcomes.json'), JSON.stringify(Object.fromEntries(outcome))); log(`${done} tried: ${count()}`); } };
 
-  // Photos of players no longer credited (a skip override, say) go too.
-  if (!ONLY) for (const f of readdirSync(OUT_IMG)) if (f.endsWith('.webp') && !credits[f.slice(0, -5)]) rmSync(join(OUT_IMG, f));
-  const sorted = writeCredits();
-  writeFileSync(join(CACHE, 'misses.txt'), misses.sort().join('\n') + '\n');
-  log(`${saved} photos saved; ${Object.keys(sorted).length} of ${everyone.length} players have one. Misses in .cache/photos/misses.txt`);
+  /** Years still worth filling: spread over his career, leaving out the ones he has. */
+  const plan = (p: Who, n: number, failed: Set<number>) => {
+    const have = (manifest[p.id]?.photos ?? []).map(x => x.year);
+    const years = usable(p.id).map(c => +c.date.slice(0, 4)).filter(y => !failed.has(y));
+    return have.length >= n ? [] : spread([...have, ...years], n).filter(y => !have.includes(y)).slice(0, n - have.length);
+  };
+  // a first photo for everyone, then the rest, so a run that's stopped has covered the most players
+  const failed = new Map<string, Set<number>>(wanted.map(p => [p.id, new Set()]));
+  for (let n = 1; n <= PER_PLAYER; n++) {
+    for (const p of wanted) {
+      const bad = failed.get(p.id)!;
+      for (let years = plan(p, n, bad); years.length; years = plan(p, n, bad)) { if (!(await fill(p, years[0]!, usable(p.id)))) bad.add(years[0]!); step(); }
+    }
+    write(manifest);
+    log(`round ${n}: ${count()}`);
+  }
+
+  // Openverse for whoever has none
+  const without = wanted.filter(p => !manifest[p.id]?.photos.length);
+  const ov = await openverse(without, people);
+  refused.push(...ov.refused);
+  for (const p of without) for (const y of spread((ov.found.get(p.id) ?? []).filter(c => allowed(c.title, c.nc)).map(c => +c.date.slice(0, 4)), PER_PLAYER)) { await fill(p, y, ov.found.get(p.id)!.filter(c => allowed(c.title, c.nc))); step(); }
+
+  await finder.close();
+  tidy();
+  writeFileSync(join(CACHE, 'outcomes.json'), JSON.stringify(Object.fromEntries(outcome)));
+  writeFileSync(join(CACHE, 'refused.txt'), `${refused.sort().join('\n')}\n`);
+  writeFileSync(join(CACHE, 'misses.txt'), `${[...misses, ...wanted.filter(p => !manifest[p.id]?.photos.length && !found.has(p.id)).map(p => `${p.id}: no file`)].sort().join('\n')}\n`);
+  log(`${count()}. Why the others have none: .cache/photos/misses.txt and refused.txt`);
+}
+/** Best first: checked by hand, his name in the title, his category, already a crop, a real date; then cricket over a suit. */
+function score(c: Candidate, p: Who): number {
+  const t = plain(c.title);
+  return (c.by === 'hand' ? 20 : 0) + (p.names.some(n => ` ${t} `.includes(` ${n} `)) ? 4 : 0) + (c.by === 'category' ? 3 : 0) + (/crop/i.test(c.title) ? 2 : 0) + (c.guess ? 0 : 2) + (cricketContext(c) ? 1 : 0)
+    + (p.image && plain(`File:${p.image}`) === t ? 2 : 0) - (/\b(bat(s|ting)?|bowl(s|ing)?|run up|delivery|shot|field(ing)?)\b/.test(t) ? 1 : 0);
 }
 
 main().catch(e => { console.error(e); process.exit(1); });
