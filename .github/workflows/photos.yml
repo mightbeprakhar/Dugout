@@ -36,7 +36,7 @@ jobs:
           restore-keys: photos-
       - name: Find, download and crop photos
         timeout-minutes: 320
-        run: npm run data:photos -- --gap 1500
+        run: npm run data:photos -- --gap 20000
         env:
           OPENVERSE_CLIENT_ID: ${{ secrets.OPENVERSE_CLIENT_ID }}
           OPENVERSE_CLIENT_SECRET: ${{ secrets.OPENVERSE_CLIENT_SECRET }}
@@ -45,17 +45,19 @@ jobs:
         with:
           path: .cache/photos
           key: photos-${{ github.run_id }}
-      # Into folders the game doesn't read yet: checked by hand before it switches over
+      # Into a folder the game doesn't read: checked by hand before it goes in
       - name: Commit what it found
         if: always()
         run: |
-          [ -d public/players ] || exit 0
-          mkdir -p data/photos/run
-          for f in candidates.json refused.txt misses.txt outcomes.json; do [ -f .cache/photos/$f ] && gzip -9 -c .cache/photos/$f > data/photos/run/$f.gz; done
+          r=data/photos/run
+          rm -rf $r && mkdir -p $r/players
+          for f in candidates.json refused.txt misses.txt outcomes.json; do [ -f .cache/photos/$f ] && gzip -9 -c .cache/photos/$f > $r/$f.gz; done
+          cp data/photos/manifest.json $r/manifest.json
+          git ls-files -o public/players | while read -r f; do d=$r/players/$(basename "$(dirname "$f")"); mkdir -p "$d"; cp "$f" "$d/"; done
+          git checkout -q -- data/photos/manifest.json data/photos/index.json
           git config user.name "Prakhar Sinha"
           git config user.email "prakharsinha2005@gmail.com"
-          git add data/photos
-          find public/players -mindepth 2 -name '*.webp' -print0 | xargs -0 -r git add
+          git add $r
           if git diff --cached --quiet; then echo "Nothing new"; exit 0; fi
           git commit -m "Photo search results, to be checked"
           git stash -u -q || true
