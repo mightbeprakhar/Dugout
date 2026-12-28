@@ -404,6 +404,15 @@ function write(m: Manifest) {
   writeFileSync(join(OUT_DATA, 'index.json'), `{\n${Object.entries(sorted).map(([id, x]) => `${JSON.stringify(id)}:${JSON.stringify(x.photos.map(p => Number(p.date.slice(0, 7).replace('-', '')) * (p.nc ? -1 : 1)))}`).join(',\n')}\n}\n`);
 }
 
+/** Who has a photo, of the players in some auctions' lists. */
+function coverage(m: Manifest) {
+  for (const y of [2011, 2018, 2022, 2025, 2027]) {
+    const pool = JSON.parse(readFileSync(join(SEASONS, String(y), 'pool.json'), 'utf8')) as { id: string; status: string }[];
+    const share = (s: string) => { const l = pool.filter(p => p.status === s), n = l.filter(p => m[p.id]?.photos.length).length; return `${s} ${n} of ${l.length} (${Math.round((100 * n) / l.length)}%)`; };
+    console.log(`  ${y}: ${share('capped')}, ${share('uncapped')}`);
+  }
+}
+
 async function main() {
   for (const d of [OUT_IMG, OUT_DATA, CACHE]) mkdirSync(d, { recursive: true });
   const overrides = readJson<Record<string, Override>>(join(OUT_DATA, 'overrides.json'), {});
@@ -426,7 +435,7 @@ async function main() {
     }
   };
   const count = () => { const x = Object.values(manifest).filter(m => m.photos.length); return `${x.reduce((s, m) => s + m.photos.length, 0)} photos of ${x.length} of ${allPlayers.length} players`; };
-  if (args.includes('--prune')) { tidy(); log(count()); return; }
+  if (args.includes('--prune')) { tidy(); log(count()); coverage(manifest); return; }
 
   const people = await everyone(allPlayers, overrides);
   log(`${people.length} players, ${people.filter(p => p.categories.length).length} with a Commons category`);
@@ -502,6 +511,7 @@ async function main() {
   writeFileSync(join(CACHE, 'outcomes.json'), JSON.stringify(Object.fromEntries(outcome)));
   writeFileSync(join(CACHE, 'refused.txt'), `${refused.sort().join('\n')}\n`);
   writeFileSync(join(CACHE, 'misses.txt'), `${[...misses, ...wanted.filter(p => !manifest[p.id]?.photos.length && !found.has(p.id)).map(p => `${p.id}: no file`)].sort().join('\n')}\n`);
+  coverage(manifest);
   log(`${count()}. Why the others have none: .cache/photos/misses.txt and refused.txt`);
 }
 /** Best first: checked by hand, his name in the title, his category, already a crop, a real date; then cricket over a suit. */
