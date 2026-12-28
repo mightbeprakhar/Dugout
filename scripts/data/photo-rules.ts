@@ -58,17 +58,19 @@ export const cricketContext = (f: FileInfo) => [...readings(bare(f.title)), plai
  * Whose photo this is, or why it's nobody's. A file is his when it's in his Commons category, or when its title or
  * description gives his full name in a cricket context; never when it could as well be another player's.
  */
-export function whose(f: FileInfo, people: Iterable<Person>): { id: string; by: 'category' | 'name' } | string {
+export function whose(f: FileInfo, people: readonly Person[]): { id: string; by: 'category' | 'name' } | string {
   const title = readings(bare(f.title)), desc = [plain(f.description)];
   const all = [...title, ...desc, ...f.categories.map(plain)];
   if (all.some(t => NEVER.test(t)) || [...title, ...f.categories.map(plain)].some(t => NOT_HIM.test(t))) return 'not a plain photo of a player';
   if (title.some(t => GROUP.test(t)) && !/crop/i.test(f.title)) return 'a group';
   const cats = new Set(f.categories);
-  // a category by his very name, not linked from Wikidata: it names him, as a title does
-  const called = f.categories.map(c => plain(c.replace(/\((.*? )?cricketer.*?\)/i, ' ').replace(/ in \d{4}$/, '')));
-  const hits = [...people].flatMap(p => {
+  // a category by his very name that isn't anybody's on Wikidata: probably his, so it still needs cricket around it
+  const known = new Set(people.flatMap(p => p.categories));
+  const called = f.categories.filter(c => !known.has(c)).map(c => plain(c.replace(/\((.*? )?cricketer.*?\)/i, ' ').replace(/ in \d{4}$/, '')));
+  const hits = people.flatMap(p => {
     const name = (t: string[]) => Math.max(0, ...p.names.filter(n => has(t, n)).map(n => n.length));
-    const h = { id: p.id, cat: p.categories.some(c => cats.has(c)), title: Math.max(name(title), ...p.names.filter(n => called.includes(n)).map(n => n.length), 0), desc: name(desc) };
+    const linked = p.categories.some(c => cats.has(c));
+    const h = { id: p.id, linked, cat: linked || p.names.some(n => called.includes(n)), title: name(title), desc: name(desc) };
     return h.cat || h.title || h.desc ? [h] : [];
   });
   if (!hits.length) return 'names no player';
@@ -85,7 +87,7 @@ export function whose(f: FileInfo, people: Iterable<Person>): { id: string; by: 
   const h = own[0]!;
   // in the title he's named, but the file sits in another player's category and not in his
   if (!h.cat && hits.some(x => x.cat)) return "in another player's category";
-  if (h.cat) return { id: h.id, by: 'category' };
+  if (h.linked) return { id: h.id, by: 'category' };
   if (all.some(t => WOMEN.test(t))) return "women's cricket";
   if (!cricketContext(f)) return 'no cricket context';
   return { id: h.id, by: 'name' };
