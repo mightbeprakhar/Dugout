@@ -13,7 +13,8 @@ import type { PublicAuction, PublicLot, RoomView } from '../room/protocol';
 import type { Block } from '../lib/bidding';
 import { Portrait } from './Portrait';
 import { BRow, BTable, FramePanel, PhotoFrame, cx } from './ui';
-import { useCard, usePlayerCard } from './PlayerSheet';
+import { useCard, useDress, usePlayerCard } from './PlayerSheet';
+import { photoUrl, preloadPhotos } from '../lib/photos';
 
 import { hammerCall, type Call } from '../lib/hammerCall';
 export type { Call };
@@ -41,6 +42,8 @@ export function Stage({ data, auction, lot, view, receivedAt, onCall, showRealit
   const p = player(data, lot.playerId);
   const [call, setCall] = useState<Call>('none');
   useEffect(() => { setCall('none'); }, [lot.playerId, lot.bids.length]);
+  // the next three lots' photos, fetched while this one is being bid for
+  useEffect(() => { preloadPhotos(data, auction.order.slice(auction.cursor + 1, auction.cursor + 4)); }, [data, auction.order, auction.cursor]);
   return (
     <>
       <div className="flex items-baseline justify-between gap-3 text-sm font-semibold lg:text-[15px]">
@@ -77,6 +80,8 @@ function LotCard({ data, lot, view, showReality, blocks, multi }: { data: Season
   const p = player(data, lot.playerId);
   const card = useCard(data, p.id);
   const openCard = usePlayerCard();
+  const dress = useDress(data, p.id);
+  const from = dress.team ? teamMeta(data, dress.team).colors : null;
   const leader = lot.leader ? teamMeta(data, lot.leader) : null;
   const sold = lot.status === 'sold' && leader;
   const unsold = lot.status === 'unsold';
@@ -93,7 +98,7 @@ function LotCard({ data, lot, view, showReality, blocks, multi }: { data: Season
         <motion.div key={p.id} initial={{ opacity: 0, x: 24 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -24 }} transition={{ duration: 0.22, ease: 'easeOut' }}>
           <FramePanel as="section" aria-label="Current lot" className="flex gap-3 p-3 lg:gap-5 lg:px-5 lg:py-4 full:gap-6 full:px-6 full:py-[22px]">
             <PhotoFrame className="w-[92px] lg:w-[150px] full:w-[190px]">
-              <Portrait id={p.id} country={p.country} kit={sold ? leader.colors : null} className="block w-full" />
+              <Portrait id={p.id} name={p.name} country={p.country} photo={photoUrl(data, p.id)} kit={sold ? leader.colors : from} season={dress.season} buyer={sold ? leader.colors : null} first className="w-full" />
             </PhotoFrame>
             <div className="flex min-w-0 flex-1 flex-col gap-1.5 lg:@container lg:gap-2 full:gap-3">
               <div className={cx('flex min-h-[1.9em] items-end leading-[0.95]', nameSize(p.name))} style={{ ['--name-chars' as string]: nameChars(p.name) }}>

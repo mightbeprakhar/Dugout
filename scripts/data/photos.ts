@@ -49,6 +49,8 @@ const OFFLINE = args.includes('--offline');
 /** Pause between image downloads (ms). The image server blocks bursts from busy shared addresses; a quiet one can go faster. */
 const IMAGE_GAP = Number(flag('--gap') ?? 8000);
 const OPENVERSE = Number(flag('--openverse') ?? 10);
+const UNTIL = Date.now() + Number(flag('--minutes') ?? 1e6) * 60_000; // stops in time to write down what it has
+const late = () => Date.now() > UNTIL;
 
 type Player = { id: string; name: string; country: string; notable?: boolean };
 type Override = { qid?: string; files?: string[]; skip?: boolean; why?: string };
@@ -65,8 +67,10 @@ export interface Photo {
   license: string;
   licenseUrl?: string;
   source: string;
-  /** Why it's him: in his Commons category, named in the title or description, or checked by hand (overrides.json). */
-  by: 'category' | 'name' | 'hand';
+  /** Why it's him: in his Commons category, on his Wikidata item, named in the title or description, or checked by hand (overrides.json). */
+  by: 'category' | 'item' | 'name' | 'hand';
+  /** Cropped before the one-face rule: the next run fetches the original and checks it. */
+  unchecked?: true;
 }
 type Manifest = Record<string, { name: string; photos: Photo[] }>;
 interface Candidate extends FileInfo { thumb: string; artist: string; license: string; licenseUrl?: string; source: string; date: string; guess?: true; nc?: true; by: Photo['by'] }
@@ -453,6 +457,12 @@ async function main() {
   save('../../.cache/photos/candidates.json', Object.fromEntries([...found].sort(([a], [b]) => (a < b ? -1 : 1))));
   if (args.includes('--find')) { writeFileSync(join(CACHE, 'refused.txt'), refused.sort().join('\n')); return; }
 
+  // what the rules no longer give him, or date to another year, goes too
+  for (const p of people) {
+    const m = manifest[p.id];
+    if (m && (!ONLY || ONLY.includes(p.id))) m.photos = m.photos.filter(x => x.file.startsWith('openverse:') || found.get(p.id)?.some(c => c.title === x.file && +c.date.slice(0, 4) === x.year));
+  }
+
   const finder = await faceFinder();
   const misses: string[] = [];
   const used = new Set(Object.values(manifest).flatMap(m => m.photos.map(p => photoKey(p.file)))); // a crop and its original are one photo
@@ -489,6 +499,23 @@ async function main() {
   let done = 0;
   const step = () => { if (++done % 20 === 0) { write(manifest); writeFileSync(join(CACHE, 'outcomes.json'), JSON.stringify(Object.fromEntries(outcome))); log(`${done} tried: ${count()}`); } };
 
+  /** Holds the old crops to the one-face rule, from the original. */
+  async function recheck() {
+    for (const p of wanted) for (const x of manifest[p.id]?.photos.filter(q => q.unchecked) ?? []) {
+      const c = found.get(p.id)?.find(f => f.title === x.file);
+      if (!c || late()) continue;
+      try {
+        const src = await get(c.thumb, { json: false, gap: IMAGE_GAP });
+        const { faces, width, height } = await finder.faces(src);
+        const frame = frameFor(faces, width, height);
+        if (typeof frame === 'string') { outcome.set(c.title, frame); manifest[p.id]!.photos = manifest[p.id]!.photos.filter(q => q !== x); used.delete(photoKey(x.file)); continue; }
+        writeFileSync(path(p.id, x.year), await encode(src, frame));
+        delete x.unchecked;
+      } catch (e) { if (!(e instanceof Gone) && ++broken > 4) throw e; misses.push(`${p.id} ${x.year}: ${c.title}: ${(e as Error).message}`); }
+      step();
+    }
+  }
+
   /** Years still worth filling: spread over his career, leaving out the ones he has. */
   const plan = (p: Who, n: number, failed: Set<number>) => {
     const have = (manifest[p.id]?.photos ?? []).map(x => x.year);
@@ -500,15 +527,16 @@ async function main() {
   for (let n = 1; n <= PER_PLAYER; n++) {
     for (const p of wanted) {
       const bad = failed.get(p.id)!;
-      for (let years = plan(p, n, bad); years.length; years = plan(p, n, bad)) { if (!(await fill(p, years[0]!, usable(p.id)))) bad.add(years[0]!); step(); }
+      for (let years = plan(p, n, bad); years.length && !late(); years = plan(p, n, bad)) { if (!(await fill(p, years[0]!, usable(p.id)))) bad.add(years[0]!); step(); }
     }
     write(manifest);
     log(`round ${n}: ${count()}`);
+    if (n === 1) { await recheck(); write(manifest); log(`checked the old crops: ${count()}`); }
   }
 
   // Openverse for whoever has none
   const without = wanted.filter(p => !manifest[p.id]?.photos.length);
-  const ov = await openverse(without, people);
+  const ov = late() ? { found: new Map<string, Candidate[]>(), refused: [] } : await openverse(without, people);
   refused.push(...ov.refused);
   for (const p of without) for (const y of spread((ov.found.get(p.id) ?? []).filter(c => allowed(c.title, c.nc)).map(c => +c.date.slice(0, 4)), PER_PLAYER)) { await fill(p, y, ov.found.get(p.id)!.filter(c => allowed(c.title, c.nc))); step(); }
 
@@ -523,7 +551,7 @@ async function main() {
 /** Best first: checked by hand, his name in the title, his category, already a crop, a real date; then cricket over a suit. */
 function score(c: Candidate, p: Who): number {
   const t = plain(c.title);
-  return (c.by === 'hand' ? 20 : 0) + (p.names.some(n => ` ${t} `.includes(` ${n} `)) ? 4 : 0) + (c.by === 'category' ? 3 : 0) + (/crop/i.test(c.title) ? 2 : 0) + (c.guess ? 0 : 2) + (cricketContext(c) ? 1 : 0)
+  return (c.by === 'hand' ? 20 : 0) + (p.names.some(n => ` ${t} `.includes(` ${n} `)) ? 4 : 0) + (c.by === 'category' || c.by === 'item' ? 3 : 0) + (/crop/i.test(c.title) ? 2 : 0) + (c.guess ? 0 : 2) + (cricketContext(c) ? 1 : 0)
     + (p.image && plain(`File:${p.image}`) === t ? 2 : 0) - (/\b(bat(s|ting)?|bowl(s|ing)?|run up|delivery|shot|field(ing)?)\b/.test(t) ? 1 : 0);
 }
 

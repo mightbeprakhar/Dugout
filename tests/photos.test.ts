@@ -1,25 +1,152 @@
-import { existsSync, readdirSync } from 'node:fs';
+import { existsSync, readdirSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import ids from '../data/photos/ids.json';
-import credits from '../data/photos/credits.json';
+import index from '../data/photos/index.json';
+import manifestFile from '../data/photos/manifest.json';
+import rejected from '../data/photos/rejected.json';
+import { FREE, NON_COMMERCIAL, dateIn, fullNames, photoKey, plain, spread, taken, whose, type Person } from '../scripts/data/photo-rules';
+import { eraOf } from '../src/lib/kit';
+import { pickPhoto } from '../src/lib/photos';
+import { mayReview } from '../src/lib/reviewAccess';
 
 const DIR = join(__dirname, '..', 'public', 'players');
-const FREE = /^(cc0|cc[ -]by(-sa)?([ -][0-9.]+.*)?|public domain|pd\b.*|attribution(-sharealike)?\b.*|godl[- ]india)$/i;
+interface Photo { year: number; date: string; nc?: true; file: string; artist: string; license: string; source: string; by: string }
+const manifest = manifestFile as unknown as Record<string, { name: string; photos: Photo[] }>;
 
-describe('player photos', () => {
-  const c = credits as Record<string, { name: string; artist: string; license: string; source: string }>;
-  it('every photo is credited, freely licensed and from Commons', () => {
-    expect(Object.keys(c)).toEqual(ids);
-    for (const [id, x] of Object.entries(c)) {
-      expect(existsSync(join(DIR, `${id}.webp`)), id).toBe(true);
-      expect(x.license, id).toMatch(FREE);
-      expect(x.source, id).toMatch(/^https:\/\/commons\.wikimedia\.org\/wiki\/File:/);
-      expect(x.artist, id).toBeTruthy();
+describe('the photos we have', () => {
+  it('every photo is there, small, dated, credited and under a licence we may use', () => {
+    const no = new Set((rejected as string[]).map(photoKey));
+    for (const [id, m] of Object.entries(manifest)) {
+      expect(m.photos.length, id).toBeGreaterThan(0);
+      expect(new Set(m.photos.map(p => p.year)).size, id).toBe(m.photos.length);
+      for (const p of m.photos) {
+        const at = `${id} ${p.year}`, file = join(DIR, id, `${p.year}.webp`);
+        expect(existsSync(file), at).toBe(true);
+        expect(statSync(file).size, at).toBeLessThanOrEqual(25_000);
+        expect(p.date.startsWith(String(p.year)), at).toBe(true);
+        expect(p.artist, at).toBeTruthy();
+        expect(p.license, at).toMatch(p.nc ? NON_COMMERCIAL : FREE);
+        if (p.file.startsWith('openverse:')) expect(p.source, at).toMatch(/^https:\/\//);
+        else { expect(p.nc, at).toBeUndefined(); expect(p.source, at).toMatch(/^https:\/\/commons\.wikimedia\.org\/wiki\/File:/); }
+        expect(no.has(photoKey(p.file)), `${at} was rejected`).toBe(false);
+      }
     }
   });
-  it('no photo file without a credit', () => {
-    const files = existsSync(DIR) ? readdirSync(DIR).filter(f => f.endsWith('.webp')).map(f => f.slice(0, -5)) : [];
-    for (const f of files) expect(c[f], f).toBeDefined();
+  it('no file without a credit, and no photo used for two players', () => {
+    for (const d of existsSync(DIR) ? readdirSync(DIR) : []) expect(readdirSync(join(DIR, d)).sort(), d).toEqual(manifest[d]?.photos.map(p => `${p.year}.webp`));
+    const files = Object.values(manifest).flatMap(m => m.photos.map(p => photoKey(p.file)));
+    const twice = files.filter((f, i) => files.indexOf(f) !== i);
+    expect(twice).toEqual([]);
+  });
+  it('the bundled index is the manifest, dates only', () => {
+    expect(index).toEqual(Object.fromEntries(Object.entries(manifest).map(([id, m]) => [id, m.photos.map(p => Number(p.date.slice(0, 7).replace('-', '')) * (p.nc ? -1 : 1))])));
+  });
+});
+
+describe('whose photo a file is', () => {
+  const man = (id: string, name: string, ...categories: string[]): Person => ({ id, names: fullNames([name]), categories });
+  const steyn = man('dale-steyn', 'Dale Steyn', 'Dale Steyn'), dhoni = man('ms-dhoni', 'M. S. Dhoni', 'Mahendra Singh Dhoni');
+  const rohit = man('rohit-sharma', 'Rohit Sharma', 'Rohit Sharma'), rohit2 = man('rohit-sharma-2', 'Rohit Sharma'), kaushik = man('shivil-kaushik', 'Shivil Kaushik');
+  const all = [steyn, dhoni, rohit, rohit2, kaushik];
+  const f = (title: string, description = '', ...categories: string[]) => whose({ title: `File:${title}`, description, categories }, all);
+
+  it('his Commons category, or his name with cricket around it', () => {
+    expect(f('IMG 2210.jpg', '', 'Dale Steyn')).toEqual({ id: 'dale-steyn', by: 'category' });
+    expect(f('Shivil Kaushik bowling for Gujarat Lions.jpg')).toEqual({ id: 'shivil-kaushik', by: 'name' });
+    expect(f('DSC_1.jpg', 'Shivil Kaushik at the nets before the T20')).toEqual({ id: 'shivil-kaushik', by: 'name' });
+    expect(f('MSDhoni2011.jpg', 'at the MCG')).toEqual({ id: 'ms-dhoni', by: 'name' });
+    expect(f('IMG 7.jpg', 'Bowling at the nets', 'Shivil Kaushik')).toEqual({ id: 'shivil-kaushik', by: 'name' }); // a category by his name that Wikidata doesn't know
+    expect(typeof f('IMG 7.jpg', 'Reading the news', 'Shivil Kaushik')).toBe('string');
+    expect(typeof f('Shivil Kaushik at a wedding.jpg')).toBe('string');
+    expect(typeof f('Kaushik bowling in the IPL.jpg')).toBe('string');
+  });
+  it("never one that could be somebody else's", () => {
+    expect(typeof f('Dale Steyn and MS Dhoni.jpg', 'cricket', 'Dale Steyn', 'Mahendra Singh Dhoni')).toBe('string');
+    expect(typeof f('Final 2013.jpg', 'cricket', 'Dale Steyn', 'Mahendra Singh Dhoni')).toBe('string');
+    expect(typeof f('Rohit Sharma batting in the IPL.jpg')).toBe('string'); // two players of that name
+    expect(f('Rohit Sharma batting in the IPL.jpg', '', 'Rohit Sharma')).toEqual({ id: 'rohit-sharma', by: 'category' });
+    expect(typeof f('Shivil Kaushik.jpg', 'cricket', 'Dale Steyn')).toBe('string');
+    expect(typeof f('MS Dhoni wax statue.jpg', 'cricket', 'Mahendra Singh Dhoni')).toBe('string');
+    expect(typeof f('AI-generated Dale Steyn.jpg', '', 'Dale Steyn')).toBe('string');
+  });
+  it('a namesake is not him, and a caption that only mentions him is not his photo', () => {
+    const f2 = (title: string, description = '', ...categories: string[]) => whose({ title: `File:${title}`, description, categories }, [man('brandon-king', 'Brandon King'), man('ali-khan', 'Ali Khan'), man('jason-smith', 'Jason Smith'), man('mitchell-starc', 'Mitchell Starc'), steyn]);
+    expect(typeof f2('USMC-061002-M-2740R-009.jpg', 'Lance Cpl. Brandon King, a rifleman with 2nd Marine Regiment')).toBe('string');
+    expect(typeof f2('Iftikhar Ali Khan Pataudi 1931.jpg', 'Iftikhar Ali (1910 - 1952), who set a record for the annual cricket match against Cambridge')).toBe('string');
+    expect(typeof f2('Luke Babbitt.jpg', 'Heat at Wizards', 'Jason Smith', '2016–17 Miami Heat season')).toBe('string');
+    expect(typeof f2('Jermaine Blackwood batting at Perth Stadium.jpg', 'The West Indian batsman Jermaine Blackwood batting in the First Test, facing the bowling of the tall Mitchell Starc')).toBe('string');
+    expect(f2('Starc 01.jpg', 'Bowling in the First Test: Mitchell Starc')).toEqual({ id: 'mitchell-starc', by: 'name' });
+    expect(f2('IMG 1.jpg', 'Australian cricketer Mitchell Starc during the Ashes')).toEqual({ id: 'mitchell-starc', by: 'name' });
+    expect(whose({ title: 'File:Mithun manhas.jpg', description: '', categories: [] }, [{ ...man('mithun-manhas', 'Mithun Manhas'), image: 'Mithun_manhas.jpg' }, steyn])).toEqual({ id: 'mithun-manhas', by: 'item' }); // his Wikidata item's picture
+    expect(typeof f2('Dale Steyn and Paul Harris.jpg', 'cricket', 'Dale Steyn')).toBe('string'); // which of them?
+    expect(typeof f2('Dale Steyn With Paul Harris.jpg', 'cricket', 'Dale Steyn')).toBe('string');
+    expect(f2('Dale Steyn and Paul Harris (Steyn cropped).jpg', 'cricket', 'Dale Steyn')).toEqual({ id: 'dale-steyn', by: 'category' });
+    expect(f2('Dale Steyn with the Deccan Chargers.jpg', '', 'Dale Steyn')).toEqual({ id: 'dale-steyn', by: 'category' });
+  });
+  it('licences: NC only where it is marked', () => {
+    for (const l of ['CC0', 'CC BY 2.0', 'CC BY-SA 4.0', 'Public domain', 'GODL-India']) expect(l).toMatch(FREE);
+    for (const l of ['CC BY-NC 2.0', 'CC BY-NC-SA 2.0', 'CC BY-ND 2.0', 'All rights reserved']) expect(l).not.toMatch(FREE);
+    expect('CC BY-NC-SA 2.0').toMatch(NON_COMMERCIAL);
+    expect('CC BY-NC-ND 2.0').not.toMatch(NON_COMMERCIAL);
+  });
+  it('a crop and its original are one photo', () => {
+    expect(photoKey('File:Dale Steyn (cropped).jpg')).toBe(photoKey('File:Dale Steyn.jpg'));
+    expect(photoKey('File:Praveen-Kumar.jpg')).not.toBe(photoKey('File:Praveen Kumar.jpg')); // two men
+    expect(photoKey('File:Dale Steyn 2.jpg')).not.toBe(photoKey('File:Dale Steyn.jpg'));
+    expect(plain('M. S. Dhoni')).toBe('ms dhoni');
+  });
+});
+
+describe('when it was taken', () => {
+  it('reads dates as they are written', () => {
+    expect(dateIn('2009-01-25 14:20:11')).toBe('2009-01-25');
+    expect(dateIn('Taken on 3 June 2012, 10:31')).toBe('2012-06-03');
+    expect(dateIn('April 5th, 2014')).toBe('2014-04-05');
+    expect(dateIn('Chennai, May 2011')).toBe('2011-05');
+    expect(dateIn('IPL 2010 final')).toBe('2010');
+    expect(dateIn('IMG_20180407_1.jpg')).toBe('2018-04-07');
+    expect(dateIn('Shirt 1999345')).toBeNull();
+  });
+  it('page date, then the text, then the upload as a guess', () => {
+    const x = { title: 'File:A.jpg', description: '', uploaded: '2015-03-02T00:00:00Z' };
+    expect(taken({ ...x, original: '2009-01-25' })).toEqual({ date: '2009-01-25' });
+    expect(taken({ ...x, original: '2000-01-01', description: 'during the 2012 IPL' }, '1990-01-01')).toEqual({ date: '2012' }); // a camera with no clock set
+    expect(taken({ ...x, original: '2019-01-01' })).toEqual({ date: '2015-03-02', guess: true }); // after the upload
+    expect(taken(x)).toEqual({ date: '2015-03-02', guess: true });
+  });
+  it('spreads the years it keeps', () => {
+    expect(spread([2008, 2009, 2010, 2011, 2018, 2020], 3)).toEqual([2008, 2011, 2020]);
+    expect(spread([2008, 2009, 2014, 2020], 3)).toEqual([2008, 2014, 2020]);
+    expect(spread([2012], 6)).toEqual([2012]);
+  });
+});
+
+describe('which photo a player shows', () => {
+  const dates = [200901, 201406, 201812, 202303];
+  it('an auction: the last one before it, else the first after', () => {
+    expect(pickPhoto(dates, 201801)).toBe(2014);
+    expect(pickPhoto(dates, 201812)).toBe(2018);
+    expect(pickPhoto(dates, 202612)).toBe(2023);
+    expect(pickPhoto(dates, 200802)).toBe(2009);
+    expect(pickPhoto([], 200802)).toBeNull();
+  });
+  it('a peak: one from those years, else the nearest', () => {
+    expect(pickPhoto(dates, { from: 2013, to: 2015 })).toBe(2014);
+    expect(pickPhoto(dates, { from: 2010, to: 2012 })).toBe(2009);
+    expect(pickPhoto(dates, { from: 2020, to: 2022 })).toBe(2023);
+  });
+  it('the illustration follows the era', () => {
+    expect([2008, 2012, 2013, 2017, 2018, 2022, 2023, 2027].map(eraOf)).toEqual(['polo', 'polo', 'raglan', 'raglan', 'panel', 'panel', 'fade', 'fade']);
+  });
+});
+
+describe('the review page', () => {
+  it('opens under next dev on this computer, or with the key', () => {
+    expect(mayReview('localhost:3000', null, { NODE_ENV: 'development' })).toBe(true);
+    expect(mayReview('dugout.example', null, { NODE_ENV: 'development' })).toBe(false);
+    expect(mayReview('localhost', null, { NODE_ENV: 'production' })).toBe(false); // the Host header is the visitor's to choose
+    expect(mayReview('dugout.example', '', { NODE_ENV: 'production' })).toBe(false);
+    expect(mayReview('dugout.example', 'wrong', { NODE_ENV: 'production', PHOTO_REVIEW_KEY: 'right' })).toBe(false);
+    expect(mayReview('dugout.example', 'right', { NODE_ENV: 'production', PHOTO_REVIEW_KEY: 'right' })).toBe(true);
   });
 });

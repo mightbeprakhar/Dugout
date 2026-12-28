@@ -12,6 +12,8 @@ import type { CompLine } from '../data/comps';
 import type { PlayerId, SeasonData } from '../engine/types';
 import { ROLE_LABEL } from '../lib/format';
 import { basisNote, cardFor, t20Rows, type CardData, type Stat } from '../lib/playerCard';
+import { dressOf, type Dress } from '../lib/kit';
+import { photoUrl } from '../lib/photos';
 import { teamMeta } from '../lib/squads';
 import { Portrait } from './Portrait';
 import { BTable, FadeRule, IconButton, PhotoFrame, cx } from './ui';
@@ -29,6 +31,11 @@ const noop: Open = () => {};
 /** The card a season's player shows. Memoised per player, stats.json is static. */
 export function useCard(data: SeasonData, id: PlayerId): CardData {
   return useMemo(() => cardFor(data, getSeasonModel(data.season).stats, id), [data, id]);
+}
+
+/** The franchise and season his illustration is dressed for. */
+export function useDress(data: SeasonData, id: PlayerId): Dress {
+  return useMemo(() => dressOf(data, getSeasonModel(data.season).stats, id), [data, id]);
 }
 
 export function PlayerSheetProvider({ data, children }: { data: SeasonData; children: ReactNode }) {
@@ -52,6 +59,7 @@ export function PlayerSheetProvider({ data, children }: { data: SeasonData; chil
 
 function Sheet({ data, id, onClose }: { data: SeasonData; id: PlayerId; onClose: () => void }) {
   const card = useCard(data, id);
+  const dress = useDress(data, id);
   // a player new to the IPL opens on his other T20 cricket
   const [tab, setTab] = useState<'ipl' | 't20'>(() => (card.headline || card.basis === null ? 'ipl' : 't20'));
   const reduce = useReducedMotion();
@@ -103,7 +111,7 @@ function Sheet({ data, id, onClose }: { data: SeasonData; id: PlayerId; onClose:
         <div aria-hidden="true" className="mx-auto mt-2.5 h-1 w-12 flex-none bg-frame lg:hidden" />
         <header className="flex flex-none items-center gap-4 p-4 pb-3">
           <PhotoFrame className="ml-1.5 mt-1.5 w-16" size={18}>
-            <Portrait id={card.id} country={card.country} kit={null} className="block w-full" />
+            <Portrait id={card.id} name={card.name} country={card.country} photo={photoUrl(data, card.id)} kit={dress.team ? teamMeta(data, dress.team).colors : null} season={dress.season} className="w-full" />
           </PhotoFrame>
           <div className="min-w-0 flex-1">
             <h2 id="player-sheet-name" className="line-clamp-2 text-[28px] font-bold leading-[0.95]">{card.name}</h2>

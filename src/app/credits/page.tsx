@@ -1,16 +1,17 @@
-// Photo credits: every player photo is a freely licensed file from Wikimedia Commons, cropped and resized.
+// Photo credits: every player photo is a freely licensed file from Wikimedia Commons or Openverse, cropped and resized.
 
 import type { Metadata } from 'next';
 import { Backdrop } from '../../components/Backdrop';
 import { BTable, Footer, HeaderBar, Wordmark } from '../../components/ui';
-import credits from '../../../data/photos/credits.json';
+import { photoCredits } from '../../lib/photoCredits';
 
 export const metadata: Metadata = { title: 'Photo credits · Dugout' };
-
-type Credit = { name: string; artist: string; license: string; licenseUrl?: string; source: string };
+const LINK = 'underline decoration-frame underline-offset-2 hover:text-white';
 
 export default function Credits() {
-  const list = Object.entries(credits as Record<string, Credit>).sort((a, b) => a[1].name.localeCompare(b[1].name));
+  const list = photoCredits();
+  const photos = list.flatMap(x => x.photos);
+  const nc = photos.some(p => p.nc), openverse = photos.some(p => p.file.startsWith('openverse:'));
   return (
     <div className="flex min-h-dvh flex-col">
       <Backdrop />
@@ -18,26 +19,29 @@ export default function Credits() {
       <main className="mx-auto w-full max-w-3xl flex-1 px-4 py-8 lg:py-10">
         <h1 className="text-[44px] font-bold leading-none lg:text-[58px]">Photo credits</h1>
         <p className="copy mt-4 max-w-2xl text-[15px] text-fg-2">
-          Player photos come from Wikimedia Commons under free licences (CC0, Creative Commons Attribution, Attribution-ShareAlike, India&apos;s Government Open Data Licence, or public domain),
-          found through each player&apos;s Wikidata entry. We crop and resize them to fit the player card; the changed versions keep the original licence.
+          Player photos come from Wikimedia Commons{openverse && ' and, through Openverse, Flickr'} under free licences (CC0, Creative Commons Attribution, Attribution-ShareAlike, India&apos;s Government Open Data Licence, or public domain).
+          {nc && ' A few are under Creative Commons non-commercial licences, which Dugout may use because it is free and earns nothing.'}
+          {' '}We crop and resize them to fit the player card; the changed versions keep the original licence. An auction shows each player&apos;s photo from around that time.
           Players without a freely licensed photo get one of our own illustrations. Team colours and short names stand in for logos, which belong to the franchises.
           Dugout is a fan-made game, not affiliated with the IPL, the BCCI or any player.
         </p>
-        <p className="mt-3 text-sm font-semibold text-cyan">{list.length} photos</p>
-        <BTable className="mt-5" cols="40px minmax(0,1fr)" head={['', 'Player · photo · licence']} alignLast={false}>
-          {list.map(([id, c]) => (
-            <div key={id} id={id} className="brow gap-x-4 py-2.5">
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={`/players/${id}.webp`} alt="" width={40} height={50} loading="lazy" className="h-[50px] w-10 flex-none object-cover" />
+        <p className="mt-3 text-sm font-semibold text-cyan">{photos.length} photos of {list.length} players</p>
+        <BTable className="mt-5" cols="minmax(0,1fr)" head={['Player · photos · licences']} alignLast={false}>
+          {list.map(({ id, name, photos }) => (
+            <div key={id} id={id} className="brow py-2.5" style={{ contentVisibility: 'auto', containIntrinsicSize: `auto ${40 + photos.length * 60}px` }}>
               <div className="min-w-0 text-sm">
-                <div className="text-base font-bold">{c.name}</div>
-                <div className="copy text-fg-2">
-                  <a href={c.source} className="underline decoration-frame underline-offset-2 hover:text-white" rel="noreferrer" target="_blank">Photo</a>
-                  {' by '}{c.artist}{', '}
-                  {c.licenseUrl
-                    ? <a href={c.licenseUrl} className="underline decoration-frame underline-offset-2 hover:text-white" rel="noreferrer" target="_blank">{c.license}</a>
-                    : c.license}
-                </div>
+                <div className="text-base font-bold">{name}</div>
+                {photos.map(p => (
+                  <div key={p.year} className="mt-1.5 flex items-center gap-3">
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img src={`/players/${id}/${p.year}.webp`} alt="" width={40} height={50} loading="lazy" decoding="async" className="h-[50px] w-10 flex-none object-cover" />
+                    <div className="copy min-w-0 text-fg-2 [overflow-wrap:anywhere]">
+                      <a href={p.source} className={LINK} rel="noreferrer" target="_blank">{p.guess ? `Photo, uploaded ${p.year}` : `Photo, ${p.year}`}</a>
+                      {' by '}{p.artist}{', '}
+                      {p.licenseUrl ? <a href={p.licenseUrl} className={LINK} rel="noreferrer" target="_blank">{p.license}</a> : p.license}
+                    </div>
+                  </div>
+                ))}
               </div>
             </div>
           ))}

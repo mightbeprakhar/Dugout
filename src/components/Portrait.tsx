@@ -1,13 +1,11 @@
-// The player card portrait (4:5, square corners): a freely licensed photo from Wikimedia Commons when we have one
-// (scripts/data/photos.ts; credits on /credits), otherwise our own illustration generated from the id.
-// Never agency or IPL photos: only Commons files under CC0, CC BY, CC BY-SA or public domain.
+// The player card portrait (4:5, square corners): a freely licensed photo from the time of the auction when we have
+// one (src/lib/photos.ts; credits on /credits), otherwise our own illustration: a generic cricketer, generated from
+// the id, in his franchise's colours and that era's cut of shirt. It never tries to look like the man.
 
 import { memo, useState } from 'react';
-import photoIds from '../../data/photos/ids.json';
 import { hash } from '../lib/format';
-
-const PHOTOS = new Set<string>(photoIds as string[]);
-export const hasPhoto = (id: string) => PHOTOS.has(id);
+import { eraOf, type Era } from '../lib/kit';
+import { contrast, luminance } from '../lib/teamInk';
 
 const COUNTRY: Record<string, { kit: string; trim: string; skin: number }> = {
   India: { kit: '#1f5fd6', trim: '#ff9933', skin: 3 },
@@ -25,65 +23,128 @@ const COUNTRY: Record<string, { kit: string; trim: string; skin: number }> = {
 const SKIN = ['#f3cfb0', '#e6b48d', '#cf9670', '#b47a53', '#93603d', '#70452a'];
 const HAIR = ['#17110d', '#2b1d14', '#3d2a1c', '#5a3b22', '#8b6a3e'];
 
+interface Kit { primary: string; onPrimary: string }
 interface Props {
   id: string;
+  name: string;
   country?: string;
-  /** Team kit colours when he belongs to a franchise. */
-  kit?: { primary: string; onPrimary: string } | null;
+  /** His photo for this auction (photoUrl), or null for the illustration. */
+  photo: string | null;
+  /** Colours the illustration wears: his franchise's; his country's when he has none. */
+  kit?: Kit | null;
+  /** The season he's drawn in, for the cut of the shirt. */
+  season: number;
+  /** The franchise that just bought him: a bar in its colour. */
+  buyer?: Kit | null;
+  /** On screen from the start (the lot card): fetched first instead of when it scrolls into view. */
+  first?: boolean;
   className?: string;
 }
 
-export const Portrait = memo(function Portrait(props: Props) {
-  const [failed, setFailed] = useState(false);
-  if (PHOTOS.has(props.id) && !failed) return <Photo {...props} onError={() => setFailed(true)} />;
-  return <Illustration {...props} />;
+export const Portrait = memo(function Portrait({ photo, name, buyer, first, className, ...rest }: Props) {
+  const [failed, setFailed] = useState<string | null>(null);
+  return (
+    <div className={`relative aspect-[4/5] overflow-hidden bg-[#0b1240] ${className ?? ''}`}>
+      {photo && photo !== failed
+        // eslint-disable-next-line @next/next/no-img-element
+        ? <img src={photo} alt={name} width={300} height={375} loading={first ? 'eager' : 'lazy'} fetchPriority={first ? 'high' : 'auto'} decoding="async" onError={() => setFailed(photo)} className="absolute inset-0 h-full w-full object-cover object-top" />
+        : <Illustration {...rest} name={name} />}
+      {buyer && <span aria-hidden="true" className="absolute inset-x-0 bottom-0 h-[2.7%]" style={{ background: buyer.primary }} />}
+    </div>
+  );
 });
 
-/** A real photo, 4:5 with square corners; a thin bar in the buyer's colour once he is sold. */
-function Photo({ id, kit, className, onError }: Props & { onError: () => void }) {
-  return (
-    <svg viewBox="0 0 120 150" className={className} role="img" aria-label="Player photo (Wikimedia Commons)">
-      <rect width="120" height="150" fill="#0b1240" />
-      <image href={`/players/${id}.webp`} width="120" height="150" preserveAspectRatio="xMidYMin slice" onError={onError} />
-      {kit && <rect y="146" width="120" height="4" fill={kit.primary} />}
-    </svg>
+const mix = (hex: string, to: number, by: number) => {
+  const h = hex.replace('#', ''), f = h.length === 3 ? [...h].map(c => c + c).join('') : h;
+  return `#${[0, 2, 4].map(i => Math.round(parseInt(f.slice(i, i + 2), 16) * (1 - by) + to * by).toString(16).padStart(2, '0')).join('')}`;
+};
+
+const BODY = 'M4 142C5 119 17 107 43 100L60 108 77 100C103 107 115 119 116 142z';
+const SLEEVES = 'M4 142C5 119 17 107 34 102.6L25 142z M116 142C115 119 103 107 86 102.6L95 142z';
+
+/** The shirt, by era. Every cut shares one outline, so only the design changes. */
+function Shirt({ era, c, dark, trim, clip }: { era: Era; c: string; dark: string; trim: string; clip: string }) {
+  if (era === 'polo') return ( // 2008–12: a collar and placket, side panels, piping
+    <g>
+      <path d={BODY} fill={c} />
+      <g clipPath={clip}>
+        <path d="M0 150L20 112 30 150z M120 150L100 112 90 150z" fill={trim} />
+        <path d="M43 100C29 104 18 110 10 122M77 100C91 104 102 110 110 122" fill="none" stroke={trim} strokeWidth="2.4" />
+      </g>
+      <path d="M57 107h6v19h-6z" fill={dark} />
+      <circle cx="60" cy="114" r="1" fill={trim} /><circle cx="60" cy="121" r="1" fill={trim} />
+      <path d="M46 95L60 108 50 117 38 101z M74 95L60 108 70 117 82 101z" fill={trim} />
+    </g>
+  );
+  if (era === 'raglan') return ( // 2013–17: contrast sleeves, a V-neck, pinstripes
+    <g>
+      <path d={BODY} fill={c} />
+      <g clipPath={clip}>
+        <path d="M33 100v50M41 100v50M49 100v50M71 100v50M79 100v50M87 100v50" stroke={dark} strokeWidth="1.1" opacity="0.7" />
+        <path d="M0 150V96H46L24 150z M120 150V96H74L96 150z" fill={dark} />
+        <path d="M46 98L25 150M74 98L95 150" stroke={trim} strokeWidth="1.6" />
+      </g>
+      <path d="M46 96L60 118 74 96 78 100 60 125 42 100z" fill={trim} />
+    </g>
+  );
+  if (era === 'panel') return ( // 2018–22: a crew neck and printed chevrons
+    <g>
+      <path d={BODY} fill={c} />
+      <g clipPath={clip} fill="none">
+        <path d="M0 112L60 144 120 112M0 122L60 154 120 122" stroke={dark} strokeWidth="5" />
+        <path d="M0 103L60 135 120 103" stroke={trim} strokeWidth="2" />
+        <path d={SLEEVES} fill={dark} opacity="0.55" />
+      </g>
+      <path d="M44 98C47 114 73 114 76 98" fill="none" stroke={trim} strokeWidth="4.5" />
+    </g>
+  );
+  return ( // 2023 on: one colour fading into another in broken bands, a fine round neck
+    <g>
+      <path d={BODY} fill={c} />
+      <g clipPath={clip} fill={dark}>
+        <path d="M0 134h120v16H0z" />
+        <path d="M0 128h38v4H0z M46 128h50v4H46z M104 128h16v4h-16z M8 122h30v3.4H8z M54 122h22v3.4H54z M88 122h30v3.4H88z M16 116.5h16v2.4H16z M94 116.5h14v2.4H94z" opacity="0.8" />
+        <path d="M43 100C33 103 25 106 19 110M77 100C87 103 95 106 101 110" fill="none" stroke={trim} strokeWidth="3.2" />
+      </g>
+      <path d="M45 98C48 112 72 112 75 98" fill="none" stroke={trim} strokeWidth="2.6" />
+    </g>
   );
 }
 
-function Illustration({ id, country = 'India', kit, className }: Props) {
+function Illustration({ id, name, country = 'India', kit, season }: Pick<Props, 'id' | 'name' | 'country' | 'kit' | 'season'>) {
   const h = hash(id);
-  const c = COUNTRY[country] ?? { kit: '#3a4a8a', trim: '#29b6ff', skin: 2 };
-  const jersey = kit?.primary ?? c.kit;
-  const trim = kit?.onPrimary ?? c.trim;
-  const skin = SKIN[Math.max(0, Math.min(SKIN.length - 1, c.skin + ((h >>> 3) % 3) - 1))]!;
+  const home = COUNTRY[country] ?? { kit: '#3a4a8a', trim: '#29b6ff', skin: 2 };
+  const jersey = kit?.primary ?? home.kit;
+  const dark = mix(jersey, 0, luminance(jersey) > 0.4 ? 0.3 : 0.42);
+  const wanted = kit?.onPrimary ?? home.trim;
+  const trim = contrast(wanted, jersey) >= 1.6 ? wanted : '#ffffff';
+  const skin = SKIN[Math.max(0, Math.min(SKIN.length - 1, home.skin + ((h >>> 3) % 3) - 1))]!;
   const hair = HAIR[(h >>> 6) % (country === 'Australia' || country === 'England' || country === 'New Zealand' ? HAIR.length : 3)]!;
   const style = (h >>> 9) % 6; // 0 crop, 1 swept, 2 cap, 3 buzz, 4 curls, 5 long
   const beard = (h >>> 12) % 5 === 0 ? 2 : (h >>> 12) % 5 === 1 ? 1 : 0; // full, stubble, none
   const R = 20 + ((h >>> 14) % 4);
   const L = 60 - R, Rx = 60 + R;
   const crop = `M${L - 1} 58C${L - 2} 26 ${Rx + 2} 26 ${Rx + 1} 58C${Rx - 3} 46 ${60 + 8} 43 60 43S${L + 3} 46 ${L - 1} 58z`;
-  const num = 1 + ((h >>> 16) % 98);
-  const uid = `p${h.toString(36)}`;
+  const uid = `p${h.toString(36)}${season}`;
 
   return (
-    <svg viewBox="0 0 120 150" className={className} role="img" aria-label="Illustrated player card">
+    <svg viewBox="0 0 120 150" className="absolute inset-0 h-full w-full" role="img" aria-label={`Illustration of ${name}`}>
       <defs>
         <linearGradient id={`${uid}bg`} x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0" stopColor="#1a2a78" />
+          <stop offset="0" stopColor={mix(jersey, 12, 0.45)} />
           <stop offset="1" stopColor="#0b1240" />
         </linearGradient>
-        <clipPath id={`${uid}clip`}><rect width="120" height="150" /></clipPath>
+        <clipPath id={`${uid}c`}><path d={BODY} /></clipPath>
       </defs>
-      <g clipPath={`url(#${uid}clip)`}>
-        <rect width="120" height="150" fill={`url(#${uid}bg)`} />
-        <g transform="translate(0 10)">
-        {/* shoulders and jersey */}
-        <path d="M6 140c2-24 16-34 36-38l18 10 18-10c20 4 34 14 36 38z" fill={jersey} />
-        <path d="M42 102l18 18 18-18-6-3-12 10-12-10z" fill={trim} opacity="0.9" />
-        <path d="M6 140c1-10 4-17 9-22l4 22z M114 140c-1-10-4-17-9-22l-4 22z" fill="#000" opacity="0.18" />
-        <text x="84" y="134" textAnchor="middle" fontFamily="var(--font-sans)" fontWeight="700" fontSize="20" fill={trim} opacity="0.85">{num}</text>
+      <rect width="120" height="150" fill={`url(#${uid}bg)`} />
+      {/* floodlight stripes in the franchise's colour */}
+      <path d="M-8 150L58 0H76L10 150z M26 150L92 0H98L32 150z" fill={jersey} opacity="0.28" />
+      <path d="M84 150L128 50V150z" fill={jersey} opacity="0.16" />
+      <g transform="translate(-9 -12) scale(1.15)">
+        <Shirt era={eraOf(season)} c={jersey} dark={dark} trim={trim} clip={`url(#${uid}c)`} />
+        <g transform="translate(6 8.6) scale(.9)">
         {/* neck */}
-        <path d="M51 84h18v18l-9 8-9-8z" fill={skin} />
+        <path d="M50 84h20v18l-10 9-10-9z" fill={skin} />
         <path d="M51 90h18v5c-6 3-12 3-18 0z" fill="#000" opacity="0.15" />
         {/* ears + head */}
         <ellipse cx={L + 1} cy="63" rx="4" ry="6" fill={skin} />
@@ -119,9 +180,7 @@ function Illustration({ id, country = 'India', kit, className }: Props) {
           </g>
         )}
         </g>
-        {kit && <rect y="146" width="120" height="4" fill={kit.primary} />}
       </g>
     </svg>
   );
 }
-

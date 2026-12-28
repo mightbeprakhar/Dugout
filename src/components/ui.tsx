@@ -107,7 +107,7 @@ export function Kbd({ children, className }: { children: ReactNode; className?: 
 /** The photo frame: 2px cyan corner brackets top-left and bottom-right, 6px outside the photo. */
 export function PhotoFrame({ children, className, size = 28 }: { children: ReactNode; className?: string; size?: number }) {
   return (
-    <div className={cx('relative flex-none', className)}>
+    <div className={cx('relative flex-none self-start', className)}>
       {children}
       <span aria-hidden="true" className="absolute -left-1.5 -top-1.5 border-l-2 border-t-2 border-cyan" style={{ width: size, height: size }} />
       <span aria-hidden="true" className="absolute -bottom-1.5 -right-1.5 border-b-2 border-r-2 border-cyan" style={{ width: size, height: size }} />
