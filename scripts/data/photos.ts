@@ -328,7 +328,8 @@ async function openverse(people: Who[], everybody: Who[]): Promise<{ found: Map<
       const nc = NON_COMMERCIAL.test(license);
       if (!nc && !FREE.test(license)) continue;
       const f: Raw = {
-        title: `File:${x.title ?? ''}`, tags: true, description: ((x.tags ?? []) as { name: string }[]).map(t => t.name).join(', '), categories: [],
+        title: `File:${x.title ?? ''}`, tags: true, description: ['cricket', ...((x.tags ?? []) as { name: string }[]).map(t => t.name)].join(', '), // the search asked for cricket, in the page's text if not its tags
+        categories: [],
         thumb: `${OV}/images/${x.id}/thumb/?full_size=true`, artist: String(x.creator ?? 'Unknown'), license, licenseUrl: x.license_url, source: x.foreign_landing_url, uploaded: x.indexed_on ?? new Date().toISOString(), ...(nc ? { nc: true as const } : {}),
       };
       const w = whose(f, everybody);
