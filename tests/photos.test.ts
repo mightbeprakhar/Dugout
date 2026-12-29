@@ -79,6 +79,9 @@ describe('whose photo a file is', () => {
     expect(f2('IMG 1.jpg', 'Australian cricketer Mitchell Starc during the Ashes')).toEqual({ id: 'mitchell-starc', by: 'name' });
     expect(whose({ title: 'File:Mithun manhas.jpg', description: '', categories: [] }, [{ ...man('mithun-manhas', 'Mithun Manhas'), image: 'Mithun_manhas.jpg' }, steyn])).toEqual({ id: 'mithun-manhas', by: 'item' }); // his Wikidata item's picture
     expect(typeof f2('Dale Steyn and Paul Harris.jpg', 'cricket', 'Dale Steyn')).toBe('string'); // which of them?
+    expect(typeof f2('Morne Morkel and Dale Steyn (Morkel cropped).jpg', 'cricket', 'Dale Steyn')).toBe('string'); // a crop of the other one
+    expect(whose({ title: 'File:DSC 0042', description: 'cricket, india, bangalore, nets, practice, stadium, evening, fast bowler, mitchell starc', categories: [], tags: true }, [man('mitchell-starc', 'Mitchell Starc')])).toEqual({ id: 'mitchell-starc', by: 'name' });
+    expect(dateIn('Him (late 2010s)')).toBeNull();
     expect(typeof f2('Dale Steyn and Harris.jpg', 'cricket', 'Dale Steyn')).toBe('string');
     expect(typeof f2('Dale Steyn With Paul Harris.jpg', 'cricket', 'Dale Steyn')).toBe('string');
     expect(f2('Dale Steyn and Paul Harris (Steyn cropped).jpg', 'cricket', 'Dale Steyn')).toEqual({ id: 'dale-steyn', by: 'category' });

@@ -112,8 +112,9 @@ const chunks = <T,>(xs: T[], n: number) => Array.from({ length: Math.ceil(xs.len
 const lastCall = new Map<string, number>();
 let requests = 0;
 class Gone extends Error {}
+const cacheFile = (url: string) => join(CACHE, createHash('sha1').update(url).digest('hex'));
 async function get(url: string, { json = true, gap = 3000, patience = 40, headers = {} as Record<string, string> } = {}): Promise<Buffer> {
-  const file = join(CACHE, createHash('sha1').update(url).digest('hex'));
+  const file = cacheFile(url);
   if (!REFRESH && existsSync(file)) return readFileSync(file);
   if (OFFLINE) throw new Gone(`not cached (offline): ${url}`);
   const host = new URL(url).host;
@@ -313,17 +314,21 @@ async function openverse(people: Who[], everybody: Who[]): Promise<{ found: Map<
   const byId = new Map(people.map(p => [p.id, p]));
   // notable players first; a search is at most 200 characters
   const names = [...people].sort((a, b) => Number(!!b.player.notable) - Number(!!a.player.notable) || a.id.localeCompare(b.id)).map(p => quoted(p.player.name)).filter(n => n.includes(' '));
-  const queries = packed(names, xs => `(${xs.join('|')}) +cricket`, 195).slice(0, OPENVERSE);
+  const queries = packed(names, xs => `(${xs.join('|')}) +cricket`, 195);
+  let asked = 0, results = 0; // what's cached is free: each run gets further down the list
   for (const [i, q] of queries.entries()) {
     let r: { results: Record<string, any>[] }; // eslint-disable-line @typescript-eslint/no-explicit-any
-    try { r = JSON.parse((await get(`${OV}/images/?${new URLSearchParams({ q, license: Object.keys(LICENCE).join(','), source: 'flickr', page_size: '20' })}`, { headers, patience: 1 })).toString('utf8')); }
+    const url = `${OV}/images/?${new URLSearchParams({ q, license: Object.keys(LICENCE).join(','), source: 'flickr', page_size: '20' })}`;
+    if (!existsSync(cacheFile(url)) && ++asked > OPENVERSE) { log(`Openverse: ${i} of ${queries.length} searches done, the rest next time`); break; }
+    try { r = JSON.parse((await get(url, { headers, patience: 1 })).toString('utf8')); }
     catch (e) { log(`Openverse stopped after ${i} searches: ${(e as Error).message.slice(0, 80)}`); break; }
+    results += r.results.length;
     for (const x of r.results) {
       const license = `${LICENCE[x.license] ?? '?'} ${x.license_version ?? ''}`.trim();
       const nc = NON_COMMERCIAL.test(license);
       if (!nc && !FREE.test(license)) continue;
       const f: Raw = {
-        title: `File:${x.title ?? ''}`, description: ((x.tags ?? []) as { name: string }[]).map(t => t.name).join(', '), categories: [],
+        title: `File:${x.title ?? ''}`, tags: true, description: ((x.tags ?? []) as { name: string }[]).map(t => t.name).join(', '), categories: [],
         thumb: `${OV}/images/${x.id}/thumb/?full_size=true`, artist: String(x.creator ?? 'Unknown'), license, licenseUrl: x.license_url, source: x.foreign_landing_url, uploaded: x.indexed_on ?? new Date().toISOString(), ...(nc ? { nc: true as const } : {}),
       };
       const w = whose(f, everybody);
@@ -333,6 +338,8 @@ async function openverse(people: Who[], everybody: Who[]): Promise<{ found: Map<
       if (c) found.set(p.id, [...(found.get(p.id) ?? []), { ...c, title: `openverse:${x.id}` }]);
     }
   }
+  log(`Openverse: ${results} results, ${[...found.values()].flat().length} photos of ${found.size} players`);
+  for (const l of refused.slice(0, 80)) console.log(`  ${l.slice(0, 200)}`);
   return { found, refused };
 }
 
@@ -535,10 +542,10 @@ async function main() {
   }
 
   // Openverse for whoever has none
-  const without = wanted.filter(p => !manifest[p.id]?.photos.length);
+  const without = wanted.filter(p => !manifest[p.id]?.photos.some(x => !x.file.startsWith('openverse:')));
   const ov = late() ? { found: new Map<string, Candidate[]>(), refused: [] } : await openverse(without, people);
   refused.push(...ov.refused);
-  for (const p of without) for (const y of spread((ov.found.get(p.id) ?? []).filter(c => allowed(c.title, c.nc)).map(c => +c.date.slice(0, 4)), PER_PLAYER)) { await fill(p, y, ov.found.get(p.id)!.filter(c => allowed(c.title, c.nc))); step(); }
+  for (const p of without) if (!manifest[p.id]?.photos.length) for (const y of spread((ov.found.get(p.id) ?? []).filter(c => allowed(c.title, c.nc)).map(c => +c.date.slice(0, 4)), PER_PLAYER)) { await fill(p, y, ov.found.get(p.id)!.filter(c => allowed(c.title, c.nc))); step(); }
 
   await finder.close();
   tidy();
