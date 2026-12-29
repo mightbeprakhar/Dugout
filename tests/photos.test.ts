@@ -94,6 +94,9 @@ describe('whose photo a file is', () => {
     expect(g(['Q1'])).toEqual({ id: 'stuart-broad', by: 'item' });
     expect(typeof g(['Q1', 'Q2'])).toBe('string');
     expect(typeof g(['Q1'], 'Owais Shah batting')).toBe('string');
+    // another player of his name, or one named beside him, doesn't undo what his category says
+    const rohits = [{ ...man('rohit-sharma', 'Rohit Sharma'), qid: 'Q3', categories: ['Rohit Sharma'] }, man('rohit-sharma-2', 'Rohit Sharma'), man('mitchell-starc', 'Mitchell Starc')];
+    for (const depicts of [['Q3'], ['Q3', 'Q9'], undefined]) expect(whose({ title: 'File:Rohit Sharma in 2012.jpg', description: '', categories: ['Rohit Sharma'], depicts }, rohits)).toEqual({ id: 'rohit-sharma', by: 'category' });
   });
   it('a player with no Wikidata match: the only cricketer of his name and country', () => {
     const all = new Map([

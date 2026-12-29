@@ -79,11 +79,11 @@ export function whose(f: FileInfo, people: readonly Person[]): { id: string; by:
   const pictured = people.filter(p => p.image && f.title.replace(/_/g, ' ') === `File:${p.image.replace(/_/g, ' ')}`);
   if (pictured.length === 1 && !people.some(p => p !== pictured[0] && p.categories.some(c => f.categories.includes(c)))) return { id: pictured[0]!.id, by: 'item' };
   const shown = people.filter(p => p.qid && f.depicts?.includes(p.qid));
-  if (shown.length > 1) return 'two people';
-  if (shown.length === 1) {
+  if (shown.length === 1) { // more than one: the title and his category say whose it is, as without tags
     const p = shown[0]!, other = people.some(q => q !== p && q.names.some(n => has(title, n)));
-    if (other) return 'could be several players';
-    if (!people.some(q => q !== p && q.categories.some(c => f.categories.includes(c)))) return { id: p.id, by: 'item' };
+    // the title names another player and not him: one of the two is wrong. It names both, or it's in his category: the rules below know
+    if (other && !p.names.some(n => has(title, n)) && !p.categories.some(c => f.categories.includes(c))) return 'could be several players';
+    if (!other && !people.some(q => q !== p && q.categories.some(c => f.categories.includes(c)))) return { id: p.id, by: 'item' };
   }
   const cats = new Set(f.categories);
   // Flickr runs a tag's words together: "sachintendulkar"
