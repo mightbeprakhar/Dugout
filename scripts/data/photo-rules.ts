@@ -82,7 +82,8 @@ export function whose(f: FileInfo, people: readonly Person[]): { id: string; by:
   if (shown.length > 1) return 'two people';
   if (shown.length === 1) {
     const p = shown[0]!, other = people.some(q => q !== p && q.names.some(n => has(title, n)));
-    if (!other && !people.some(q => q !== p && q.categories.some(c => f.categories.includes(c)))) return { id: p.id, by: 'item' };
+    if (other) return 'could be several players';
+    if (!people.some(q => q !== p && q.categories.some(c => f.categories.includes(c)))) return { id: p.id, by: 'item' };
   }
   const cats = new Set(f.categories);
   // Flickr runs a tag's words together: "sachintendulkar"
