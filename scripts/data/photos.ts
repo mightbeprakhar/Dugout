@@ -52,7 +52,7 @@ const OPENVERSE = Number(flag('--openverse') ?? 10);
 const UNTIL = Date.now() + Number(flag('--minutes') ?? 1e6) * 60_000; // stops in time to write down what it has
 const late = () => Date.now() > UNTIL;
 
-type Player = { id: string; name: string; country: string; notable?: boolean };
+type Player = { id: string; name: string; country: string; notable?: boolean; /** First and last season we have him in. */ seasons: [number, number] };
 type Override = { qid?: string; files?: string[]; skip?: boolean; why?: string };
 export interface Photo {
   year: number;
@@ -86,14 +86,15 @@ function players(): Player[] {
     for (const p of read<(Player & { status?: string })[]>(y, 'pool.json')) {
       if (!p.name) continue;
       const q = all.get(p.id);
-      if (!q) all.set(p.id, { id: p.id, name: p.name, country: p.country ?? OVERSEAS, notable: p.status === 'capped' });
+      if (q) q.seasons[0] = +y; // newest season first
+      if (!q) all.set(p.id, { id: p.id, name: p.name, country: p.country ?? OVERSEAS, notable: p.status === 'capped', seasons: [+y, +y] });
       else { if (q.country === OVERSEAS && p.country) q.country = p.country; if (p.status === 'capped') q.notable = true; }
     }
     // Retained players carry no country, only whether they're overseas; being retained makes them notable.
     for (const p of read<{ retained: (Player & { overseas?: boolean })[] }[]>(y, 'teams.json').flatMap(t => t.retained)) {
       const q = all.get(p.id);
-      if (q) q.notable = true;
-      else if (p.name) all.set(p.id, { id: p.id, name: p.name, country: p.overseas ? OVERSEAS : 'India', notable: true });
+      if (q) { q.notable = true; q.seasons[0] = +y; }
+      else if (p.name) all.set(p.id, { id: p.id, name: p.name, country: p.overseas ? OVERSEAS : 'India', notable: true, seasons: [+y, +y] });
     }
   }
   // Base price of a crore or more (pre-auction: never the sale price, which would give big buys a photo).
@@ -182,10 +183,10 @@ async function everyone(list: Player[], overrides: Record<string, Override>): Pr
   const born = readJson<{ players: Record<string, { born: string }> }>(join(ROOT, 'data/players/born.json'), { players: {} }).players;
   const linked = readJson<Record<string, string>>(join(ROOT, 'data/players/cricsheet.json'), {});
   // no item by his ESPNcricinfo id: the only cricketer of his name, if the country fits
-  const byName: Record<string, string> = {}, rest = list.filter(p => !qids[p.id] && !overrides[p.id]?.qid);
+  const byName: Record<string, Cricketer> = {}, rest = list.filter(p => !qids[p.id] && !overrides[p.id]?.qid);
   const cricketers = rest.length ? await cricketersNamed(rest.map(p => p.name)) : new Map<string, Cricketer[]>();
-  for (const p of rest) { const c = itemFor({ names: fullNames([p.name]), country: p.country, linked: p.id in linked }, cricketers); if (c) { byName[p.id] = c.qid; console.log(`  by name: ${p.id} (${p.country}) = ${c.qid} ${c.name}, ${c.country}, ${c.born?.slice(0, 4) ?? '?'}`); } }
-  const of = (p: Player) => overrides[p.id]?.qid ?? qids[p.id] ?? byName[p.id];
+  for (const p of rest) { const c = itemFor({ names: fullNames([p.name]), country: p.country, linked: p.id in linked, seasons: p.seasons }, cricketers); if (c) { byName[p.id] = c; console.log(`  by name: ${p.id} (${p.country}) = ${c.qid} ${c.name}, ${c.country}, ${c.born?.slice(0, 4) ?? '?'}`); } }
+  const of = (p: Player) => overrides[p.id]?.qid ?? qids[p.id] ?? byName[p.id]?.qid;
   const items = new Map<string, Entity>();
   for (const batch of chunks([...new Set(list.filter(p => !ONLY || ONLY.includes(p.id)).map(of).filter((q): q is string => !!q))].sort(), 50)) {
     const r = await api('www.wikidata.org', { action: 'wbgetentities', ids: batch.join('|'), props: 'claims|labels|aliases|sitelinks', languages: 'en', sitefilter: 'enwiki|commonswiki' });
@@ -195,7 +196,7 @@ async function everyone(list: Player[], overrides: Record<string, Override>): Pr
     const e = items.get(of(player) ?? '');
     const link = e?.sitelinks?.commonswiki?.title;
     return {
-      player, id: player.id, born: born[player.id]?.born,
+      player, id: player.id, born: born[player.id]?.born ?? byName[player.id]?.born,
       names: fullNames([player.name, ...(e ? [e.labels?.en?.value ?? '', ...(e.aliases?.en ?? []).map(a => a.value), e.sitelinks?.enwiki?.title ?? ''] : [])]),
       categories: [...new Set([...(e ? claimStr(e, 'P373') : []), ...(link?.startsWith('Category:') ? [link.slice(9)] : [])])],
       article: e?.sitelinks?.enwiki?.title, image: e ? claimStr(e, 'P18')[0] : undefined, qid: e?.id,

@@ -102,12 +102,14 @@ describe('whose photo a file is', () => {
       ['ajay singh', [{ qid: 'Q4', name: 'Ajay Singh', country: 'India', born: '1931-01-01' }]],
       ['usman khan', [{ qid: 'Q5', name: 'Usman Khan', country: 'Pakistan', born: '1995-01-01', espn: '9' }]],
     ]);
-    const f = (name: string, country: string, linked = false) => itemFor({ names: [plain(name)], country, linked }, all)?.qid;
+    const f = (name: string, country: string, linked = false, seasons: [number, number] = [2015, 2020]) => itemFor({ names: [plain(name)], country, linked, seasons }, all)?.qid;
     expect(f('Stuart Broad', 'England')).toBe('Q1');
     expect(f('Ravi Kumar', 'India')).toBeUndefined(); // two of them
-    expect(itemFor({ names: ['x y'], country: 'India', linked: false }, new Map([['x y', [{ qid: 'Q6', name: 'X Y', country: 'Canada; India' }]]]))?.qid).toBe('Q6');
+    expect(itemFor({ names: ['x y'], country: 'India', linked: false, seasons: [2015, 2015] }, new Map([['x y', [{ qid: 'Q6', name: 'X Y', country: 'Canada; India', born: '1990-01-01' }]]]))?.qid).toBe('Q6');
     expect(f('Ajay Singh', 'India')).toBeUndefined(); // too old
     expect(f('Usman Khan', 'India')).toBeUndefined(); // another country's
+    expect(f('Usman Khan', '?')).toBeUndefined(); // we don't know his country
+    expect(f('Stuart Broad', 'England', false, [2030, 2030])).toBeUndefined(); // too old by then: a namesake
     expect(f('Usman Khan', 'Pakistan')).toBe('Q5');
     expect(f('Usman Khan', 'Pakistan', true)).toBeUndefined(); // his Cricinfo id is another man's
   });

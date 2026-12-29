@@ -190,14 +190,15 @@ const NATION: Record<string, RegExp> = {
   UAE: /emirates/i, 'United States': /united states/i, USA: /united states/i,
 };
 /**
- * The item of a player we have no Wikidata match for: the only male cricketer of his exact name and country, born when
- * an IPL player could be. An item with another man's ESPNcricinfo id is another man (`linked`: ours has a scorecard id).
+ * The item of a player we have no Wikidata match for: the only male cricketer of his exact name and country, and of an
+ * age to play (15 to 42) in every season we have him in (`seasons`: the first and the last). An item with another man's ESPNcricinfo id is another man (`linked`: ours has a scorecard id).
  */
-export function itemFor(p: { names: string[]; country: string; linked: boolean }, all: Map<string, Cricketer[]>): Cricketer | null {
+export function itemFor(p: { names: string[]; country: string; linked: boolean; seasons: [number, number] }, all: Map<string, Cricketer[]>): Cricketer | null {
   const same = [...new Map(p.names.flatMap(n => all.get(n) ?? []).map(c => [c.qid, c])).values()];
   if (same.length !== 1) return null; // nobody, or two men of one name
-  const c = same[0]!, nation = NATION[p.country] ?? new RegExp(`^${p.country}$`, 'i');
+  const c = same[0]!, nation = NATION[p.country];
   if (p.linked && c.espn) return null;
-  if (!c.country || !c.country.split('; ').some(x => nation.test(x))) return null;
-  return c.born && (c.born < '1966' || c.born > '2012') ? null : c;
+  if (!c.country?.split('; ').some(x => (nation ? nation.test(x) : x === p.country))) return null;
+  const born = Number(c.born?.slice(0, 4));
+  return p.seasons[0] - born >= 15 && p.seasons[1] - born <= 42 ? c : null; // no date of birth: can't tell
 }
