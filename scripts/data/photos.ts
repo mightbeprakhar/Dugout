@@ -28,7 +28,7 @@ import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync
 import { createHash } from 'node:crypto';
 import { dirname, join } from 'node:path';
 import sharp from 'sharp';
-import { FREE, NON_COMMERCIAL, cricketContext, fullNames, photoKey, plain, spread, taken, whose, type FileInfo, type Person } from './photo-rules';
+import { FREE, NON_COMMERCIAL, cricketContext, fullNames, itemFor, photoKey, plain, spread, taken, whose, type Cricketer, type FileInfo, type Person } from './photo-rules';
 
 const ROOT = join(import.meta.dirname, '..', '..');
 const SEASONS = join(ROOT, 'data', 'seasons');
@@ -155,10 +155,33 @@ const claimStr = (e: Entity, p: string) => (e.claims?.[p] ?? []).map(c => c.main
 
 interface Who extends Person { player: Player; born?: string; article?: string; image?: string }
 
+/** Every male cricketer on Wikidata with a picture or a Commons category, by plain name. */
+async function picturedCricketers(): Promise<Map<string, Cricketer[]>> {
+  const query = `SELECT ?i ?name ?born ?country ?espn WHERE {
+    { SELECT DISTINCT ?i WHERE { ?i wdt:P106 wd:Q12299841; wdt:P21 wd:Q6581097. { ?i wdt:P18 [] } UNION { ?i wdt:P373 [] } } }
+    ?i rdfs:label ?name. FILTER(LANG(?name) = "en")
+    OPTIONAL { ?i wdt:P569 ?born } OPTIONAL { ?i wdt:P2697 ?espn } OPTIONAL { ?i wdt:P27 ?c. ?c rdfs:label ?country. FILTER(LANG(?country) = "en") } }`;
+  const r = JSON.parse((await get(`https://query.wikidata.org/sparql?${new URLSearchParams({ query, format: 'json' })}`, { patience: 5 })).toString('utf8')) as { results: { bindings: Record<string, { value: string }>[] } };
+  const byQid = new Map<string, Cricketer>();
+  for (const b of r.results.bindings) {
+    const qid = b.i!.value.split('/').pop()!, had = byQid.get(qid);
+    byQid.set(qid, { qid, name: b.name!.value, country: [had?.country, b.country?.value].filter(Boolean).join('; ') || undefined, born: had?.born ?? b.born?.value.slice(0, 10), espn: b.espn?.value });
+  }
+  const out = new Map<string, Cricketer[]>();
+  for (const c of byQid.values()) for (const n of fullNames([c.name])) out.set(n, [...(out.get(n) ?? []), c]);
+  log(`${byQid.size} cricketers on Wikidata have a picture or a category`);
+  return out;
+}
+
 async function everyone(list: Player[], overrides: Record<string, Override>): Promise<Who[]> {
   const qids = readJson<Record<string, string>>(join(ROOT, 'data/players/wikidata.json'), {});
   const born = readJson<{ players: Record<string, { born: string }> }>(join(ROOT, 'data/players/born.json'), { players: {} }).players;
-  const of = (p: Player) => overrides[p.id]?.qid ?? qids[p.id];
+  const linked = readJson<Record<string, string>>(join(ROOT, 'data/players/cricsheet.json'), {});
+  // no item by his ESPNcricinfo id: the only cricketer of his name and country who has a picture or a category
+  const byName: Record<string, string> = {}, rest = list.filter(p => !qids[p.id] && !overrides[p.id]?.qid);
+  const cricketers = rest.length ? await picturedCricketers() : new Map<string, Cricketer[]>();
+  for (const p of rest) { const c = itemFor({ names: fullNames([p.name]), country: p.country, linked: p.id in linked }, cricketers); if (c) { byName[p.id] = c.qid; console.log(`  by name: ${p.id} (${p.country}) = ${c.qid} ${c.name}, ${c.country}, ${c.born?.slice(0, 4) ?? '?'}`); } }
+  const of = (p: Player) => overrides[p.id]?.qid ?? qids[p.id] ?? byName[p.id];
   const items = new Map<string, Entity>();
   for (const batch of chunks([...new Set(list.filter(p => !ONLY || ONLY.includes(p.id)).map(of).filter((q): q is string => !!q))].sort(), 50)) {
     const r = await api('www.wikidata.org', { action: 'wbgetentities', ids: batch.join('|'), props: 'claims|labels|aliases|sitelinks', languages: 'en', sitefilter: 'enwiki|commonswiki' });
@@ -171,7 +194,7 @@ async function everyone(list: Player[], overrides: Record<string, Override>): Pr
       player, id: player.id, born: born[player.id]?.born,
       names: fullNames([player.name, ...(e ? [e.labels?.en?.value ?? '', ...(e.aliases?.en ?? []).map(a => a.value), e.sitelinks?.enwiki?.title ?? ''] : [])]),
       categories: [...new Set([...(e ? claimStr(e, 'P373') : []), ...(link?.startsWith('Category:') ? [link.slice(9)] : [])])],
-      article: e?.sitelinks?.enwiki?.title, image: e ? claimStr(e, 'P18')[0] : undefined,
+      article: e?.sitelinks?.enwiki?.title, image: e ? claimStr(e, 'P18')[0] : undefined, qid: e?.id,
     };
   });
 }
@@ -276,12 +299,32 @@ async function commons(everybody: Who[]): Promise<{ found: Map<string, Candidate
     if (i % 10 === 9) log(`name searches: ${i + 1} of ${queries.length}, ${titles.size} files`);
   }
 
+  // files whose structured data says he's in them: which of them, by each file's statement
+  const depicts = new Map<string, string[]>();
+  const items = people.map(p => p.qid).filter((q): q is string => !!q).sort();
+  const pages = new Map<string, string>(); // "M123" → title
+  for (const batch of packed(items.map(q => `P180=${q}`), xs => `haswbstatement:${xs.join('|')}`)) {
+    const r = await api(COMMONS, { generator: 'search', gsrnamespace: '6', gsrlimit: '500', gsrsearch: `haswbstatement:${batch.replace('haswbstatement:', '')}`, prop: 'info' });
+    for (const pg of r.query?.pages ?? []) if (/\.(jpe?g|png|webp)$/i.test(pg.title)) pages.set(`M${pg.pageid}`, pg.title);
+  }
+  const ours = new Set(items);
+  for (const ids of chunks([...pages.keys()].sort(), 50)) {
+    const r = await api(COMMONS, { action: 'wbgetentities', ids: ids.join('|'), props: 'claims' });
+    for (const e of Object.values(r.entities ?? {}) as { id: string; statements?: Record<string, { mainsnak: { datavalue?: { value: { id: string } } } }[]> }[]) {
+      const who = (Array.isArray(e.statements) ? [] : e.statements?.P180 ?? []).map(s => s.mainsnak.datavalue?.value.id).filter((q): q is string => !!q && ours.has(q));
+      const t = pages.get(e.id);
+      if (t && who.length) { depicts.set(t, who); titles.add(t); }
+    }
+  }
+  log(`${depicts.size} files said to show one of them`);
+
   const infos = await fileInfos([...titles].filter(t => /\.(jpe?g|png|webp)$/i.test(t)));
   const byId = new Map(people.map(p => [p.id, p]));
   const found = new Map<string, Candidate[]>(), refused: string[] = [];
-  for (const f of infos.values()) {
+  for (const g of infos.values()) {
+    const f: Raw = depicts.has(g.title) ? { ...g, depicts: depicts.get(g.title) } : g;
     const w = whose(f, everybody);
-    if (typeof w === 'string') { if (w !== 'names no player') refused.push(`${f.title}: ${w}`); continue; }
+    if (typeof w === 'string') { if (w !== 'names no player') refused.push(`${f.title}: ${w} | ${f.description.slice(0, 120)}`); continue; }
     const p = byId.get(w.id);
     if (!p) continue;
     const c = candidate(f, w.by, p);
@@ -366,6 +409,24 @@ async function faceFinder() {
     await fa.nets.ssdMobilenetv1.loadFromUri('http://models.local/');
   });
   return {
+    /** A closer look, for a face too small to find in the whole picture: each part of it on its own. Specks in the crowd don't count as faces. */
+    async near(buf: Buffer): Promise<{ faces: Box[]; width: number; height: number }> {
+      const whole = await this.faces(buf);
+      if (whole.faces.filter(f => f.score >= 0.6).length) return whole;
+      const up = await sharp(buf).rotate().toBuffer(), all: Box[] = [];
+      const w = Math.round(whole.width / 2), h = Math.round(whole.height / 2);
+      for (const fx of [0, 0.5, 1]) for (const fy of [0, 0.5, 1]) {
+        const left = Math.floor((whole.width - w) * fx), top = Math.floor((whole.height - h) * fy);
+        const part = await this.faces(await sharp(up).extract({ left, top, width: w, height: h }).toBuffer());
+        for (const f of part.faces) if (f.score >= 0.6) {
+          const b = { ...f, x: f.x + left, y: f.y + top };
+          const twin = all.findIndex(a => Math.min(a.x + a.w, b.x + b.w) - Math.max(a.x, b.x) > 0.4 * Math.min(a.w, b.w) && Math.min(a.y + a.h, b.y + b.h) - Math.max(a.y, b.y) > 0.4 * Math.min(a.h, b.h));
+          if (twin < 0) all.push(b); else if (b.score > all[twin]!.score) all[twin] = b;
+        }
+      }
+      const most = Math.max(0, ...all.map(f => f.w));
+      return { ...whole, faces: all.filter(f => f.w >= most / 3) };
+    },
     async faces(buf: Buffer): Promise<{ faces: Box[]; width: number; height: number }> {
       const png = await sharp(buf).rotate().png().toBuffer();
       return page.evaluate(async (src: string) => {
@@ -476,6 +537,14 @@ async function main() {
   const used = new Set(Object.values(manifest).flatMap(m => m.photos.map(p => photoKey(p.file)))); // a crop and its original are one photo
   const outcome = new Map<string, string>(Object.entries(readJson<Record<string, string>>(join(CACHE, 'outcomes.json'), {}))); // files that failed before, and why
   let broken = 0;
+  function keep(p: Who, c: Candidate, out: Buffer) {
+    const year = +c.date.slice(0, 4);
+    mkdirSync(dirname(path(p.id, year)), { recursive: true });
+    writeFileSync(path(p.id, year), out);
+    used.add(photoKey(c.title));
+    const m = (manifest[p.id] ??= { name: p.player.name, photos: [] });
+    m.photos = [...m.photos.filter(x => x.year !== year), { year, date: c.date, ...(c.guess ? { guess: true as const } : {}), ...(c.nc ? { nc: true as const } : {}), file: c.title, artist: c.artist, license: c.license, licenseUrl: c.licenseUrl, source: c.source, by: c.by }];
+  }
   /** Fills one year of one player from the best file that passes. */
   async function fill(p: Who, year: number, cands: Candidate[]): Promise<boolean> {
     let tried = 0;
@@ -491,11 +560,7 @@ async function main() {
         const frame = frameFor(faces, width, height);
         if (typeof frame === 'string') { outcome.set(c.title, frame); misses.push(`${p.id} ${year}: ${c.title}: ${frame}`); tried++; continue; }
         const out = await encode(src, frame);
-        mkdirSync(dirname(path(p.id, year)), { recursive: true });
-        writeFileSync(path(p.id, year), out);
-        used.add(photoKey(c.title));
-        const m = (manifest[p.id] ??= { name: p.player.name, photos: [] });
-        m.photos = [...m.photos.filter(x => x.year !== year), { year, date: c.date, ...(c.guess ? { guess: true as const } : {}), ...(c.nc ? { nc: true as const } : {}), file: c.title, artist: c.artist, license: c.license, licenseUrl: c.licenseUrl, source: c.source, by: c.by }];
+        keep(p, c, out);
         return true;
         // one file that won't load is a miss; several in a row, and the server or the network is gone
       } catch (e) { if (!(e instanceof Gone) && ++broken > 4) throw e; misses.push(`${p.id} ${year}: ${c.title}: ${(e as Error).message}`); }
@@ -542,6 +607,22 @@ async function main() {
     if (n === 1) { await recheck(); write(manifest); log(`checked the old crops: ${count()}`); }
   }
 
+  // whoever has none yet: the files that failed for want of a face, larger and in parts
+  for (const p of wanted) if (!manifest[p.id]?.photos.length) for (const c of usable(p.id).sort((a, b) => score(b, p) - score(a, p))) {
+    if (late() || used.has(photoKey(c.title)) || outcome.has(`near:${c.title}`) || !/^(no face|face too small)/.test(outcome.get(c.title) ?? '')) continue;
+    try {
+      const src = await get(c.thumb.replace(/\/960px-/, '/1920px-'), { json: false, gap: IMAGE_GAP }).catch(e => { if (e instanceof Gone) return get(c.thumb, { json: false, gap: IMAGE_GAP }); throw e; });
+      const { faces, width, height } = await finder.near(src);
+      const frame = frameFor(faces, width, height);
+      step();
+      if (typeof frame === 'string') { outcome.set(`near:${c.title}`, frame); misses.push(`${p.id}: closer look at ${c.title}: ${frame}`); continue; }
+      keep(p, c, await encode(src, frame));
+      break;
+    } catch (e) { if (!(e instanceof Gone) && ++broken > 4) throw e; misses.push(`${p.id}: ${c.title}: ${(e as Error).message}`); }
+  }
+  write(manifest);
+  log(`closer look: ${count()}`);
+
   // Openverse for whoever has none
   const without = wanted.filter(p => !manifest[p.id]?.photos.some(x => !x.file.startsWith('openverse:')));
   const ov = late() ? { found: new Map<string, Candidate[]>(), refused: [] } : await openverse(without, people);
@@ -551,6 +632,8 @@ async function main() {
   await finder.close();
   tidy();
   writeFileSync(join(CACHE, 'outcomes.json'), JSON.stringify(Object.fromEntries(outcome)));
+  // for a look by hand: files that name a player who has no photo
+  for (const l of refused) if (!l.startsWith('openverse')) { const t = ` ${plain(l)} `; const p = without.find(q => q.names.some(n => t.includes(` ${n} `))); if (p) console.log(`  refused, ${p.id}: ${l.slice(0, 220)}`); }
   writeFileSync(join(CACHE, 'refused.txt'), `${refused.sort().join('\n')}\n`);
   writeFileSync(join(CACHE, 'misses.txt'), `${[...misses, ...wanted.filter(p => !manifest[p.id]?.photos.length && !found.has(p.id)).map(p => `${p.id}: no file`)].sort().join('\n')}\n`);
   coverage(manifest);

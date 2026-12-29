@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest';
 import index from '../data/photos/index.json';
 import manifestFile from '../data/photos/manifest.json';
 import rejected from '../data/photos/rejected.json';
-import { FREE, NON_COMMERCIAL, dateIn, fullNames, photoKey, plain, spread, taken, whose, type Person } from '../scripts/data/photo-rules';
+import { FREE, NON_COMMERCIAL, dateIn, fullNames, itemFor, photoKey, plain, spread, taken, whose, type Person } from '../scripts/data/photo-rules';
 import { eraOf } from '../src/lib/kit';
 import { pickPhoto } from '../src/lib/photos';
 import { mayReview } from '../src/lib/reviewAccess';
@@ -87,6 +87,28 @@ describe('whose photo a file is', () => {
     expect(typeof f2('Dale Steyn With Paul Harris.jpg', 'cricket', 'Dale Steyn')).toBe('string');
     expect(f2('Dale Steyn and Paul Harris (Steyn cropped).jpg', 'cricket', 'Dale Steyn')).toEqual({ id: 'dale-steyn', by: 'category' });
     expect(f2('Dale Steyn with the Deccan Chargers.jpg', '', 'Dale Steyn')).toEqual({ id: 'dale-steyn', by: 'category' });
+  });
+  it("Commons' own statement of who is in it", () => {
+    const two = [{ ...man('stuart-broad', 'Stuart Broad'), qid: 'Q1' }, { ...man('owais-shah', 'Owais Shah'), qid: 'Q2' }];
+    const g = (depicts: string[], title = 'DSC 1') => whose({ title: `File:${title}.jpg`, description: '', categories: [], depicts }, two);
+    expect(g(['Q1'])).toEqual({ id: 'stuart-broad', by: 'item' });
+    expect(typeof g(['Q1', 'Q2'])).toBe('string');
+    expect(typeof g(['Q1'], 'Owais Shah batting')).toBe('string');
+  });
+  it('a player with no Wikidata match: the only cricketer of his name and country', () => {
+    const all = new Map([
+      ['stuart broad', [{ qid: 'Q1', name: 'Stuart Broad', country: 'United Kingdom', born: '1986-06-24' }]],
+      ['ravi kumar', [{ qid: 'Q2', name: 'Ravi Kumar', country: 'India', born: '1990-01-01' }, { qid: 'Q3', name: 'Ravi Kumar', country: 'India', born: '2003-01-01' }]],
+      ['ajay singh', [{ qid: 'Q4', name: 'Ajay Singh', country: 'India', born: '1931-01-01' }]],
+      ['usman khan', [{ qid: 'Q5', name: 'Usman Khan', country: 'Pakistan', born: '1995-01-01', espn: '9' }]],
+    ]);
+    const f = (name: string, country: string, linked = false) => itemFor({ names: [plain(name)], country, linked }, all)?.qid;
+    expect(f('Stuart Broad', 'England')).toBe('Q1');
+    expect(f('Ravi Kumar', 'India')).toBeUndefined(); // two of them
+    expect(f('Ajay Singh', 'India')).toBeUndefined(); // too old
+    expect(f('Usman Khan', 'India')).toBeUndefined(); // another country's
+    expect(f('Usman Khan', 'Pakistan')).toBe('Q5');
+    expect(f('Usman Khan', 'Pakistan', true)).toBeUndefined(); // his Cricinfo id is another man's
   });
   it('licences: NC only where it is marked', () => {
     for (const l of ['CC0', 'CC BY 2.0', 'CC BY-SA 4.0', 'Public domain', 'GODL-India']) expect(l).toMatch(FREE);

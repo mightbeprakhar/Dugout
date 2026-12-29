@@ -36,7 +36,7 @@ jobs:
           restore-keys: photos-
       - name: Find, download and crop photos
         timeout-minutes: 320
-        run: npm run data:photos -- --gap 20000 --minutes 300
+        run: npm run data:photos -- --gap 20000 --minutes 300 --openverse 0
         env:
           OPENVERSE_CLIENT_ID: ${{ secrets.OPENVERSE_CLIENT_ID }}
           OPENVERSE_CLIENT_SECRET: ${{ secrets.OPENVERSE_CLIENT_SECRET }}

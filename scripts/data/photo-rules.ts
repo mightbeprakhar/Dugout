@@ -55,10 +55,12 @@ export interface FileInfo {
   description: string;
   /** The description is a list of tags (Flickr): naming him in it is enough, there's no sentence to be about him. */
   tags?: true;
+  /** Who Commons' structured data says is in the picture ("depicts"), as Wikidata items. */
+  depicts?: string[];
   /** Commons category names, without "Category:". */
   categories: string[];
 }
-export interface Person { id: string; names: string[]; /** His own Commons categories, sub-categories included. */ categories: string[]; /** The picture on his Wikidata item, found by his ESPNcricinfo id. */ image?: string }
+export interface Person { id: string; names: string[]; /** His own Commons categories, sub-categories included. */ categories: string[]; /** The picture on his Wikidata item, found by his ESPNcricinfo id. */ image?: string; /** That item. */ qid?: string }
 
 const bare = (title: string) => title.replace(/^File:/i, '').replace(/\.\w{3,4}$/, '');
 export const cricketContext = (f: FileInfo) => [...readings(bare(f.title)), plain(f.description), ...f.categories.map(plain)].some(t => CRICKET.test(t));
@@ -76,6 +78,12 @@ export function whose(f: FileInfo, people: readonly Person[]): { id: string; by:
   if (/\bprime minister (welcomes|meets|hosts)\b/.test(title[0]!) && !/crop/i.test(f.title)) return 'a group';
   const pictured = people.filter(p => p.image && f.title.replace(/_/g, ' ') === `File:${p.image.replace(/_/g, ' ')}`);
   if (pictured.length === 1 && !people.some(p => p !== pictured[0] && p.categories.some(c => f.categories.includes(c)))) return { id: pictured[0]!.id, by: 'item' };
+  const shown = people.filter(p => p.qid && f.depicts?.includes(p.qid));
+  if (shown.length > 1) return 'two people';
+  if (shown.length === 1) {
+    const p = shown[0]!, other = people.some(q => q !== p && q.names.some(n => has(title, n)));
+    if (!other && !people.some(q => q !== p && q.categories.some(c => f.categories.includes(c)))) return { id: p.id, by: 'item' };
+  }
   const cats = new Set(f.categories);
   // Flickr runs a tag's words together: "sachintendulkar"
   const joined = new Set(f.tags ? f.description.split(', ').map(t => plain(t).replace(/ /g, '')) : []);
@@ -171,4 +179,24 @@ export function spread(years: number[], n: number): number[] {
     left.splice(left.indexOf(next), 1);
   }
   return out.sort((a, b) => a - b);
+}
+
+/** A cricketer's item on Wikidata, as the query service gives it. */
+export interface Cricketer { qid: string; name: string; country?: string; born?: string; espn?: string }
+/** The countries an England or West Indies player's item may name. */
+const NATION: Record<string, RegExp> = {
+  England: /united kingdom|england/i, 'West Indies': /jamaica|barbados|trinidad|guyana|antigua|grenada|dominica\b|lucia|vincent|kitts|leeward|windward|united kingdom/i,
+  UAE: /emirates/i, 'United States': /united states/i, USA: /united states/i,
+};
+/**
+ * The item of a player we have no Wikidata match for: the only male cricketer of his exact name and country, born when
+ * an IPL player could be. An item with another man's ESPNcricinfo id is another man (`linked`: ours has a scorecard id).
+ */
+export function itemFor(p: { names: string[]; country: string; linked: boolean }, all: Map<string, Cricketer[]>): Cricketer | null {
+  const same = [...new Map(p.names.flatMap(n => all.get(n) ?? []).map(c => [c.qid, c])).values()];
+  if (same.length !== 1) return null; // nobody, or two men of one name
+  const c = same[0]!, nation = NATION[p.country] ?? new RegExp(`^${p.country}$`, 'i');
+  if (p.linked && c.espn) return null;
+  if (!c.country || !nation.test(c.country)) return null;
+  return c.born && (c.born < '1966' || c.born > '2012') ? null : c;
 }

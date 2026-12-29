@@ -5,7 +5,7 @@ import { useMemo, useState } from 'react';
 import type { PhotoCredit } from '../../../lib/photoCredits';
 
 type Row = { id: string; name: string; photos: PhotoCredit[] };
-const WHY: Record<string, string> = { category: 'In his Commons category', item: 'The picture on his Wikidata item', name: 'Named in the title or description', hand: 'Checked by hand' };
+const WHY: Record<string, string> = { category: 'In his Commons category', item: 'Linked to him on Wikidata', name: 'Named in the title or description', hand: 'Checked by hand' };
 
 export function Review({ players, secret, rejected: before }: { players: Row[]; secret: string | null; rejected: string[] }) {
   const [q, setQ] = useState('');
