@@ -45,7 +45,7 @@ const GROUP = /\b(team photo|group photo|squad|teams|players|huddle|team mates|t
 /** Another walk of life: a namesake, however sporting the page sounds. */
 const ELSEWHERE = /\b(marines?|marine corps|army|navy|air force|military|sergeant|nba|nfl|nhl|basketball|baseball|softball|football(er|ers)?|soccer|rugby|hockey|lacrosse|volleyball|wrestl\w+)\b/;
 /** "Karun Nair with Rashid Zirak", "James Franklin and Joe Burns": which of them is it? */
-const TWO_MEN = /(\b([Aa]nd|[Ww]ith)|&)[ _]+(?!(the|his|a|an)\b)\p{Lu}[\p{L}.'-]*[ _]+\p{Lu}/u;
+const TWO_MEN = /(\b([Aa]nd|[Ww]ith)|&)[ _]+(?!(the|his|a|an)\b)\p{Lu}[\p{L}.'-]*([ _]+\p{Lu}|$)/u;
 /** A year before any of them played, in his caption: an older cricketer of the same name. */
 const LONG_AGO = /(?<![\d(#-]|born (in )?)\b(1[5-8]\d\d|19[0-7]\d)\b(?! births)/i;
 
@@ -131,6 +131,7 @@ export function dateIn(text: string): string | null {
   return x && ok(+x[1]!) ? x[1]! : null;
 }
 
+const IPL = /\b(ipl|indian premier league|super kings|mumbai indians|royal challengers|knight riders|rajasthan royals|sunrisers|deccan chargers|daredevils|kings xi)\b/;
 /**
  * When a photo was taken: the date its page or EXIF gives (unless the title names an earlier year: pages of video
  * stills and re-uploads give the upload's), else one in the title or description, else the day it was
@@ -139,7 +140,9 @@ export function dateIn(text: string): string | null {
 export function taken(x: { original?: string; title: string; description: string; uploaded: string }, born?: string): { date: string; guess?: true } | null {
   const up = x.uploaded.slice(0, 10);
   const min = born ? String(+born.slice(0, 4) + 15) : '1995';
-  const fits = (d: string | null): d is string => !!d && d >= min && d <= up.slice(0, d.length);
+  // an IPL side in his caption: no earlier than the IPL, whatever the camera's clock said
+  const ipl = IPL.test(`${plain(x.title)} ${plain(x.description)}`);
+  const fits = (d: string | null): d is string => !!d && d >= (ipl && min < '2008' ? '2008' : min) && d <= up.slice(0, d.length);
   const vague = /circa|before|after|between|unknown|until|or earlier/i.test(x.original ?? '');
   if (!vague) { const d = dateIn(x.original ?? ''); if (fits(d)) { const t = dateIn(bare(x.title)); return { date: fits(t) && t.slice(0, 4) < d.slice(0, 4) ? t : d }; } }
   for (const t of [bare(x.title), x.description]) { const d = dateIn(t); if (fits(d)) return { date: d }; }

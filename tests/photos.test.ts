@@ -79,6 +79,7 @@ describe('whose photo a file is', () => {
     expect(f2('IMG 1.jpg', 'Australian cricketer Mitchell Starc during the Ashes')).toEqual({ id: 'mitchell-starc', by: 'name' });
     expect(whose({ title: 'File:Mithun manhas.jpg', description: '', categories: [] }, [{ ...man('mithun-manhas', 'Mithun Manhas'), image: 'Mithun_manhas.jpg' }, steyn])).toEqual({ id: 'mithun-manhas', by: 'item' }); // his Wikidata item's picture
     expect(typeof f2('Dale Steyn and Paul Harris.jpg', 'cricket', 'Dale Steyn')).toBe('string'); // which of them?
+    expect(typeof f2('Dale Steyn and Harris.jpg', 'cricket', 'Dale Steyn')).toBe('string');
     expect(typeof f2('Dale Steyn With Paul Harris.jpg', 'cricket', 'Dale Steyn')).toBe('string');
     expect(f2('Dale Steyn and Paul Harris (Steyn cropped).jpg', 'cricket', 'Dale Steyn')).toEqual({ id: 'dale-steyn', by: 'category' });
     expect(f2('Dale Steyn with the Deccan Chargers.jpg', '', 'Dale Steyn')).toEqual({ id: 'dale-steyn', by: 'category' });
@@ -112,6 +113,7 @@ describe('when it was taken', () => {
     expect(taken({ ...x, original: '2009-01-25' })).toEqual({ date: '2009-01-25' });
     expect(taken({ ...x, original: '2000-01-01', description: 'during the 2012 IPL' }, '1990-01-01')).toEqual({ date: '2012' }); // a camera with no clock set
     expect(taken({ ...x, original: '2019-01-01' })).toEqual({ date: '2015-03-02', guess: true }); // after the upload
+    expect(taken({ ...x, title: 'File:Him at Royal Challengers.jpg', original: '2000-01-01' })).toEqual({ date: '2015-03-02', guess: true }); // before there was an IPL
     expect(taken(x)).toEqual({ date: '2015-03-02', guess: true });
   });
   it('spreads the years it keeps', () => {
