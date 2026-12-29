@@ -301,7 +301,7 @@ function candidate(f: Raw, by: Photo['by'], p: Who): Candidate | null {
 const OV = 'https://api.openverse.org/v1';
 const LICENCE: Record<string, string> = { cc0: 'CC0', pdm: 'Public domain', by: 'CC BY', 'by-sa': 'CC BY-SA', 'by-nc': 'CC BY-NC', 'by-nc-sa': 'CC BY-NC-SA' };
 
-/** Flickr's freely licensed photos through Openverse, for players still without one, several names a search. */
+/** Flickr's freely licensed photos through Openverse, for players still without one. One name a search: it has no "or". */
 async function openverse(people: Who[], everybody: Who[]): Promise<{ found: Map<string, Candidate[]>; refused: string[] }> {
   const found = new Map<string, Candidate[]>(), refused: string[] = [];
   if (OPENVERSE <= 0) return { found, refused };
@@ -312,9 +312,9 @@ async function openverse(people: Who[], everybody: Who[]): Promise<{ found: Map<
     if (r.ok) headers.Authorization = `Bearer ${(await r.json() as { access_token: string }).access_token}`; else log(`Openverse sign-in failed: ${r.status}`);
   }
   const byId = new Map(people.map(p => [p.id, p]));
-  // notable players first; a search is at most 200 characters
-  const names = [...people].sort((a, b) => Number(!!b.player.notable) - Number(!!a.player.notable) || a.id.localeCompare(b.id)).map(p => quoted(p.player.name)).filter(n => n.includes(' '));
-  const queries = packed(names, xs => `(${xs.join('|')}) +cricket`, 195);
+  // notable players first
+  const names = [...people].sort((a, b) => Number(!!b.player.notable) - Number(!!a.player.notable) || a.id.localeCompare(b.id)).map(p => p.player.name).filter(n => n.includes(' '));
+  const queries = names.map(n => `${quoted(n)} cricket`);
   let asked = 0, results = 0; // what's cached is free: each run gets further down the list
   for (const [i, q] of queries.entries()) {
     let r: { results: Record<string, any>[] }; // eslint-disable-line @typescript-eslint/no-explicit-any

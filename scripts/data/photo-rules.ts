@@ -77,13 +77,15 @@ export function whose(f: FileInfo, people: readonly Person[]): { id: string; by:
   const pictured = people.filter(p => p.image && f.title.replace(/_/g, ' ') === `File:${p.image.replace(/_/g, ' ')}`);
   if (pictured.length === 1 && !people.some(p => p !== pictured[0] && p.categories.some(c => f.categories.includes(c)))) return { id: pictured[0]!.id, by: 'item' };
   const cats = new Set(f.categories);
+  // Flickr runs a tag's words together: "sachintendulkar"
+  const joined = new Set(f.tags ? f.description.split(', ').map(t => plain(t).replace(/ /g, '')) : []);
   // a category by his very name that isn't anybody's on Wikidata: probably his, so it still needs cricket around it
   const known = new Set(people.flatMap(p => p.categories));
   const called = f.categories.filter(c => !known.has(c)).map(c => plain(c.replace(/\((.*? )?cricketer.*?\)/i, ' ').replace(/ in \d{4}$/, '')));
   const hits = people.flatMap(p => {
     const name = (t: string[]) => Math.max(0, ...p.names.filter(n => has(t, n)).map(n => n.length));
     const linked = p.categories.some(c => cats.has(c));
-    const h = { id: p.id, linked, cat: linked || p.names.some(n => called.includes(n)), title: name(title), desc: name(desc) };
+    const h = { id: p.id, linked, cat: linked || p.names.some(n => called.includes(n)), title: name(title), desc: Math.max(name(desc), ...p.names.filter(n => joined.has(n.replace(/ /g, ''))).map(n => n.length)) };
     return h.cat || h.title || h.desc ? [h] : [];
   });
   if (!hits.length) return 'names no player';
