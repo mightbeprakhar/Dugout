@@ -105,6 +105,7 @@ describe('whose photo a file is', () => {
     const f = (name: string, country: string, linked = false) => itemFor({ names: [plain(name)], country, linked }, all)?.qid;
     expect(f('Stuart Broad', 'England')).toBe('Q1');
     expect(f('Ravi Kumar', 'India')).toBeUndefined(); // two of them
+    expect(itemFor({ names: ['x y'], country: 'India', linked: false }, new Map([['x y', [{ qid: 'Q6', name: 'X Y', country: 'Canada; India' }]]]))?.qid).toBe('Q6');
     expect(f('Ajay Singh', 'India')).toBeUndefined(); // too old
     expect(f('Usman Khan', 'India')).toBeUndefined(); // another country's
     expect(f('Usman Khan', 'Pakistan')).toBe('Q5');

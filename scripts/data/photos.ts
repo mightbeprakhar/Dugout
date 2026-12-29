@@ -155,21 +155,25 @@ const claimStr = (e: Entity, p: string) => (e.claims?.[p] ?? []).map(c => c.main
 
 interface Who extends Person { player: Player; born?: string; article?: string; image?: string }
 
-/** Every male cricketer on Wikidata with a picture or a Commons category, by plain name. */
-async function picturedCricketers(): Promise<Map<string, Cricketer[]>> {
-  const query = `SELECT ?i ?name ?born ?country ?espn WHERE {
-    { SELECT DISTINCT ?i WHERE { ?i wdt:P106 wd:Q12299841; wdt:P21 wd:Q6581097. { ?i wdt:P18 [] } UNION { ?i wdt:P373 [] } } }
-    ?i rdfs:label ?name. FILTER(LANG(?name) = "en")
-    OPTIONAL { ?i wdt:P569 ?born } OPTIONAL { ?i wdt:P2697 ?espn } OPTIONAL { ?i wdt:P27 ?c. ?c rdfs:label ?country. FILTER(LANG(?country) = "en") } }`;
-  const r = JSON.parse((await get(`https://query.wikidata.org/sparql?${new URLSearchParams({ query, format: 'json' })}`, { patience: 5 })).toString('utf8')) as { results: { bindings: Record<string, { value: string }>[] } };
-  const byQid = new Map<string, Cricketer>();
-  for (const b of r.results.bindings) {
-    const qid = b.i!.value.split('/').pop()!, had = byQid.get(qid);
-    byQid.set(qid, { qid, name: b.name!.value, country: [had?.country, b.country?.value].filter(Boolean).join('; ') || undefined, born: had?.born ?? b.born?.value.slice(0, 10), espn: b.espn?.value });
+/** Every male cricketer on Wikidata who goes by one of these names, pictured or not (a namesake makes it a guess), by plain name. */
+async function cricketersNamed(names: string[]): Promise<Map<string, Cricketer[]>> {
+  const found = new Map<string, Cricketer>(); // item and the name it matched
+  for (const batch of chunks([...new Set(names)].sort(), 60)) {
+    const query = `SELECT ?i ?name ?born ?country ?espn WHERE {
+      VALUES ?name { ${batch.map(n => `${JSON.stringify(n)}@en`).join(' ')} }
+      ?i rdfs:label|skos:altLabel ?name; wdt:P106 wd:Q12299841.
+      FILTER NOT EXISTS { ?i wdt:P21 wd:Q6581072 }
+      OPTIONAL { ?i wdt:P569 ?born } OPTIONAL { ?i wdt:P2697 ?espn } OPTIONAL { ?i wdt:P27 ?c. ?c rdfs:label ?country. FILTER(LANG(?country) = "en") } }`;
+    const r = JSON.parse((await get(`https://query.wikidata.org/sparql?${new URLSearchParams({ query, format: 'json' })}`, { patience: 8 })).toString('utf8')) as { results: { bindings: Record<string, { value: string }>[] } };
+    for (const b of r.results.bindings) {
+      const qid = b.i!.value.split('/').pop()!, key = `${qid} ${b.name!.value}`, had = found.get(key);
+      const countries = new Set([...(had?.country?.split('; ') ?? []), ...(b.country ? [b.country.value] : [])]);
+      found.set(key, { qid, name: b.name!.value, country: [...countries].join('; ') || undefined, born: had?.born ?? b.born?.value.slice(0, 10), espn: had?.espn ?? b.espn?.value });
+    }
   }
   const out = new Map<string, Cricketer[]>();
-  for (const c of byQid.values()) for (const n of fullNames([c.name])) out.set(n, [...(out.get(n) ?? []), c]);
-  log(`${byQid.size} cricketers on Wikidata have a picture or a category`);
+  for (const c of found.values()) for (const n of fullNames([c.name])) out.set(n, [...(out.get(n) ?? []), c]);
+  log(`${names.length} players with no item of their own: ${new Set([...found.values()].map(c => c.qid)).size} cricketers go by their names`);
   return out;
 }
 
@@ -177,9 +181,9 @@ async function everyone(list: Player[], overrides: Record<string, Override>): Pr
   const qids = readJson<Record<string, string>>(join(ROOT, 'data/players/wikidata.json'), {});
   const born = readJson<{ players: Record<string, { born: string }> }>(join(ROOT, 'data/players/born.json'), { players: {} }).players;
   const linked = readJson<Record<string, string>>(join(ROOT, 'data/players/cricsheet.json'), {});
-  // no item by his ESPNcricinfo id: the only cricketer of his name and country who has a picture or a category
+  // no item by his ESPNcricinfo id: the only cricketer of his name, if the country fits
   const byName: Record<string, string> = {}, rest = list.filter(p => !qids[p.id] && !overrides[p.id]?.qid);
-  const cricketers = rest.length ? await picturedCricketers() : new Map<string, Cricketer[]>();
+  const cricketers = rest.length ? await cricketersNamed(rest.map(p => p.name)) : new Map<string, Cricketer[]>();
   for (const p of rest) { const c = itemFor({ names: fullNames([p.name]), country: p.country, linked: p.id in linked }, cricketers); if (c) { byName[p.id] = c.qid; console.log(`  by name: ${p.id} (${p.country}) = ${c.qid} ${c.name}, ${c.country}, ${c.born?.slice(0, 4) ?? '?'}`); } }
   const of = (p: Player) => overrides[p.id]?.qid ?? qids[p.id] ?? byName[p.id];
   const items = new Map<string, Entity>();

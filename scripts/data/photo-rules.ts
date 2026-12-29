@@ -198,6 +198,6 @@ export function itemFor(p: { names: string[]; country: string; linked: boolean }
   if (same.length !== 1) return null; // nobody, or two men of one name
   const c = same[0]!, nation = NATION[p.country] ?? new RegExp(`^${p.country}$`, 'i');
   if (p.linked && c.espn) return null;
-  if (!c.country || !nation.test(c.country)) return null;
+  if (!c.country || !c.country.split('; ').some(x => nation.test(x))) return null;
   return c.born && (c.born < '1966' || c.born > '2012') ? null : c;
 }
