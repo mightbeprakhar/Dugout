@@ -208,6 +208,7 @@ A broadcast-graphics look in the style of mid-2010s TV cricket graphics: dark, t
 
 ## Known gaps
 
+- Capped status in last season's squads was checked against international scorecards for 2009 and 2010 only. In the 2011–2024 squads the ones no auction list gives are still guessed from salary and the next list (Kuldeep Yadav is uncapped in 2019–2021), and a few players' roles after 2010 are wrong the same way (Mohammad Kaif an all-rounder in 2011–2013).
 - Career mode: salary caps our sources don't state (2009, 2010, 2012, 2013, 2023, 2027) are estimates in `src/career/rules.ts`. A player with no known birth date is aged from an assumed one. AI teams can leave part of the purse unspent, as in other auctions at realism 0.
 - All-time draft: only players our season data has under an IPL contract (about 740 who played); pre-IPL legends aren't in, and the setup screen says so. A handful of players Cricsheet's T20 files can't be matched to (Midhun Sudhesan, Dilshan Madushanka) fall back to their best season-folder line. Players who only ever signed in 2008 and never played (Justin Langer) are in "as of 2008" only.
 - `bidSteps` in 2027 `season.json` are approximate — verify against official rules.

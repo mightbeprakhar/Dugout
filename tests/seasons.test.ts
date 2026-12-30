@@ -1,4 +1,5 @@
 import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { availableSeasons, getSeason, getSeasonMeta, getSeasonModel } from '../src/data/all';
 import { closeLot, createAuction, maxBidLakh, rtmActor, rtmDecide, simulateUntil } from '../src/engine/auction';
@@ -142,6 +143,45 @@ describe('season data', () => {
     expect(s27['sunil-narine']!.bowlType).toBe('spin');
     // nothing from the season being auctioned leaks in
     for (const st of Object.values(s14)) expect(st.last).toBeLessThan(2014);
+  });
+});
+
+describe('caps and roles to 2010', () => {
+  type Row = { id: string; status?: string; role: string; overseas: boolean };
+  const rows = (y: number): Row[] => { const d = getSeason(y); return [...d.pool, ...d.teams.flatMap(t => t.retained), ...Object.values(d.retention?.teams ?? {}).flatMap(t => t.players)]; };
+
+  it('knows who had played for his country before the auction', () => {
+    const status = (y: number, id: string) => [...new Set(rows(y).filter(p => p.id === id && p.status).map(p => p.status))];
+    for (const y of [2009, 2010]) for (const id of ['sachin-tendulkar', 'virat-kohli', 'ashish-nehra', 'praveen-kumar', 'pragyan-ojha']) expect(status(y, id), `${y} ${id}`).toEqual(['capped']);
+    expect(status(2009, 'pankaj-dharmani')).toEqual(['capped']); // one ODI, in 1996
+    // first caps between or after these auctions
+    for (const id of ['murali-vijay', 'ravindra-jadeja']) expect([status(2009, id), status(2010, id)], id).toEqual([id === 'murali-vijay' ? [] : ['uncapped'], ['capped']]);
+    for (const id of ['shikhar-dhawan', 'ravichandran-ashwin', 'george-bailey', 'wriddhiman-saha']) expect(status(2010, id), id).toEqual(['uncapped']);
+  });
+
+  it('nobody loses a cap from one year to the next, or has two statuses in one', () => {
+    const capped = new Set<string>();
+    for (const y of [2008, 2009, 2010]) {
+      const now = new Map<string, string>();
+      for (const p of rows(y)) if (p.status) { expect(now.get(p.id) ?? p.status, `${y} ${p.id}`).toBe(p.status); now.set(p.id, p.status); }
+      for (const [id, s] of now) if (s === 'capped') capped.add(id); else expect(capped.has(id), `${y} ${id}`).toBe(false);
+    }
+  });
+
+  it('a player has one role, and no batter who bowls his overs every match', () => {
+    const role = new Map<string, string>();
+    for (const y of [2008, 2009, 2010]) {
+      const t20 = JSON.parse(readFileSync(join(__dirname, `../data/seasons/${y}/t20.json`), 'utf8')) as Record<string, number[][]>;
+      for (const p of rows(y)) {
+        expect(role.get(p.id) ?? p.role, `${y} ${p.id}`).toBe(p.role);
+        role.set(p.id, p.role);
+        // a row: competition, matches, runs, balls faced, outs, wickets, balls bowled, …
+        const m = (t20[p.id] ?? []).reduce((a, r) => a + r[1]!, 0), bowled = (t20[p.id] ?? []).reduce((a, r) => a + r[6]!, 0);
+        if (m >= 5 && (p.role === 'BAT' || p.role === 'WK')) expect(bowled / m, `${y} ${p.id}`).toBeLessThan(15);
+      }
+    }
+    expect(['jerome-taylor', 'ankeet-chavan', 'mohammad-kaif'].map(id => role.get(id))).toEqual(['PACE', 'SPIN', 'BAT']);
+    expect(getSeason(2010).pool.find(p => p.id === 'yusuf-abdulla')).toMatchObject({ country: 'South Africa', overseas: true });
   });
 });
 

@@ -19,6 +19,7 @@ import type { PoolPlayer, RealResult, RetentionRules, Role, SeasonData, SquadPla
 import { pickCosts } from '../../src/engine/retention';
 import { franchiseOf, norm, readCsv, slug } from './sources';
 import { CANON } from './identity';
+import { SQUAD_STATUS } from './status';
 
 const SRC = process.argv[2];
 if (!SRC) { console.error('usage: tsx scripts/data/build-squads.ts <sources-dir>'); process.exit(1); }
@@ -166,6 +167,7 @@ function source(y: number, team: string): { season: number; team: string } | nul
 /** Capped status our sources get wrong or can't tell, with the reason. */
 const STATUS: { id: string; season: number; status: Status; why: string }[] = [
   { id: 'rishabh-pant', season: 2018, status: 'capped', why: 'T20I debut for India on 1 Feb 2017' },
+  ...Object.entries(SQUAD_STATUS).flatMap(([y, s]) => (['capped', 'uncapped'] as const).flatMap(status => (s[status] ?? []).map(id => ({ id, season: Number(y), status, why: 'scripts/data/status.ts' })))),
   { id: 'venkatesh-iyer', season: 2022, status: 'capped', why: 'T20I debut for India on 17 Nov 2021, before the retention deadline; KKR’s 34 Cr deduction (12 + 8 + 8 + 6) fits four capped players' },
 ];
 

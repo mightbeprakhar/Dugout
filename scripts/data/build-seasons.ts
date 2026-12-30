@@ -15,11 +15,11 @@ import { internationalAt, peakWindows, rateAt, type RateFields } from './rate';
 import { type IntlRecord, combinedValue, PEAK_CURVE, priorRating, ratingFromSkills, ratingFromValue } from '../../src/engine/rating';
 import { REPLACEMENTS_FROM_UNSOLD, UNSOLD, unsoldSources } from './unsold';
 import { FULL_NAMES } from './names';
-import { fillCountries } from './countries';
+import { fillCountries, WRONG_NATION } from './countries';
 import { CANON, unifyPlayers } from './identity';
 import { readBorn } from './ages';
 import { clash, pinned, readNames } from './people';
-import { fixStatuses } from './status';
+import { fixRoles, fixStatuses, roleFix } from './status';
 
 const SRC = process.argv[2];
 if (!SRC) { console.error('usage: tsx scripts/data/build-seasons.ts <sources-dir>'); process.exit(1); }
@@ -510,7 +510,12 @@ const ledger: LedgerRow[] = readCsv(P('Akshitha133_ipl-moneyball/data/ipl_auctio
   }
 }
 // Fix roles our lists get wrong for bowlers listed as all-rounders, using the style when it's clear.
-const info = (raw: string): Known => known.get(norm(display(raw))) ?? { name: display(raw) };
+/** The season being built: a few roles are corrected for the early ones only (status.ts). */
+let building = Infinity;
+const info = (raw: string): Known => {
+  const k = known.get(norm(display(raw))) ?? { name: display(raw) }, id = slug(k.name), role = roleFix(id, building), nation = WRONG_NATION[id]?.country;
+  return role || nation ? { ...k, ...(role ? { role } : {}), ...(nation ? { country: nation, overseas: nation !== 'India' } : {}) } : k;
+};
 
 // ---------- Cricsheet ----------
 
@@ -1468,13 +1473,16 @@ const ALL = [...CONFIGS, ...LEDGER_CONFIGS].sort((a, b) => a.season - b.season);
 const ONLY = process.argv[3] ? process.argv[3].split(',').map(Number) : null;
 for (const cfg of ALL) {
   if (ONLY && !ONLY.includes(cfg.season)) continue;
+  building = cfg.season;
   const b = cfg.season === 2026 ? build2026(cfg) : cfg.ledger ? buildLedger(cfg) : cfg.season === 2022 ? build2022(cfg) : cfg.season === 2025 ? build2025(cfg) : fromSoldList(cfg);
   settle(b);
   write(b);
 }
+building = Infinity;
 fullNames2027();
 for (const line of unifyPlayers(OUT, ALL.map(c => c.season))) console.log(`  ${line}`);
 for (const line of fixStatuses(OUT, ALL.map(c => c.season))) console.log(`  ${line}`); // then npm run data:ratings
+for (const line of fixRoles(OUT, ALL.map(c => c.season))) console.log(`  ${line}`);
 reportCountries(fillCountries(OUT, ALL.map(c => c.season)));
 stats2027();
 splitT20([...ALL.map(c => c.season), 2027]);
