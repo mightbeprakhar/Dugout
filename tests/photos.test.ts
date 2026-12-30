@@ -1,16 +1,20 @@
-import { existsSync, readdirSync, statSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import sharp from 'sharp';
 import { describe, expect, it } from 'vitest';
 import index from '../data/photos/index.json';
 import manifestFile from '../data/photos/manifest.json';
+import permissions from '../data/photos/permissions.json';
 import rejected from '../data/photos/rejected.json';
 import { FREE, NON_COMMERCIAL, dateIn, fullNames, itemFor, photoKey, plain, spread, taken, whose, type Person } from '../scripts/data/photo-rules';
 import { eraOf } from '../src/lib/kit';
 import { pickPhoto } from '../src/lib/photos';
+import { OWN, PERMISSION, addPhoto, readForm } from '../src/lib/photoStore';
 import { mayReview } from '../src/lib/reviewAccess';
 
 const DIR = join(__dirname, '..', 'public', 'players');
-interface Photo { year: number; date: string; nc?: true; file: string; artist: string; license: string; source: string; by: string }
+interface Photo { year: number; date: string; nc?: true; file: string; artist: string; license: string; source?: string; by: string }
 const manifest = manifestFile as unknown as Record<string, { name: string; photos: Photo[] }>;
 
 describe('the photos we have', () => {
@@ -25,8 +29,12 @@ describe('the photos we have', () => {
         expect(statSync(file).size, at).toBeLessThanOrEqual(25_000);
         expect(p.date.startsWith(String(p.year)), at).toBe(true);
         expect(p.artist, at).toBeTruthy();
-        expect(p.license, at).toMatch(p.nc ? NON_COMMERCIAL : FREE);
-        if (p.file.startsWith('openverse:')) expect(p.source, at).toMatch(/^https:\/\//);
+        // given to us: a permission on file, and only what came through the form may skip having a licence
+        expect(p.file.startsWith(OWN), at).toBe(p.by === 'own');
+        if (p.by === 'own') { expect(p.license, at).toBe(PERMISSION); expect((permissions as Record<string, { from: string; how: string }>)[p.file]?.how, at).toBeTruthy(); }
+        else expect(p.license, at).toMatch(p.nc ? NON_COMMERCIAL : FREE);
+        if (p.by === 'own') { if (p.source) expect(p.source, at).toMatch(/^https?:\/\//); }
+        else if (p.file.startsWith('openverse:')) expect(p.source, at).toMatch(/^https:\/\//);
         else { expect(p.nc, at).toBeUndefined(); expect(p.source, at).toMatch(/^https:\/\/commons\.wikimedia\.org\/wiki\/File:/); }
         expect(no.has(photoKey(p.file)), `${at} was rejected`).toBe(false);
       }
@@ -182,5 +190,56 @@ describe('the review page', () => {
     expect(mayReview('dugout.example', '', { NODE_ENV: 'production' })).toBe(false);
     expect(mayReview('dugout.example', 'wrong', { NODE_ENV: 'production', PHOTO_REVIEW_KEY: 'right' })).toBe(false);
     expect(mayReview('dugout.example', 'right', { NODE_ENV: 'production', PHOTO_REVIEW_KEY: 'right' })).toBe(true);
+  });
+});
+
+describe('adding a photo we were given', () => {
+  const now = new Date('2026-12-30T10:00:00Z');
+  const picture = async (w = 600, h = 750, hue = 30) => `data:image/jpeg;base64,${(await sharp({ create: { width: w, height: h, channels: 3, background: { r: hue, g: 90, b: 60 } } }).jpeg().toBuffer()).toString('base64')}`;
+  const form = async (over: Record<string, unknown> = {}) => ({ id: 'a-b', date: '2018-04', artist: 'Ravi', how: 'Email, 3 December 2026', sure: true, image: await picture(), ...over });
+  const checkout = () => {
+    const root = mkdtempSync(join(tmpdir(), 'photos-'));
+    for (const d of ['data/seasons/2018', 'data/photos', 'public/players']) mkdirSync(join(root, d), { recursive: true });
+    writeFileSync(join(root, 'data/seasons/2018/pool.json'), JSON.stringify([{ id: 'a-b', name: 'A B', country: 'India' }]));
+    writeFileSync(join(root, 'data/seasons/2018/teams.json'), JSON.stringify([{ retained: [{ id: 'c-d', name: 'C D', overseas: true }] }]));
+    return root;
+  };
+  const read = (root: string, f: string) => JSON.parse(readFileSync(join(root, 'data/photos', f), 'utf8'));
+
+  it('saves the card, its credit, its date and the permission', async () => {
+    const root = checkout();
+    try {
+      const p = await addPhoto(root, readForm(await form({ nc: true }), now), now);
+      expect(p).toMatchObject({ year: 2018, date: '2018-04', nc: true, artist: 'Ravi', license: PERMISSION, by: 'own' });
+      const file = join(root, 'public/players/a-b/2018.webp'), meta = await sharp(readFileSync(file)).metadata();
+      expect([meta.width, meta.height, meta.format]).toEqual([300, 375, 'webp']);
+      expect(statSync(file).size).toBeLessThanOrEqual(25_000);
+      expect(read(root, 'index.json')).toEqual({ 'a-b': [-201804] });
+      expect(read(root, 'manifest.json')['a-b'].photos).toEqual([p]);
+      expect(read(root, 'permissions.json')).toEqual({ [p.file]: { from: 'Ravi', how: 'Email, 3 December 2026', added: '2026-12-30' } });
+      // one photo a year: a second needs a say-so, and takes the first one's permission with it
+      const next = await form({ image: await picture(600, 750, 200) });
+      await expect(addPhoto(root, readForm(next, now), now)).rejects.toThrow('already has a 2018 photo');
+      const q = await addPhoto(root, readForm({ ...next, replace: true }, now), now);
+      expect(Object.keys(read(root, 'permissions.json'))).toEqual([q.file]);
+      // two at once both land; the same picture can't be two players
+      await expect(addPhoto(root, readForm({ ...next, id: 'c-d' }, now), now)).rejects.toThrow('already on a card');
+      await Promise.all(['2012', '2014'].map(async (date, i) => addPhoto(root, readForm(await form({ id: 'c-d', date, image: await picture(600, 750, 60 + i * 50) }), now), now)));
+      expect(read(root, 'index.json')).toEqual({ 'a-b': [201804], 'c-d': [2012, 2014] });
+    } finally { rmSync(root, { recursive: true }); }
+  });
+  it('refuses what it should', async () => {
+    const root = checkout();
+    try {
+      for (const over of [{ date: 'last year' }, { date: '2018-02-31' }, { date: '2027' }, { artist: ' ' }, { how: '' }, { sure: false }, { source: 'javascript:alert(1)' }, { image: 'data:text/html;base64,aGk=' }]) {
+        const f = await form(over);
+        expect(() => readForm(f, now), JSON.stringify(over).slice(0, 60)).toThrow();
+      }
+      for (const over of [{ id: '../../x' }, { image: await picture(80, 100) }, { image: await picture(600, 600) }, { image: `data:image/png;base64,${Buffer.from('not a picture').toString('base64')}` }])
+        await expect(addPhoto(root, readForm(await form(over), now), now)).rejects.toThrow();
+      expect(readdirSync(join(root, 'public/players'))).toEqual([]);
+      expect(existsSync(join(root, 'data/photos/manifest.json'))).toBe(false);
+      expect(readForm(await form({ mine: true, how: '' }), now).how).toBeTruthy();
+    } finally { rmSync(root, { recursive: true }); }
   });
 });

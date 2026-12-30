@@ -35,7 +35,7 @@ A live panel shows the purse left, slots and overseas slots, and the screen won'
 
 Every AI franchise bids in its own style, measured from its real auctions: KKR moves early and brings old faces home, Rajasthan plays Moneyball, Gujarat pays what it takes for bowlers, Punjab spends freely on stars. The style shows on each team tile and in the auction rail, and a player's last franchise shows as an "Ex-" chip on the lot.
 
-Player cards show a real photo from around the time of the auction wherever there is a freely licensed one (credited on the in-game Photo credits page); everyone else gets an illustrated card in his franchise's colours and that era's kit. Teams appear as their colours and short names, never logos.
+Player cards show a real photo from around the time of the auction wherever there is a freely licensed one (or one we have permission to use; all credited on the in-game Photo credits page); everyone else gets an illustrated card in his franchise's colours and that era's kit. Teams appear as their colours and short names, never logos.
 
 Keys on a laptop: Space bid, P pass, S skip the rest of the set, Esc pause. When a Right to Match call is yours, Space uses the card and P lets the player go.
 

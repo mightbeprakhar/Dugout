@@ -3,19 +3,21 @@
 
 import { useMemo, useState } from 'react';
 import type { PhotoCredit } from '../../../lib/photoCredits';
+import { AddPhoto, type Pick } from './AddPhoto';
 
 type Row = { id: string; name: string; photos: PhotoCredit[] };
-const WHY: Record<string, string> = { category: 'In his Commons category', item: 'Linked to him on Wikidata', name: 'Named in the title or description', hand: 'Checked by hand' };
+const WHY: Record<string, string> = { category: 'In his Commons category', item: 'Linked to him on Wikidata', name: 'Named in the title or description', hand: 'Checked by hand', own: 'Added here' };
 
-export function Review({ players, secret, rejected: before }: { players: Row[]; secret: string | null; rejected: string[] }) {
+export function Review({ players, everyone, secret, rejected: before }: { players: Row[]; everyone: Pick[]; secret: string | null; rejected: string[] }) {
   const [q, setQ] = useState('');
-  const [only, setOnly] = useState<'all' | 'name' | 'guess' | 'nc'>('all');
+  const [only, setOnly] = useState<'all' | 'name' | 'guess' | 'nc' | 'own'>('all');
+  const [adding, setAdding] = useState(false);
   const [out, setOut] = useState<Record<string, 'saving' | 'rejected'>>(() => Object.fromEntries(before.map(f => [f, 'rejected' as const])));
   const [error, setError] = useState('');
   const cards = useMemo(() => players
     .filter(p => p.name.toLowerCase().includes(q.trim().toLowerCase()))
     .flatMap(p => p.photos.map(x => ({ ...x, id: p.id, name: p.name })))
-    .filter(x => only === 'all' || (only === 'name' ? x.by === 'name' : x[only])), [players, q, only]);
+    .filter(x => only === 'all' || (only === 'name' || only === 'own' ? x.by === only : x[only])), [players, q, only]);
 
   async function set(file: string, reject: boolean) {
     const was = out[file];
@@ -43,10 +45,13 @@ export function Review({ players, secret, rejected: before }: { players: Row[]; 
           <option value="name">Matched by name only</option>
           <option value="guess">Date is a guess</option>
           <option value="nc">Non-commercial</option>
+          <option value="own">Added here</option>
         </select>
+        <button type="button" aria-expanded={adding} onClick={() => setAdding(a => !a)} className="h-11 border border-cyan px-4 text-base font-bold text-cyan">{adding ? 'Close form' : 'Add a photo'}</button>
         <p className="text-sm font-semibold text-fg-2" role="status">{cards.length} photos{rejected ? ` · ${rejected} rejected: run npm run data:photos -- --prune, then commit` : ''}</p>
         {error && <p role="alert" className="w-full text-sm font-bold text-amber">{error}</p>}
       </div>
+      {adding && <div className="mt-4 max-w-4xl"><AddPhoto players={everyone} secret={secret} /></div>}
       <ul className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-[repeat(auto-fill,minmax(170px,1fr))]">
         {cards.map(c => {
           const state = out[c.file];
@@ -57,7 +62,7 @@ export function Review({ players, secret, rejected: before }: { players: Row[]; 
               <div className="flex flex-1 flex-col gap-1 p-2 text-[13px] leading-tight">
                 <div className="text-base font-bold leading-tight">{c.name}</div>
                 <div className="font-semibold text-cyan">{c.guess ? `Uploaded ${c.date.slice(0, 7)} (guess)` : c.date}</div>
-                <a href={c.source} target="_blank" rel="noreferrer" className="line-clamp-2 text-fg-2 underline underline-offset-2 [overflow-wrap:anywhere]">{c.file.replace(/^File:/, '')}</a>
+                {c.source ? <a href={c.source} target="_blank" rel="noreferrer" className="line-clamp-2 text-fg-2 underline underline-offset-2 [overflow-wrap:anywhere]">{c.by === 'own' ? `By ${c.artist}` : c.file.replace(/^File:/, '')}</a> : <div className="line-clamp-2 text-fg-2">By {c.artist}</div>}
                 <div className="text-muted">{WHY[c.by] ?? c.by} · {c.license}</div>
                 <button type="button" disabled={state === 'saving'} onClick={() => set(c.file, state !== 'rejected')}
                   className={`mt-auto min-h-11 border text-base font-bold ${state === 'rejected' ? 'border-frame text-fg-2' : 'border-[#ff6b6b] text-[#ff8f8f]'}`}>

@@ -15,7 +15,8 @@ export interface PhotoCredit {
   artist: string;
   license: string;
   licenseUrl?: string;
-  source: string;
+  /** A photo we were given may have no page of its own. */
+  source?: string;
   by: string;
 }
 type Entry = { name: string; photos: PhotoCredit[] };

@@ -28,6 +28,7 @@ import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync
 import { createHash } from 'node:crypto';
 import { dirname, join } from 'node:path';
 import sharp from 'sharp';
+import { OWN, manifestFiles, type Permission } from '../../src/lib/photoStore';
 import { FREE, NON_COMMERCIAL, cricketContext, fullNames, itemFor, photoKey, plain, spread, taken, whose, type Cricketer, type FileInfo, type Person } from './photo-rules';
 
 const ROOT = join(import.meta.dirname, '..', '..');
@@ -66,9 +67,9 @@ export interface Photo {
   artist: string;
   license: string;
   licenseUrl?: string;
-  source: string;
-  /** Why it's him: in his Commons category, on his Wikidata item, named in the title or description, or checked by hand (overrides.json). */
-  by: 'category' | 'item' | 'name' | 'hand';
+  source?: string;
+  /** Why it's him: in his Commons category, on his Wikidata item, named in the title or description, checked by hand (overrides.json), or added on the review page by somebody with permission to use it. */
+  by: 'category' | 'item' | 'name' | 'hand' | 'own';
   /** Cropped before the one-face rule: the next run fetches the original and checks it. */
   unchecked?: true;
 }
@@ -480,9 +481,9 @@ async function encode(src: Buffer, frame: { left: number; top: number; width: nu
 const save = (f: string, x: unknown) => writeFileSync(join(OUT_DATA, f), `${JSON.stringify(x, null, 1)}\n`);
 /** The manifest, and the small file the game bundles: { id: [200901, 2015, …] }, year or year and month, oldest first, minus if non-commercial (src/lib/photos.ts). */
 function write(m: Manifest) {
-  const sorted: Manifest = Object.fromEntries(Object.entries(m).filter(([, x]) => x.photos.length).sort(([a], [b]) => (a < b ? -1 : 1)).map(([id, x]) => [id, { name: x.name, photos: x.photos.sort((a, b) => a.year - b.year) }]));
-  save('manifest.json', sorted);
-  writeFileSync(join(OUT_DATA, 'index.json'), `{\n${Object.entries(sorted).map(([id, x]) => `${JSON.stringify(id)}:${JSON.stringify(x.photos.map(p => Number(p.date.slice(0, 7).replace('-', '')) * (p.nc ? -1 : 1)))}`).join(',\n')}\n}\n`);
+  const f = manifestFiles(m);
+  writeFileSync(join(OUT_DATA, 'manifest.json'), f.manifest);
+  writeFileSync(join(OUT_DATA, 'index.json'), f.index);
 }
 
 /** Who has a photo, of the players in some auctions' lists. */
@@ -509,6 +510,8 @@ async function main() {
   for (const [id, m] of Object.entries(manifest)) m.photos = known.has(id) && !overrides[id]?.skip ? m.photos.filter(p => allowed(p.file, p.nc) && existsSync(path(id, p.year))) : [];
   const tidy = () => {
     write(manifest);
+    const files = new Set(Object.values(manifest).flatMap(m => m.photos.map(p => p.file)));
+    if (existsSync(join(OUT_DATA, 'permissions.json'))) save('permissions.json', Object.fromEntries(Object.entries(readJson<Record<string, Permission>>(join(OUT_DATA, 'permissions.json'), {})).filter(([f]) => files.has(f))));
     for (const d of readdirSync(OUT_IMG, { withFileTypes: true })) {
       const keep = new Set(manifest[d.name]?.photos.map(p => `${p.year}.webp`));
       if (!d.isDirectory() || !keep.size) { rmSync(join(OUT_IMG, d.name), { recursive: true }); continue; }
@@ -534,7 +537,7 @@ async function main() {
   // what the rules no longer give him, or date to another year, goes too
   for (const p of people) {
     const m = manifest[p.id];
-    if (m && (!ONLY || ONLY.includes(p.id))) m.photos = m.photos.filter(x => x.file.startsWith('openverse:') || found.get(p.id)?.some(c => c.title === x.file && +c.date.slice(0, 4) === x.year));
+    if (m && (!ONLY || ONLY.includes(p.id))) m.photos = m.photos.filter(x => x.file.startsWith('openverse:') || x.file.startsWith(OWN) || found.get(p.id)?.some(c => c.title === x.file && +c.date.slice(0, 4) === x.year));
   }
 
   const finder = await faceFinder();
