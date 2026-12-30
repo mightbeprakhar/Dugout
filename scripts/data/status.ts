@@ -14,7 +14,8 @@
 // It gives the date of the first cap, so one entry is right for every season, and it beats STATUS_FIX.
 import { readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import type { PoolPlayer, Role, Status } from '../../src/engine/types';
+import type { PoolPlayer, Role, SquadPlayer, Status } from '../../src/engine/types';
+import { WRONG_NATION } from './countries';
 
 export const STATUS_FIX: Record<number, { capped?: string[]; uncapped?: string[] }> = {
   2008: {
@@ -178,6 +179,26 @@ export function fixStatuses(outDir: string, seasons: number[]): string[] {
     const notes = [...(wrong.some(p => !CAPS[p.id]) ? [NOTE] : []), ...(wrong.some(p => CAPS[p.id]) ? [CAP_NOTE] : [])].filter(n => !season.sources.notes.includes(n));
     if (notes.length) { season.sources.notes.push(...notes); writeFileSync(meta, JSON.stringify(season, null, 2) + '\n'); }
     log.push(`${y}: ${wrong.length} statuses corrected`);
+  }
+  return log;
+}
+
+/** Applies CAPS and the nations of countries.ts to squads.json in place, so it can't go stale between runs of `npm run data:squads`. */
+export function fixSquads(outDir: string, seasons: number[]): string[] {
+  const log: string[] = [];
+  for (const y of seasons) {
+    const read = <T,>(f: string) => JSON.parse(readFileSync(join(outDir, String(y), f), 'utf8')) as T;
+    const { auctionDate } = read<{ auctionDate: string }>('season.json'), squads = read<{ teams: Record<string, { players: SquadPlayer[] }> }>('squads.json');
+    let n = 0;
+    for (const p of Object.values(squads.teams).flatMap(t => t.players)) {
+      const country = WRONG_NATION[p.id]?.country ?? p.country, overseas = WRONG_NATION[p.id] ? country !== 'India' : p.overseas;
+      const status = capStatus(p.id, y, auctionDate) ?? p.status;
+      if (p.country === country && p.overseas === overseas && p.status === status) continue;
+      Object.assign(p, { country, overseas, status }); n++;
+    }
+    if (!n) continue;
+    writeFileSync(join(outDir, String(y), 'squads.json'), JSON.stringify(squads, null, 1) + '\n');
+    log.push(`${y}: ${n} squad players corrected`);
   }
   return log;
 }

@@ -41,6 +41,8 @@
       "Remaining purses are not in our sources: each team gets what it really spent plus a quarter, and at least half the typical purse.",
       "No unsold players are in the pool: none are named in our sources. The rest of the unsold players are missing: their full lists are on iplt20.com and in the ESPNcricinfo \"sold and unsold\" articles Wikipedia cites, which are not in our sources.",
       "Countries: where the season source gives none for an overseas player, the country comes from the same player in another season, or from the table in scripts/data/countries.ts (other auction lists, T20 World Cup squads, Wikidata; each entry names its source). Caribbean islands are shown as West Indies.",
+      "Roles missing or wrong in our sources were corrected from how much the player bats and bowls in T20s (Cricsheet) or his Wikipedia page (scripts/data/status.ts).",
+      "Capped status in last season’s squads was checked against international scorecards from before the auction (Cricsheet; Wikipedia for caps before 2001).",
       "2010 retentions (mini auction): a kept player stays on his contract salary, which comes off the cap; no limit but the squad rules.",
       "Retention round squads: each franchise’s 2009 squad at the end of the 2009 auction, with that auction’s prices and retained players’ contracts (auction ledger; Wikipedia personnel lists).",
       "Each team’s working cap is its real purse plus what its real retentions cost under these rules, so keeping the real players gives the real purse: CSK ₹23.12 Cr, DCH ₹25.00 Cr, DD ₹19.14 Cr, KXIP ₹25.91 Cr, KKR ₹29.27 Cr, MI ₹25.08 Cr, RR ₹8.95 Cr, RCB ₹28.55 Cr. Our sources give no official cap for this season.",

@@ -225,6 +225,7 @@ export const WRONG_NATION: Record<string, { country: string; source: string; sta
   'owais-shah': { country: 'England', source: T20WC },
   'stuart-broad': { country: 'England', source: T20WC },
   'tamim-iqbal': { country: 'Bangladesh', source: T20WC },
+  'yusuf-abdulla': { country: 'South Africa', source: 'Cricsheet: T20I for South Africa v Australia, 29 Mar 2009' },
 };
 
 /** Island names some sources use: the team is West Indies. */

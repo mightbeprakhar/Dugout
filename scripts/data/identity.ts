@@ -217,7 +217,6 @@ const ROLE: { id: string; season?: number; seasons?: number[]; role: string; why
   { id: 'neravanda-aiyappa', season: 2008, role: 'PACE', why: 'right-arm medium, 116 first-class wickets in 32 matches (en.wikipedia.org/wiki/Neravanda_Aiyappa)' },
   { id: 'sarvesh-kumar', season: 2008, role: 'PACE', why: 'right-arm medium, 10 wickets in 7 List A matches (en.wikipedia.org/wiki/Sarvesh_Kumar)' },
   { id: 'siva-kumar', season: 2008, role: 'AR', why: 'bowling all-rounder, right-arm fast-medium (en.wikipedia.org/wiki/Siva_Kumar)' },
-  { id: 'saurasish-lahiri', season: 2008, role: 'AR', why: 'all-rounder, off-spinner (en.wikipedia.org/wiki/Saurasish_Lahiri)' },
   { id: 'nuwan-kulasekara', role: 'PACE', why: 'right-arm fast-medium, bowler (en.wikipedia.org/wiki/Nuwan_Kulasekara); PACE in 2012' },
   { id: 'stuart-broad', role: 'PACE', why: 'right-arm fast-medium, bowler (en.wikipedia.org/wiki/Stuart_Broad)' },
   { id: 'james-pattinson', role: 'PACE', why: 'right-arm fast-medium, bowler (en.wikipedia.org/wiki/James_Pattinson)' },
@@ -227,6 +226,15 @@ const ROLE: { id: string; season?: number; seasons?: number[]; role: string; why
   { id: 'robert-frylinck', season: 2011, role: 'AR', why: 'all-rounder, right-arm medium (en.wikipedia.org/wiki/Robert_Frylinck)' },
   { id: 'imtiyaz-ahmed', role: 'PACE', why: 'right-arm fast-medium, bowler (en.wikipedia.org/wiki/Imtiyaz_Ahmed)' },
   { id: 'abu-nechim', role: 'PACE', why: 'right-arm fast-medium, bowler (en.wikipedia.org/wiki/Abu_Nechim); PACE in 2011-2014' },
+  // 2008-2010 only: later seasons' lists were not checked for these
+  { id: 'mohammad-kaif', seasons: [2008, 2009, 2010], role: 'BAT', why: 'never bowled in 29 T20s (Cricsheet)' },
+  { id: 'swapnil-asnodkar', seasons: [2008, 2009, 2010], role: 'BAT', why: 'never bowled in 30 T20s (Cricsheet)' },
+  { id: 'jaydev-shah', seasons: [2008, 2009, 2010], role: 'BAT', why: 'never bowled in T20s, 17 balls faced a match (Cricsheet)' },
+  { id: 'niraj-patel', seasons: [2008, 2009, 2010], role: 'BAT', why: 'never bowled in T20s, 13 balls faced a match (Cricsheet)' },
+  { id: 'sachin-rana', seasons: [2008, 2009, 2010], role: 'AR', why: 'listed as a fast bowler: 7 balls faced and 2 bowled a T20 (Cricsheet)' },
+  { id: 'suresh-kumar', seasons: [2008, 2009, 2010], role: 'AR', why: 'off-spinning all-rounder (en.wikipedia.org/wiki/Selvam_Suresh_Kumar); listed as a keeper' },
+  { id: 'paidikalva-vijaykumar', seasons: [2008, 2009, 2010], role: 'PACE', why: 'right-arm medium (en.wikipedia.org/wiki/Paidikalva_Vijaykumar)' },
+  { id: 'saurasish-lahiri', seasons: [2008, 2009, 2010], role: 'SPIN', why: 'off-spinner (en.wikipedia.org/wiki/Saurasish_Lahiri)' },
   // under the 12 balls a match roleFromCs() asks of a bowler
   { id: 'robin-peterson', season: 2012, role: 'AR', why: 'all-rounder, slow left-arm orthodox (en.wikipedia.org/wiki/Robin_Peterson)' },
   // spinners listed as pace

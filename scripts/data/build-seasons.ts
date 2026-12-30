@@ -15,7 +15,7 @@ import { internationalAt, peakWindows, rateAt, type RateFields } from './rate';
 import { type IntlRecord, combinedValue, PEAK_CURVE, priorRating, ratingFromSkills, ratingFromValue } from '../../src/engine/rating';
 import { REPLACEMENTS_FROM_UNSOLD, UNSOLD, unsoldSources } from './unsold';
 import { FULL_NAMES } from './names';
-import { fillCountries } from './countries';
+import { fillCountries, WRONG_NATION } from './countries';
 import { CANON, roleFor, unifyPlayers } from './identity';
 import { readBorn } from './ages';
 import { clash, pinned, readNames } from './people';
@@ -510,7 +510,10 @@ const ledger: LedgerRow[] = readCsv(P('Akshitha133_ipl-moneyball/data/ipl_auctio
   }
 }
 // Fix roles our lists get wrong for bowlers listed as all-rounders, using the style when it's clear.
-const info = (raw: string): Known => known.get(norm(display(raw))) ?? { name: display(raw) };
+const info = (raw: string): Known => {
+  const k = known.get(norm(display(raw))) ?? { name: display(raw) }, country = WRONG_NATION[CANON.get(slug(k.name))?.id ?? slug(k.name)]?.country;
+  return country ? { ...k, country, overseas: country !== 'India' } : k; // the nation decides who he can be in the T20 records
+};
 /** His role by hand (identity.ts ROLE): it comes before our lists, and before roleFromCs() and its BAT fallback for a player with no IPL match. */
 const fixedRole = (name: string, S: number): Role | undefined => { const id = slug(name); return roleFor(CANON.get(id)?.id ?? id, S)?.role as Role | undefined; };
 

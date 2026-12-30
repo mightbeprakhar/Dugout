@@ -42,6 +42,8 @@
       "No unsold players are in the pool: none are named in our sources. The rest of the unsold players are missing: their full lists are on iplt20.com and in the ESPNcricinfo \"sold and unsold\" articles Wikipedia cites, which are not in our sources.",
       "Countries: where the season source gives none for an overseas player, the country comes from the same player in another season, or from the table in scripts/data/countries.ts (other auction lists, T20 World Cup squads, Wikidata; each entry names its source). Caribbean islands are shown as West Indies.",
       "Guessed capped/uncapped statuses were then corrected from the official 2022 list (2022) or from Cricsheet scorecards of matches before the auction; Afghan and Associate players are left as guessed.",
+      "Roles missing or wrong in our sources were corrected from how much the player bats and bowls in T20s (Cricsheet) or his Wikipedia page (scripts/data/status.ts).",
+      "Capped status in last season’s squads was checked against international scorecards from before the auction (Cricsheet; Wikipedia for caps before 2001).",
       "2009 retentions (mini auction): a kept player stays on his contract salary, which comes off the cap; no limit but the squad rules.",
       "Retention round squads: each franchise’s 2008 squad at the end of the 2008 auction, with that auction’s prices and retained players’ contracts (auction ledger; Wikipedia personnel lists).",
       "Each team’s working cap is its real purse plus what its real retentions cost under these rules, so keeping the real players gives the real purse: CSK ₹31.40 Cr, DCH ₹23.90 Cr, DD ₹21.39 Cr, KXIP ₹26.66 Cr, KKR ₹21.57 Cr, MI ₹22.48 Cr, RR ₹13.55 Cr, RCB ₹28.96 Cr. Our sources give no official cap for this season.",
