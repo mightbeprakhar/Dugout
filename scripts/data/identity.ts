@@ -19,6 +19,7 @@ type Group = [id: string, name: string, also: string[], source?: string];
 
 const GROUPS: Group[] = [
   // Name variants across seasons
+  ['carlos-brathwaite', 'Carlos Brathwaite', ['carlos-brathe']], // "Carlos Brath15000000e" in the 2022 list: a price typed over his name
   ['steve-smith', 'Steve Smith', ['steven-smith']],
   ['axar-patel', 'Axar Patel', ['akshar-rajesh-patel']],
   ['jimmy-neesham', 'Jimmy Neesham', ['james-neesham']],
