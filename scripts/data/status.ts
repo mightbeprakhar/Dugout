@@ -22,8 +22,8 @@ export const STATUS_FIX: Record<number, { capped?: string[]; uncapped?: string[]
     uncapped: ['george-bailey'],
   },
   2011: {
-    capped: ['stephen-o-keefe'],
-    uncapped: ['matthew-wade', 'davy-jacobs', 'james-pattinson', 'james-faulkner', 'mitchell-marsh', 'aaron-finch', 'alfonso-thomas', 'george-bailey', 'nathan-rimmington', 'chris-lynn', 'rilee-rossouw', 'aiden-blizzard', 'michael-klinger', 'faf-du-plessis'],
+    capped: ['alfonso-thomas', 'stephen-o-keefe'],
+    uncapped: ['matthew-wade', 'davy-jacobs', 'james-pattinson', 'james-faulkner', 'mitchell-marsh', 'aaron-finch', 'george-bailey', 'nathan-rimmington', 'chris-lynn', 'rilee-rossouw', 'aiden-blizzard', 'michael-klinger', 'faf-du-plessis'],
   },
   2012: {
     capped: ['vvs-laxman'],
@@ -33,12 +33,12 @@ export const STATUS_FIX: Record<number, { capped?: string[]; uncapped?: string[]
     uncapped: ['nathan-coulter-nile'],
   },
   2014: {
-    capped: ['parvinder-awana', 'jaydev-unadkat', 'cheteshwar-pujara', 'varun-aaron', 'mohammed-shami', 'praveen-kumar', 'abhimanyu-mithun'],
-    uncapped: ['kevon-cooper', 'rajat-bhatia', 'debabrata-das', 'ben-dunk', 'manvinder-bisla', 'shahbaz-nadeem', 'karn-sharma', 'rilee-rossouw', 'laxmi-ratan-shukla', 'shadab-jakati', 'mandeep-singh', 'dhawal-kulkarni', 'mithun-manhas', 'beuran-hendricks', 'unmukt-chand', 'manish-pandey'],
+    capped: ['laxmi-ratan-shukla', 'parvinder-awana', 'jaydev-unadkat', 'cheteshwar-pujara', 'varun-aaron', 'mohammed-shami', 'praveen-kumar', 'abhimanyu-mithun'],
+    uncapped: ['kevon-cooper', 'rajat-bhatia', 'debabrata-das', 'ben-dunk', 'manvinder-bisla', 'shahbaz-nadeem', 'karn-sharma', 'rilee-rossouw', 'shadab-jakati', 'mandeep-singh', 'dhawal-kulkarni', 'mithun-manhas', 'beuran-hendricks', 'unmukt-chand', 'manish-pandey'],
   },
   2015: {
-    capped: ['amit-mishra'],
-    uncapped: ['aiden-blizzard', 'chidhambaram-muralidharen-gautam', 'marcus-stoinis', 'laxmi-ratan-shukla', 'andrew-tye'],
+    capped: ['laxmi-ratan-shukla', 'amit-mishra'],
+    uncapped: ['aiden-blizzard', 'chidhambaram-muralidharen-gautam', 'marcus-stoinis', 'andrew-tye'],
   },
   2016: {
     capped: ['amit-mishra'],
@@ -81,39 +81,42 @@ export const STATUS_FIX: Record<number, { capped?: string[]; uncapped?: string[]
  * the five calendar years before the season is uncapped again (ESPNcricinfo, "IPL mega auction: Six retentions, RTM
  * back, Impact Player to stay", 28 Sep 2024): the rule gives every Indian in the official 2025-2027 lists the status
  * he has there. A 2025 retention went by caps won before 31 October 2024.
+ * Three more caps are not in Cricsheet, each from the debut on the player's Wikipedia page: Laxmi Ratan Shukla (ODI v
+ * Sri Lanka, 22 Mar 1999), Alfonso Thomas (T20I v Pakistan, 2 Feb 2007) and Matheesha Pathirana (T20I v Afghanistan,
+ * 27 Aug 2022; Cricsheet has no Afghan matches). STATUS_FIX has them for the pools.
  */
 export const SQUAD_STATUS: Record<number, { capped?: string[]; uncapped?: string[] }> = {
   2009: {
-    capped: ['sachin-tendulkar', 'virat-kohli', 'ashish-nehra', 'lakshmipathy-balaji', 'manpreet-gony', 'subramaniam-badrinath', 'pragyan-ojha', 'venugopal-rao', 'sanjay-bangar', 'amit-mishra', 'vrv-singh', 'aakash-chopra', 'praveen-kumar', 'sunil-joshi', 'pankaj-dharmani'],
+    capped: ['laxmi-ratan-shukla', 'sachin-tendulkar', 'virat-kohli', 'ashish-nehra', 'lakshmipathy-balaji', 'manpreet-gony', 'subramaniam-badrinath', 'pragyan-ojha', 'venugopal-rao', 'sanjay-bangar', 'amit-mishra', 'vrv-singh', 'aakash-chopra', 'praveen-kumar', 'sunil-joshi', 'pankaj-dharmani'],
     uncapped: ['dirk-nannes', 'moises-henriques', 'graham-napier', 'ryan-mclaren', 'dominic-thornely', 'dillon-du-preez'],
   },
   2010: {
-    capped: ['sachin-tendulkar', 'virat-kohli', 'ravindra-jadeja', 'ashish-nehra', 'lakshmipathy-balaji', 'manpreet-gony', 'subramaniam-badrinath', 'pragyan-ojha', 'venugopal-rao', 'amit-mishra', 'vrv-singh', 'aakash-chopra', 'praveen-kumar', 'murali-vijay', 'sudeep-tyagi', 'ashok-dinda', 'abhishek-nayar'],
+    capped: ['laxmi-ratan-shukla', 'sachin-tendulkar', 'virat-kohli', 'ravindra-jadeja', 'ashish-nehra', 'lakshmipathy-balaji', 'manpreet-gony', 'subramaniam-badrinath', 'pragyan-ojha', 'venugopal-rao', 'amit-mishra', 'vrv-singh', 'aakash-chopra', 'praveen-kumar', 'murali-vijay', 'sudeep-tyagi', 'ashok-dinda', 'abhishek-nayar'],
     uncapped: ['george-bailey', 'graham-napier', 'dillon-du-preez'],
   },
   2011: {
-    capped: ['vrv-singh'],
+    capped: ['laxmi-ratan-shukla', 'vrv-singh'],
     uncapped: ['george-bailey'],
   },
   2012: {
-    capped: ['varun-aaron', 'rahul-sharma', 'ajinkya-rahane', 'nuwan-pradeep'],
-    uncapped: ['chris-lynn', 'unmukt-chand', 'nathan-rimmington', 'davy-jacobs', 'aiden-blizzard', 'alfonso-thomas', 'rilee-rossouw'],
+    capped: ['laxmi-ratan-shukla', 'alfonso-thomas', 'varun-aaron', 'rahul-sharma', 'ajinkya-rahane', 'nuwan-pradeep'],
+    uncapped: ['chris-lynn', 'unmukt-chand', 'nathan-rimmington', 'davy-jacobs', 'aiden-blizzard', 'rilee-rossouw'],
   },
   2013: {
-    capped: ['varun-aaron', 'parvinder-awana', 'bhuvneshwar-kumar', 'rahul-sharma', 'ajinkya-rahane', 'abhinav-mukund'],
-    uncapped: ['unmukt-chand', 'davy-jacobs', 'aiden-blizzard', 'alfonso-thomas', 'kevon-cooper', 'rilee-rossouw', 'daniel-harris'],
+    capped: ['laxmi-ratan-shukla', 'alfonso-thomas', 'varun-aaron', 'parvinder-awana', 'bhuvneshwar-kumar', 'rahul-sharma', 'ajinkya-rahane', 'abhinav-mukund'],
+    uncapped: ['unmukt-chand', 'davy-jacobs', 'aiden-blizzard', 'kevon-cooper', 'rilee-rossouw', 'daniel-harris'],
   },
   2014: {
-    capped: ['praveen-kumar', 'parvinder-awana', 'ambati-rayudu', 'cheteshwar-pujara', 'jaydev-unadkat', 'abhimanyu-mithun', 'abhinav-mukund'],
-    uncapped: ['shahbaz-nadeem', 'unmukt-chand', 'debabrata-das', 'laxmi-ratan-shukla', 'manvinder-bisla', 'rajat-bhatia', 'mandeep-singh', 'dhawal-kulkarni', 'kevon-cooper', 'karn-sharma'],
+    capped: ['laxmi-ratan-shukla', 'praveen-kumar', 'parvinder-awana', 'ambati-rayudu', 'cheteshwar-pujara', 'jaydev-unadkat', 'abhimanyu-mithun', 'abhinav-mukund'],
+    uncapped: ['shahbaz-nadeem', 'unmukt-chand', 'debabrata-das', 'manvinder-bisla', 'rajat-bhatia', 'mandeep-singh', 'dhawal-kulkarni', 'kevon-cooper', 'karn-sharma'],
   },
   2015: {
-    capped: ['kedar-jadhav', 'mohammed-shami', 'axar-patel', 'cheteshwar-pujara', 'parvinder-awana', 'amit-mishra', 'varun-aaron', 'kl-rahul', 'parvez-rasool'],
-    uncapped: ['mithun-manhas', 'shahbaz-nadeem', 'laxmi-ratan-shukla', 'manish-pandey', 'manvinder-bisla', 'debabrata-das', 'manan-vohra', 'mandeep-singh', 'unmukt-chand', 'chidhambaram-muralidharen-gautam', 'sanju-samson', 'rajat-bhatia', 'kevon-cooper', 'shadab-jakati'],
+    capped: ['laxmi-ratan-shukla', 'kedar-jadhav', 'mohammed-shami', 'axar-patel', 'cheteshwar-pujara', 'parvinder-awana', 'amit-mishra', 'varun-aaron', 'kl-rahul', 'parvez-rasool'],
+    uncapped: ['mithun-manhas', 'shahbaz-nadeem', 'manish-pandey', 'manvinder-bisla', 'debabrata-das', 'manan-vohra', 'mandeep-singh', 'unmukt-chand', 'chidhambaram-muralidharen-gautam', 'sanju-samson', 'rajat-bhatia', 'kevon-cooper', 'shadab-jakati'],
   },
   2016: {
-    capped: ['amit-mishra', 'kedar-jadhav', 'rishi-dhawan', 'gurkeerat-singh-mann', 'sandeep-sharma', 'axar-patel', 'jasprit-bumrah', 'hardik-pandya', 'varun-aaron', 'kl-rahul', 'parvez-rasool', 'sreenath-aravind'],
-    uncapped: ['shahbaz-nadeem', 'chidhambaram-muralidharen-gautam', 'manan-vohra', 'unmukt-chand', 'aditya-tare', 'aiden-blizzard', 'mandeep-singh', 'manvinder-bisla', 'laxmi-ratan-shukla'],
+    capped: ['laxmi-ratan-shukla', 'amit-mishra', 'kedar-jadhav', 'rishi-dhawan', 'gurkeerat-singh-mann', 'sandeep-sharma', 'axar-patel', 'jasprit-bumrah', 'hardik-pandya', 'varun-aaron', 'kl-rahul', 'parvez-rasool', 'sreenath-aravind'],
+    uncapped: ['shahbaz-nadeem', 'chidhambaram-muralidharen-gautam', 'manan-vohra', 'unmukt-chand', 'aditya-tare', 'aiden-blizzard', 'mandeep-singh', 'manvinder-bisla'],
   },
   2017: {
     capped: ['mohammed-shami', 'karun-nair', 'rishabh-pant', 'amit-mishra', 'jayant-yadav', 'gurkeerat-singh-mann', 'sandeep-sharma', 'axar-patel', 'jasprit-bumrah', 'hardik-pandya', 'kedar-jadhav', 'kl-rahul', 'sreenath-aravind', 'yuzvendra-chahal', 'parvez-rasool'],
@@ -140,8 +143,8 @@ export const SQUAD_STATUS: Record<number, { capped?: string[]; uncapped?: string
     uncapped: ['kamlesh-nagarkoti', 'shivam-mavi', 'rahul-tripathi', 'sheldon-jackson', 'shahrukh-khan', 'jalaj-saxena', 'rahul-tewatia', 'mahipal-lomror', 'riyan-parag', 'shahbaz-ahmed', 'basil-thampi'],
   },
   2023: {
-    capped: ['venkatesh-iyer', 'avesh-khan', 'ravi-bishnoi', 'arshdeep-singh', 'kuldeep-sen', 'umran-malik'],
-    uncapped: ['rajvardhan-hangargekar', 'matheesha-pathirana', 'km-asif', 'kamlesh-nagarkoti', 'rahul-tewatia', 'shivam-mavi', 'dewald-brevis', 'shahrukh-khan', 'benny-howell', 'riyan-parag', 'mahipal-lomror', 'rahul-tripathi'],
+    capped: ['matheesha-pathirana', 'venkatesh-iyer', 'avesh-khan', 'ravi-bishnoi', 'arshdeep-singh', 'kuldeep-sen', 'umran-malik'],
+    uncapped: ['rajvardhan-hangargekar', 'km-asif', 'kamlesh-nagarkoti', 'rahul-tewatia', 'shivam-mavi', 'dewald-brevis', 'shahrukh-khan', 'benny-howell', 'riyan-parag', 'mahipal-lomror', 'rahul-tripathi'],
   },
   2024: {
     capped: ['mukesh-kumar', 'sai-kishore', 'sai-sudharsan', 'rinku-singh', 'ravi-bishnoi', 'avesh-khan', 'tilak-varma', 'arshdeep-singh', 'jitesh-sharma', 'yashasvi-jaiswal', 'kuldeep-sen', 'umran-malik'],

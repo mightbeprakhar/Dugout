@@ -179,6 +179,25 @@ describe('caps and roles to 2024', () => {
     }
   });
 
+  it('knows the caps Cricsheet does not have', () => {
+    const status = (y: number, id: string) => [...new Set(rows(y).filter(p => p.id === id && p.status).map(p => p.status))];
+    for (let y = 2009; y <= 2016; y++) expect(status(y, 'laxmi-ratan-shukla'), `${y}`).toEqual(['capped']); // ODIs in 1999
+    for (const y of [2011, 2012, 2013]) expect(status(y, 'alfonso-thomas'), `${y}`).toEqual(['capped']); // a T20I in 2007
+    expect(status(2023, 'matheesha-pathirana')).toEqual(['capped']); // v Afghanistan, August 2022
+  });
+
+  it('no bowler switches between pace and spin', () => {
+    const kinds = new Map<string, Set<string>>();
+    for (const y of years) for (const p of rows(y)) if (p.role === 'PACE' || p.role === 'SPIN') kinds.set(p.id, (kinds.get(p.id) ?? new Set()).add(p.role));
+    expect([...kinds].filter(([, k]) => k.size > 1).map(([id]) => id)).toEqual([]);
+    for (const id of ['nathan-mccullum', 'akila-dananjaya', 'rahul-sharma', 'abdur-razzak']) expect([...kinds.get(id)!], id).toEqual(['SPIN']);
+  });
+
+  it('the all-time draft has the nation a player had in the years on his card', () => {
+    const card = (JSON.parse(readFileSync(join(__dirname, '../data/draft/peak/pool.json'), 'utf8')) as Row[]).find(p => p.id === 'unmukt-chand');
+    expect(card).toMatchObject({ country: 'India', overseas: false });
+  });
+
   it('nobody loses a cap from one year to the next, or has two statuses in one', () => {
     const capped = new Set<string>();
     for (const y of years) {

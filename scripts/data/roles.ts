@@ -102,6 +102,15 @@ export const ROLE_FIX: [id: string, role: Role, from: number, to: number, why: s
   ['akash-singh', 'PACE', 2021, 2026, 'left-arm seamer, as in the lists; a namesake is a spinner'],
   ['digvesh-rathi', 'SPIN', 2026, 2026, 'leg-spinner, as in the 2026 and 2027 lists'],
   ['raghu-sharma', 'SPIN', 2026, 2026, 'leg-spinner, as in the 2026 and 2027 lists'],
+  // spinners listed as fast bowlers, and two bowlers with no T20 before 2008 who became batters
+  ['abdur-razzak', 'SPIN', 2008, 2009, 'slow left-arm (IPL player table to 2017, vinayak1998/IPL_stats)'],
+  ['nathan-mccullum', 'SPIN', 2011, 2014, 'off-spinner (en.wikipedia.org/wiki/Nathan_McCullum)'],
+  ['akila-dananjaya', 'SPIN', 2013, 2022, 'off-break and leg-break (en.wikipedia.org/wiki/Akila_Dananjaya)'],
+  ['ankit-sharma', 'SPIN', 2014, 2014, 'slow left-arm (en.wikipedia.org/wiki/Ankit_Sharma_(cricketer)), as in 2013 and 2015'],
+  ['rahul-sharma', 'SPIN', 2011, 2022, 'leg-spinner (en.wikipedia.org/wiki/Rahul_Sharma_(cricketer,_born_1986)), as in 2012-2014'],
+  ['zahir-khan-pakteen', 'SPIN', 2018, 2022, 'left-arm wrist spin, as in the 2018 and 2022 lists'],
+  ['neravanda-aiyappa', 'PACE', 2008, 2009, 'right-arm medium (en.wikipedia.org/wiki/Neravanda_Aiyappa)'],
+  ['siva-kumar', 'AR', 2008, 2008, 'bowling all-rounder (en.wikipedia.org/wiki/Siva_Kumar)'],
 ];
 
 export const roleFix = (id: string, season: number): Role | undefined => ROLE_FIX.find(([p, , from, to]) => p === id && season >= from && season <= to)?.[1];

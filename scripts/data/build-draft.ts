@@ -76,12 +76,12 @@ for (let S = FIRST; S <= LAST; S++) {
   t20.set(S, { ...endsT20[S - 1], ...read<Record<string, unknown>>(dir, 't20.json') });
 }
 
-/** Latest name, country and nationality we have for him. */
+/** The latest we have on him: his name comes from here. */
 function latest(id: string): Who {
   for (let S = LAST; S >= FIRST; S--) { const w = who.get(S)!.get(id); if (w) return w; }
   throw new Error(`no player ${id}`);
 }
-/** His role and status in season S's lists, else the nearest season's. */
+/** His role, status and nation in season S's lists, else the nearest season's. */
 function asIn(id: string, S: number): Who {
   for (let d = 0; d <= LAST - FIRST; d++) for (const y of [S - d, S + d]) { const w = who.get(y)?.get(id); if (w) return w; }
   return latest(id);
@@ -271,9 +271,9 @@ function write(key: string, year: number | null, list: Version[]) {
   const ordered = sets(list);
   const base = basePrices(list);
   const pool: PoolPlayer[] = ordered.map(({ v, set }, i) => {
-    const w = latest(v.id);
+    const w = latest(v.id), then = asIn(v.id, v.S); // the nation he had then: Unmukt Chand was Indian until 2021
     return {
-      id: v.id, lot: i + 1, set, name: w.name, country: w.country, overseas: w.overseas, role: v.role, status: v.status,
+      id: v.id, lot: i + 1, set, name: w.name, country: then.country, overseas: then.overseas, role: v.role, status: v.status,
       basePriceLakh: base.get(v.id)!, // pre: his line is from going into that season (he has none after it)
       ver: { ...(v.asOf ? { from: v.to, to: v.to, asOf: true as const } : { from: v.from, to: v.to }), ...(v.whole ? { whole: true as const } : {}), ...(v.S === v.to ? { pre: true as const } : {}) },
       ...(v.legend ? { legend: v.legend.why, ...(v.legend.lift < 1 ? { legendLift: v.legend.lift } : {}) } : {}),

@@ -218,6 +218,11 @@ const ROLE: { id: string; season?: number; seasons?: number[]; role: string; why
   { id: 'shivil-kaushik', season: 2016, role: 'SPIN', why: 'left-arm wrist spinner' },
   { id: 'iqbal-abdulla', season: 2016, role: 'SPIN', why: 'left-arm orthodox spinner' },
   { id: 'ish-sodhi', season: 2018, role: 'SPIN', why: 'leg-spinner' },
+  // their role is in roles.ts too, for the squads; here it sets the bowling type
+  { id: 'abdur-razzak', season: 2008, role: 'SPIN', why: 'slow left-arm' },
+  { id: 'nathan-mccullum', role: 'SPIN', why: 'off-spinner' },
+  { id: 'akila-dananjaya', role: 'SPIN', why: 'off-break and leg-break bowler' },
+  { id: 'ankit-sharma', season: 2014, role: 'SPIN', why: 'slow left-arm' },
   { id: 'zahir-khan-pakteen', seasons: [2018, 2022], role: 'SPIN', why: 'left-arm wrist spinner' },
   { id: 'tejas-baroka', season: 2021, role: 'SPIN', why: 'leg-spinner' },
   { id: 'maheesh-theekshana', season: 2021, role: 'SPIN', why: 'off-spinner' },
