@@ -16,7 +16,7 @@ import { type IntlRecord, combinedValue, PEAK_CURVE, priorRating, ratingFromSkil
 import { REPLACEMENTS_FROM_UNSOLD, UNSOLD, unsoldSources } from './unsold';
 import { FULL_NAMES } from './names';
 import { fillCountries } from './countries';
-import { CANON, unifyPlayers } from './identity';
+import { CANON, roleFor, unifyPlayers } from './identity';
 import { readBorn } from './ages';
 import { clash, pinned, readNames } from './people';
 import { fixStatuses } from './status';
@@ -511,6 +511,8 @@ const ledger: LedgerRow[] = readCsv(P('Akshitha133_ipl-moneyball/data/ipl_auctio
 }
 // Fix roles our lists get wrong for bowlers listed as all-rounders, using the style when it's clear.
 const info = (raw: string): Known => known.get(norm(display(raw))) ?? { name: display(raw) };
+/** His role by hand (identity.ts ROLE): it comes before our lists, and before roleFromCs() and its BAT fallback for a player with no IPL match. */
+const fixedRole = (name: string, S: number): Role | undefined => { const id = slug(name); return roleFor(CANON.get(id)?.id ?? id, S)?.role as Role | undefined; };
 
 // ---------- Cricsheet ----------
 
@@ -784,8 +786,8 @@ function finishSeason(cfg: Config, drafts: { p: Draft; set: string }[], retained
       const pid = uniq(k.name);
       const cp = claim(person(k.name, S, id, id));
       const st = k.styleType ?? (cp && csBio.get(cp.id)?.styleType) ?? phaseBowlType(cp, S);
-      let role = k.role ?? roleFromCs(cp, S) ?? 'BAT';
-      if ((role === 'PACE' || role === 'SPIN') && st) role = st === 'spin' ? 'SPIN' : 'PACE';
+      let role = fixedRole(k.name, S) ?? k.role ?? roleFromCs(cp, S) ?? 'BAT';
+      if (!fixedRole(k.name, S) && (role === 'PACE' || role === 'SPIN') && st) role = st === 'spin' ? 'SPIN' : 'PACE';
       // Hand-listed retentions (2014, 2018) are in order of importance; dataset lists are in no order.
       const ordered = !!RETAINED[S];
       const tier = ordered ? [88, 84, 80, 76, 72, 70][Math.min(r.order, 5)]! : 62;
@@ -810,7 +812,7 @@ function finishSeason(cfg: Config, drafts: { p: Draft; set: string }[], retained
     const cp = claim(person(p.name, S, real?.team, p.prevTeam));
     const st = info(p.name).styleType ?? phaseBowlType(cp, S);
     let role = p.role;
-    if ((role === 'PACE' || role === 'SPIN') && st) role = st === 'spin' ? 'SPIN' : 'PACE';
+    if (!fixedRole(p.name, S) && (role === 'PACE' || role === 'SPIN') && st) role = st === 'spin' ? 'SPIN' : 'PACE';
     // The stats prior: pre-auction facts only (results.json must never reach a rating).
     const rating = priorRating({ basePriceLakh: p.base, status: p.status, role, set }, cfg.rules.minPlayerPriceLakh);
     const sk = withTeams(rate(p.name, p.country, p.overseas, cp, S, role, rating, st, p.status), cp, S, cfg.teams);
@@ -866,7 +868,7 @@ function fromSoldList(cfg: Config): Built {
   const drafts: Draft[] = results.map(r => {
     const k = info(r.name);
     const cp = person(r.name, S, r.team);
-    const role = k.role ?? 'BAT';
+    const role = fixedRole(k.name, S) ?? k.role ?? 'BAT';
     const pre = preAuction(k.name, S, role, !!k.overseas, cfg.slabs, cp);
     // RTM eligibility: the franchise he played for in its last season before this auction
     let prevTeam: string | undefined;
@@ -1010,7 +1012,7 @@ function noteUnsold(cfg: Config, fromLedger: number, extra: number, total: numbe
 function unsoldDraft(name: string, S: number, slabs: number[], baseLakh?: number, prevTeams: string[] = [], prevYear?: (t: string) => number): Draft {
   const k = info(name);
   const cp = person(k.name, S);
-  const role = k.role ?? roleFromCs(cp, S) ?? 'BAT';
+  const role = fixedRole(k.name, S) ?? k.role ?? roleFromCs(cp, S) ?? 'BAT';
   const overseas = k.overseas ?? csOverseas(cp) ?? false;
   const pre = preAuction(k.name, S, role, overseas, slabs, cp, baseLakh);
   let prevTeam: string | undefined;
@@ -1062,7 +1064,7 @@ function buildLedger(cfg: Config): Built {
     const team = sold ? ledgerTeam(r.team, S) : undefined;
     const priceLakh = sold ? money(r, r.price) : 0;
     const cp = person(k.name, S, team);
-    const role = k.role ?? roleFromCs(cp, S) ?? 'BAT';
+    const role = fixedRole(k.name, S) ?? k.role ?? roleFromCs(cp, S) ?? 'BAT';
     const overseas = k.overseas ?? csOverseas(cp) ?? false;
     const pre = preAuction(k.name, S, role, overseas, cfg.slabs, cp, r.base ? money(r, r.base) : undefined);
     drafts.push({

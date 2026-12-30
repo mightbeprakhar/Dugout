@@ -8,9 +8,13 @@
 // Left as guessed: Afghans (no Afghan matches in Cricsheet), Associate internationals, and players whose
 // scorecard name could be someone else's. Set codes go with the status (AL4 is capped all-rounders, UAL2
 // uncapped ones), so a corrected player moves to the smallest set of his kind.
+//
+// CAPS holds the players whose status has to be known in seasons where they were in no auction (last season's
+// squads, build-squads.ts), or whose cap Cricsheet's scorecards miss: they start in December 2001 and have gaps.
+// It gives the date of the first cap, so one entry is right for every season, and it beats STATUS_FIX.
 import { readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import type { PoolPlayer, Status } from '../../src/engine/types';
+import type { PoolPlayer, Role, Status } from '../../src/engine/types';
 
 export const STATUS_FIX: Record<number, { capped?: string[]; uncapped?: string[] }> = {
   2008: {
@@ -20,7 +24,7 @@ export const STATUS_FIX: Record<number, { capped?: string[]; uncapped?: string[]
     uncapped: ['george-bailey'],
   },
   2011: {
-    uncapped: ['matthew-wade', 'davy-jacobs', 'james-pattinson', 'james-faulkner', 'mitchell-marsh', 'aaron-finch', 'alfonso-thomas', 'george-bailey', 'nathan-rimmington', 'chris-lynn', 'rilee-rossouw', 'aiden-blizzard', 'michael-klinger', 'faf-du-plessis'],
+    uncapped: ['matthew-wade', 'davy-jacobs', 'james-pattinson', 'james-faulkner', 'mitchell-marsh', 'aaron-finch', 'george-bailey', 'nathan-rimmington', 'chris-lynn', 'rilee-rossouw', 'aiden-blizzard', 'michael-klinger', 'faf-du-plessis'],
   },
   2012: {
     capped: ['vvs-laxman'],
@@ -31,11 +35,11 @@ export const STATUS_FIX: Record<number, { capped?: string[]; uncapped?: string[]
   },
   2014: {
     capped: ['parvinder-awana', 'jaydev-unadkat', 'cheteshwar-pujara', 'varun-aaron', 'mohammed-shami', 'praveen-kumar', 'abhimanyu-mithun'],
-    uncapped: ['kevon-cooper', 'rajat-bhatia', 'debabrata-das', 'ben-dunk', 'manvinder-bisla', 'shahbaz-nadeem', 'karn-sharma', 'rilee-rossouw', 'laxmi-ratan-shukla', 'shadab-jakati', 'mandeep-singh', 'dhawal-kulkarni', 'mithun-manhas', 'beuran-hendricks', 'unmukt-chand', 'manish-pandey'],
+    uncapped: ['kevon-cooper', 'rajat-bhatia', 'debabrata-das', 'ben-dunk', 'manvinder-bisla', 'shahbaz-nadeem', 'karn-sharma', 'rilee-rossouw', 'shadab-jakati', 'mandeep-singh', 'dhawal-kulkarni', 'mithun-manhas', 'beuran-hendricks', 'unmukt-chand', 'manish-pandey'],
   },
   2015: {
     capped: ['amit-mishra'],
-    uncapped: ['aiden-blizzard', 'chidhambaram-muralidharen-gautam', 'marcus-stoinis', 'laxmi-ratan-shukla', 'andrew-tye'],
+    uncapped: ['aiden-blizzard', 'chidhambaram-muralidharen-gautam', 'marcus-stoinis', 'andrew-tye'],
   },
   2016: {
     capped: ['amit-mishra'],
@@ -68,35 +72,111 @@ export const STATUS_FIX: Record<number, { capped?: string[]; uncapped?: string[]
   },
 };
 
-const NOTE = 'Guessed capped/uncapped statuses were then corrected from the official 2022 list (2022) or from Cricsheet scorecards of matches before the auction; Afghan and Associate players are left as guessed.';
+const WIKI = (page: string) => `en.wikipedia.org/wiki/${page}`;
 
-/** Applies STATUS_FIX to the built seasons in place: status, set and lot numbers. Then run `npm run data:ratings`, because standing is part of a rating. */
+/**
+ * First match (Test, ODI or T20I) for a full member, with its source; `first: null` for a player who never had
+ * one. Wikipedia dates are the debut dates in the article's infobox, checked against Cricsheet's scorecards where
+ * those have the match.
+ */
+export const CAPS: Record<string, { first: string | null; source: string }> = {
+  // squads.json guessed these from last season's salary, which made cheap internationals uncapped
+  'sachin-tendulkar': { first: '1989-11-15', source: WIKI('Sachin_Tendulkar') + ' (Test v Pakistan)' },
+  'sunil-joshi': { first: '1996-06-06', source: WIKI('Sunil_Joshi') + ' (Test v England)' },
+  'pankaj-dharmani': { first: '1996-10-23', source: WIKI('Pankaj_Dharmani') + ' (only ODI, v South Africa)' },
+  'ashish-nehra': { first: '1999-02-24', source: WIKI('Ashish_Nehra') + ' (Test v Sri Lanka)' },
+  'laxmi-ratan-shukla': { first: '1999-03-22', source: WIKI('Laxmi_Ratan_Shukla') + ' (ODI v Sri Lanka)' },
+  'sanjay-bangar': { first: '2001-12-03', source: WIKI('Sanjay_Bangar') + ' (Test v England)' },
+  'lakshmipathy-balaji': { first: '2002-11-18', source: WIKI('Lakshmipathy_Balaji') + ' (ODI v West Indies)' },
+  'amit-mishra': { first: '2003-04-13', source: WIKI('Amit_Mishra') + ' (ODI v South Africa)' },
+  'aakash-chopra': { first: '2003-10-08', source: WIKI('Aakash_Chopra') + ' (Test v New Zealand)' },
+  'venugopal-rao': { first: '2005-07-31', source: 'cricsheet.org ODI scorecards (v West Indies, the first there)' },
+  'vrv-singh': { first: '2006-04-12', source: WIKI('V._R._V._Singh') + ' (ODI v England)' },
+  'praveen-kumar': { first: '2007-11-18', source: 'cricsheet.org ODI scorecards (v Pakistan)' },
+  'manpreet-gony': { first: '2008-06-25', source: WIKI('Manpreet_Gony') + ' (ODI v Hong Kong)' },
+  'pragyan-ojha': { first: '2008-06-28', source: WIKI('Pragyan_Ojha') + ' (ODI v Bangladesh)' },
+  'virat-kohli': { first: '2008-08-18', source: WIKI('Virat_Kohli') + ' (ODI v Sri Lanka)' },
+  'subramaniam-badrinath': { first: '2008-08-20', source: WIKI('Subramaniam_Badrinath') + ' (ODI v Sri Lanka)' },
+  'murali-vijay': { first: '2008-11-06', source: WIKI('Murali_Vijay') + ' (Test v Australia)' },
+  'ravindra-jadeja': { first: '2009-02-08', source: WIKI('Ravindra_Jadeja') + ' (ODI v Sri Lanka)' },
+  'abhishek-nayar': { first: '2009-07-03', source: WIKI('Abhishek_Nayar') + ' (ODI v West Indies)' },
+  'ashok-dinda': { first: '2009-12-09', source: WIKI('Ashok_Dinda') + ' (T20I v Sri Lanka)' },
+  'sudeep-tyagi': { first: '2009-12-12', source: WIKI('Sudeep_Tyagi') + ' (T20I v Sri Lanka)' },
+  'james-pattinson': { first: '2011-04-13', source: WIKI('James_Pattinson') + ' (ODI v Bangladesh)' },
+  'abhinav-mukund': { first: '2011-06-20', source: WIKI('Abhinav_Mukund') + ' (Test v West Indies)' },
+  'ajinkya-rahane': { first: '2011-08-31', source: WIKI('Ajinkya_Rahane') + ' (T20I v England)' },
+  'nuwan-pradeep': { first: '2011-10-18', source: WIKI('Nuwan_Pradeep') + ' (Test v Pakistan)' },
+  'varun-aaron': { first: '2011-10-23', source: WIKI('Varun_Aaron') + ' (ODI v England)' },
+  'rahul-sharma': { first: '2011-12-08', source: WIKI('Rahul_Sharma_(cricketer,_born_1986)') + ' (ODI v West Indies)' },
+  'parvinder-awana': { first: '2012-12-20', source: WIKI('Parvinder_Awana') + ' (T20I v England)' },
+  'bhuvneshwar-kumar': { first: '2012-12-25', source: WIKI('Bhuvneshwar_Kumar') + ' (T20I v Pakistan)' },
+  // capped, but Cricsheet has no match of his before the auction (Thomas), or he was listed with no record (O'Keefe)
+  'alfonso-thomas': { first: '2007-02-02', source: WIKI('Alfonso_Thomas') + ' (only T20I, v Pakistan)' },
+  'stephen-o-keefe': { first: '2010-07-06', source: WIKI("Steve_O'Keefe") + ' (T20I v Pakistan)' },
+  // overseas players, whom squads.json took for capped whenever they were in no auction
+  'moises-henriques': { first: '2009-02-15', source: WIKI('Moises_Henriques') + ' (T20I v New Zealand)' },
+  'dirk-nannes': { first: '2009-08-28', source: WIKI('Dirk_Nannes') + ' (ODI for Australia v Scotland; the Netherlands, for whom he played in June 2009, are an Associate)' },
+  'ryan-mclaren': { first: '2009-11-08', source: WIKI('Ryan_McLaren') + ' (ODI v Zimbabwe)' },
+  'george-bailey': { first: '2012-02-01', source: WIKI('George_Bailey_(cricketer,_born_1982)') + ' (T20I v India)' },
+  'chris-lynn': { first: '2014-01-29', source: WIKI('Chris_Lynn') + ' (T20I v England)' },
+  'rilee-rossouw': { first: '2014-08-21', source: WIKI('Rilee_Rossouw') + ' (ODI v Zimbabwe)' },
+  'graham-napier': { first: null, source: WIKI('Graham_Napier') },
+  'dominic-thornely': { first: null, source: WIKI('Dominic_Thornely') },
+  'dillon-du-preez': { first: null, source: WIKI('Dillon_du_Preez') },
+  'aiden-blizzard': { first: null, source: WIKI('Aiden_Blizzard') },
+  'davy-jacobs': { first: null, source: WIKI('Davy_Jacobs') },
+  'nathan-rimmington': { first: null, source: WIKI('Nathan_Rimmington') },
+  'daniel-harris': { first: null, source: WIKI('Daniel_Harris_(cricketer)') },
+  'kevon-cooper': { first: null, source: WIKI('Kevon_Cooper') },
+  'unmukt-chand': { first: null, source: WIKI('Unmukt_Chand') + ' (India Under-19s; later the United States, an Associate)' },
+};
+
+/** From 2025 the lists carry the status, and count Indians five years out of international cricket as uncapped. */
+export const LISTED_FROM = 2025;
+/** Capped or uncapped on the auction date, for the players in CAPS; undefined for everyone else. */
+export function capStatus(id: string, season: number, auctionDate: string): Status | undefined {
+  const c = CAPS[id];
+  if (!c || season >= LISTED_FROM) return undefined;
+  return c.first !== null && c.first < auctionDate ? 'capped' : 'uncapped';
+}
+
+/** Moves a player to the end of the smallest set of a kind (AL, UFA, …), or to a new last set. */
+export function toSet(pool: PoolPlayer[], p: PoolPlayer, code: string): PoolPlayer[] {
+  const rest = pool.filter(q => q !== p);
+  const sizes = new Map<string, number>();
+  for (const q of rest) if (q.set.replace(/\d+$/, '') === code) sizes.set(q.set, (sizes.get(q.set) ?? 0) + 1);
+  const set = [...sizes].sort((a, b) => a[1] - b[1])[0]?.[0];
+  p.set = set ?? `${code}1`;
+  rest.splice((set ? rest.map(q => q.set).lastIndexOf(set) : rest.length - 1) + 1, 0, p);
+  return rest;
+}
+/** Set letters by role. */
+export const SET_KIND: Record<Role, string> = { WK: 'WK', BAT: 'BA', AR: 'AL', PACE: 'FA', SPIN: 'SP' };
+
+const NOTE = 'Guessed capped/uncapped statuses were then corrected from the official 2022 list (2022) or from Cricsheet scorecards of matches before the auction; Afghan and Associate players are left as guessed.';
+const CAP_NOTE = 'Some statuses come from the date of the player’s first international (Wikipedia, or Cricsheet scorecards), each with its source in scripts/data/status.ts.';
+
+/** Applies STATUS_FIX and CAPS to the built seasons in place: status, set and lot numbers. Then run `npm run data:ratings`, because standing is part of a rating. */
 export function fixStatuses(outDir: string, seasons: number[]): string[] {
   const log: string[] = [];
   for (const y of seasons) {
-    const fix = STATUS_FIX[y];
-    if (!fix) continue;
+    const fix = STATUS_FIX[y] ?? {};
     const file = join(outDir, String(y), 'pool.json');
+    const meta = join(outDir, String(y), 'season.json'), season = JSON.parse(readFileSync(meta, 'utf8')) as { auctionDate: string; sources: { notes: string[] } };
     let pool = JSON.parse(readFileSync(file, 'utf8')) as PoolPlayer[];
     const want = new Map<string, Status>([...(fix.capped ?? []).map(id => [id, 'capped'] as const), ...(fix.uncapped ?? []).map(id => [id, 'uncapped'] as const)]);
+    for (const p of pool) { const s = capStatus(p.id, y, season.auctionDate); if (s) want.set(p.id, s); }
     const wrong = pool.filter(p => want.has(p.id) && p.status !== want.get(p.id));
     for (const p of wrong) {
       p.status = want.get(p.id)!;
-      const kind = /^M\d/.test(p.set) ? { WK: 'WK', BAT: 'BA', AR: 'AL', PACE: 'FA', SPIN: 'SP' }[p.role] : p.set.replace(/^U|\d+$/g, '');
-      const code = (p.status === 'uncapped' ? 'U' : '') + kind;
-      pool = pool.filter(q => q !== p);
-      const sizes = new Map<string, number>();
-      for (const q of pool) if (q.set.replace(/\d+$/, '') === code) sizes.set(q.set, (sizes.get(q.set) ?? 0) + 1);
-      const set = [...sizes].sort((a, b) => a[1] - b[1])[0]?.[0];
-      p.set = set ?? `${code}1`;
-      const last = set ? pool.map(q => q.set).lastIndexOf(set) : pool.length - 1;
-      pool.splice(last + 1, 0, p);
+      const kind = /^M\d/.test(p.set) ? SET_KIND[p.role] : p.set.replace(/^U|\d+$/g, '');
+      pool = toSet(pool, p, (p.status === 'uncapped' ? 'U' : '') + kind);
     }
     if (!wrong.length) continue;
     pool.forEach((p, i) => { p.lot = i + 1; });
     writeFileSync(file, JSON.stringify(pool, null, 2) + '\n');
-    const meta = join(outDir, String(y), 'season.json'), season = JSON.parse(readFileSync(meta, 'utf8')) as { sources: { notes: string[] } };
-    if (!season.sources.notes.includes(NOTE)) { season.sources.notes.push(NOTE); writeFileSync(meta, JSON.stringify(season, null, 2) + '\n'); }
+    const notes = [...(wrong.some(p => !CAPS[p.id]) ? [NOTE] : []), ...(wrong.some(p => CAPS[p.id]) ? [CAP_NOTE] : [])].filter(n => !season.sources.notes.includes(n));
+    if (notes.length) { season.sources.notes.push(...notes); writeFileSync(meta, JSON.stringify(season, null, 2) + '\n'); }
     log.push(`${y}: ${wrong.length} statuses corrected`);
   }
   return log;

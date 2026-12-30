@@ -8,6 +8,7 @@ import { RTM_MS } from '../src/room/protocol';
 import { makeFixtures, simulateSeasons } from '../src/sim/season';
 import { FULL_NAMES } from '../scripts/data/names';
 import { clash, pinned } from '../scripts/data/people';
+import { CAPS, capStatus, LISTED_FROM } from '../scripts/data/status';
 import { nameScore, norm } from '../scripts/data/sources';
 
 describe('season data', () => {
@@ -507,5 +508,56 @@ describe('player identity', () => {
     expect(roleIn(2014, 'imran-tahir')).toBe('SPIN');
     expect(roleIn(2018, 'ish-sodhi')).toBe('SPIN');
     expect(roleIn(2025, 'akash-singh')).toBe('PACE');
+  });
+
+  // What each list says of a player: the pool, the retained players (roles only) and last season's squads.
+  type Row = { id: string; year: number; where: string; role: string; status?: string };
+  const rows: Row[] = availableSeasons.slice().sort().flatMap(year => {
+    const read = <T,>(f: string) => JSON.parse(readFileSync(`data/seasons/${year}/${f}`, 'utf8')) as T;
+    const row = (where: string) => (p: { id: string; role: string; status?: string }): Row => ({ id: p.id, year, where, role: p.role, status: p.status });
+    return [
+      ...read<Row[]>('pool.json').map(row('pool')),
+      ...read<{ id: string; retained: Row[] }[]>('teams.json').flatMap(t => t.retained.map(row(`${t.id} retained`))),
+      ...Object.entries(read<{ teams: Record<string, { players: Row[] }> }>('squads.json').teams).flatMap(([t, q]) => q.players.map(row(`${t} squad`))),
+    ];
+  });
+  const byPlayer = new Map<string, Row[]>();
+  for (const r of rows) byPlayer.set(r.id, [...(byPlayer.get(r.id) ?? []), r]);
+  const EARLY = 2013; // the seasons checked by hand, 2008 to this one
+
+  it('2008–2013: nobody is uncapped after being capped, or against the date of his first cap', () => {
+    const wrong: string[] = [];
+    for (const list of byPlayer.values()) for (const r of list) {
+      if (r.year > EARLY || r.status !== 'uncapped') continue;
+      const before = list.find(x => x.status === 'capped' && x.year <= r.year);
+      if (before) wrong.push(`${r.id}: capped in ${before.year} (${before.where}), uncapped in ${r.year} (${r.where})`);
+    }
+    for (const r of rows) {
+      // every pool is corrected from CAPS; squads.json only in the seasons rebuilt since
+      if (!r.status || (r.year > EARLY && r.where !== 'pool')) continue;
+      const want = capStatus(r.id, r.year, getSeasonMeta(r.year).auctionDate);
+      if (want && r.status !== want) wrong.push(`${r.id}: ${r.status} in ${r.year} (${r.where}), first cap ${CAPS[r.id]!.first ?? 'never'}`);
+    }
+    expect(wrong).toEqual([]);
+    for (const [id, c] of Object.entries(CAPS)) {
+      expect(byPlayer.has(id), id).toBe(true);
+      expect(c.first ?? '2000-01-01', id).toMatch(/^\d{4}-\d\d-\d\d$/);
+      expect(c.source, id).toMatch(/wikipedia\.org|cricsheet\.org/);
+    }
+    // from 2025 an Indian five years out of international cricket is uncapped again, so the lists decide
+    expect(capStatus('sachin-tendulkar', LISTED_FROM, '2024-11-24')).toBeUndefined();
+    expect(capStatus('ravindra-jadeja', 2009, '2009-02-06')).toBe('uncapped'); // his first ODI was two days later
+  });
+
+  it('2008–2013: no role contradicts the same player in another season', () => {
+    // labels next to each other (AR and BAT, AR and SPIN, WK and BAT) are a matter of opinion; these three are not
+    const job = (role: string) => (role === 'BAT' || role === 'WK' ? 'bat' : role === 'AR' ? undefined : role);
+    const wrong: string[] = [];
+    for (const list of byPlayer.values()) {
+      const jobs = new Map<string, Row>();
+      for (const r of list) { const j = job(r.role); if (j && !jobs.has(j)) jobs.set(j, r); }
+      if (jobs.size > 1 && list.some(r => r.year <= EARLY)) wrong.push([...jobs.values()].map(r => `${r.id}: ${r.role} in ${r.year} (${r.where})`).join(', '));
+    }
+    expect(wrong).toEqual([]);
   });
 });

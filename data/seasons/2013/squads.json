@@ -131,7 +131,7 @@
      "id": "imtiyaz-ahmed",
      "name": "Imtiyaz Ahmed",
      "country": "India",
-     "role": "BAT",
+     "role": "PACE",
      "overseas": false,
      "status": "uncapped",
      "salaryLakh": 10,
@@ -386,7 +386,7 @@
      "country": "USA",
      "role": "BAT",
      "overseas": true,
-     "status": "capped",
+     "status": "uncapped",
      "salaryLakh": 10,
      "est": true,
      "real": "kept"
@@ -438,7 +438,7 @@
      "country": "India",
      "role": "PACE",
      "overseas": false,
-     "status": "uncapped",
+     "status": "capped",
      "salaryLakh": 10,
      "est": true,
      "real": "left"
@@ -599,7 +599,7 @@
      "country": "India",
      "role": "PACE",
      "overseas": false,
-     "status": "uncapped",
+     "status": "capped",
      "salaryLakh": 10,
      "est": true,
      "real": "kept"
@@ -636,16 +636,6 @@
      "real": "released"
     },
     {
-     "id": "harmeet-singh-bansal",
-     "name": "Harmeet Singh Bansal",
-     "country": "India",
-     "role": "PACE",
-     "overseas": false,
-     "status": "uncapped",
-     "salaryLakh": 10,
-     "real": "left"
-    },
-    {
      "id": "ramesh-powar",
      "name": "Ramesh Powar",
      "country": "India",
@@ -653,6 +643,16 @@
      "overseas": false,
      "status": "capped",
      "salaryLakh": 80,
+     "real": "left"
+    },
+    {
+     "id": "harmeet-singh-bansal",
+     "name": "Harmeet Singh Bansal",
+     "country": "India",
+     "role": "PACE",
+     "overseas": false,
+     "status": "uncapped",
+     "salaryLakh": 10,
      "real": "left"
     },
     {
@@ -807,7 +807,7 @@
      "country": "India",
      "role": "AR",
      "overseas": false,
-     "status": "uncapped",
+     "status": "capped",
      "salaryLakh": 10,
      "real": "kept"
     },
@@ -1056,7 +1056,7 @@
      "country": "South Africa",
      "role": "WK",
      "overseas": true,
-     "status": "capped",
+     "status": "uncapped",
      "salaryLakh": 85,
      "real": "left"
     },
@@ -1064,7 +1064,7 @@
      "id": "robin-peterson",
      "name": "Robin Peterson",
      "country": "South Africa",
-     "role": "BAT",
+     "role": "AR",
      "overseas": true,
      "status": "capped",
      "salaryLakh": 50,
@@ -1096,7 +1096,7 @@
      "country": "Australia",
      "role": "BAT",
      "overseas": true,
-     "status": "capped",
+     "status": "uncapped",
      "salaryLakh": 10,
      "real": "left"
     }
@@ -1192,7 +1192,7 @@
      "country": "India",
      "role": "PACE",
      "overseas": false,
-     "status": "uncapped",
+     "status": "capped",
      "salaryLakh": 10,
      "est": true,
      "real": "kept"
@@ -1268,7 +1268,7 @@
      "country": "India",
      "role": "SPIN",
      "overseas": false,
-     "status": "uncapped",
+     "status": "capped",
      "salaryLakh": 10,
      "est": true,
      "real": "kept"
@@ -1439,7 +1439,7 @@
      "country": "West Indies",
      "role": "AR",
      "overseas": true,
-     "status": "capped",
+     "status": "uncapped",
      "salaryLakh": 25,
      "real": "kept"
     },
@@ -1449,7 +1449,7 @@
      "country": "India",
      "role": "BAT",
      "overseas": false,
-     "status": "uncapped",
+     "status": "capped",
      "salaryLakh": 10,
      "real": "kept"
     },
@@ -1746,7 +1746,7 @@
      "country": "India",
      "role": "BAT",
      "overseas": false,
-     "status": "uncapped",
+     "status": "capped",
      "salaryLakh": 20,
      "real": "kept"
     },
@@ -1931,7 +1931,7 @@
      "country": "South Africa",
      "role": "BAT",
      "overseas": true,
-     "status": "capped",
+     "status": "uncapped",
      "salaryLakh": 10,
      "real": "left"
     },
@@ -2154,7 +2154,7 @@
      "country": "Australia",
      "role": "BAT",
      "overseas": true,
-     "status": "capped",
+     "status": "uncapped",
      "salaryLakh": 35,
      "real": "left"
     },

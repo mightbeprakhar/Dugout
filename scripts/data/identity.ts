@@ -1,5 +1,7 @@
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
+import type { PoolPlayer } from '../../src/engine/types';
+import { SET_KIND, toSet } from './status';
 
 // One player, one id and one name in every season.
 //
@@ -206,6 +208,33 @@ const ROLE: { id: string; season?: number; seasons?: number[]; role: string; why
   { id: 'allah-ghazanfar', season: 2023, role: 'SPIN', why: 'off-spinner (2023 list has him as a pace bowler)' },
   // 2008: bowlers with no IPL record yet defaulted to pace
   ...['harbhajan-singh', 'muttiah-muralitharan', 'anil-kumble', 'shane-warne', 'murali-kartik', 'ramesh-powar'].map(id => ({ id, season: 2008, role: 'SPIN', why: 'spinner; 2008 had no IPL record to read the bowling style from' })),
+  // Bowlers no source gave a role, with no IPL match to read one from: roleFromCs() found nothing and the build
+  // fell back to BAT. Roles from each man's Wikipedia infobox (or its career figures), all read December 2026.
+  { id: 'jerome-taylor', role: 'PACE', why: 'right-arm fast, bowler (en.wikipedia.org/wiki/Jerome_Taylor); PACE in 2011' },
+  { id: 'ankeet-chavan', season: 2008, role: 'SPIN', why: 'slow left-arm orthodox (en.wikipedia.org/wiki/Ankeet_Chavan); SPIN in 2012 and 2013' },
+  { id: 'swapnil-singh', season: 2008, role: 'AR', why: 'slow left-arm orthodox, bowler (en.wikipedia.org/wiki/Swapnil_Singh); all-rounder in the official 2025 list' },
+  { id: 'ajitesh-argal', season: 2008, role: 'PACE', why: 'medium-pace bowler and lower-order batsman (en.wikipedia.org/wiki/Ajitesh_Argal)' },
+  { id: 'neravanda-aiyappa', season: 2008, role: 'PACE', why: 'right-arm medium, 116 first-class wickets in 32 matches (en.wikipedia.org/wiki/Neravanda_Aiyappa)' },
+  { id: 'sarvesh-kumar', season: 2008, role: 'PACE', why: 'right-arm medium, 10 wickets in 7 List A matches (en.wikipedia.org/wiki/Sarvesh_Kumar)' },
+  { id: 'siva-kumar', season: 2008, role: 'AR', why: 'bowling all-rounder, right-arm fast-medium (en.wikipedia.org/wiki/Siva_Kumar)' },
+  { id: 'saurasish-lahiri', season: 2008, role: 'AR', why: 'all-rounder, off-spinner (en.wikipedia.org/wiki/Saurasish_Lahiri)' },
+  { id: 'nuwan-kulasekara', role: 'PACE', why: 'right-arm fast-medium, bowler (en.wikipedia.org/wiki/Nuwan_Kulasekara); PACE in 2012' },
+  { id: 'stuart-broad', role: 'PACE', why: 'right-arm fast-medium, bowler (en.wikipedia.org/wiki/Stuart_Broad)' },
+  { id: 'james-pattinson', role: 'PACE', why: 'right-arm fast-medium, bowler (en.wikipedia.org/wiki/James_Pattinson)' },
+  { id: 'nuwan-pradeep', role: 'PACE', why: 'right-arm fast, bowler (en.wikipedia.org/wiki/Nuwan_Pradeep)' },
+  { id: 'rusty-theron', role: 'PACE', why: 'right-arm fast-medium, bowler (en.wikipedia.org/wiki/Rusty_Theron)' },
+  { id: 'stephen-o-keefe', season: 2011, role: 'AR', why: 'all-rounder, slow left-arm orthodox (en.wikipedia.org/wiki/Steve_O\'Keefe)' },
+  { id: 'robert-frylinck', season: 2011, role: 'AR', why: 'all-rounder, right-arm medium (en.wikipedia.org/wiki/Robert_Frylinck)' },
+  { id: 'imtiyaz-ahmed', role: 'PACE', why: 'right-arm fast-medium, bowler (en.wikipedia.org/wiki/Imtiyaz_Ahmed)' },
+  { id: 'abu-nechim', role: 'PACE', why: 'right-arm fast-medium, bowler (en.wikipedia.org/wiki/Abu_Nechim); PACE in 2011-2014' },
+  // under the 12 balls a match roleFromCs() asks of a bowler
+  { id: 'robin-peterson', season: 2012, role: 'AR', why: 'all-rounder, slow left-arm orthodox (en.wikipedia.org/wiki/Robin_Peterson)' },
+  // spinners listed as pace
+  { id: 'abdur-razzak', season: 2008, role: 'SPIN', why: 'slow left-arm orthodox (IPL player table to 2017)' },
+  { id: 'nathan-mccullum', role: 'SPIN', why: 'off-spinner (en.wikipedia.org/wiki/Nathan_McCullum)' },
+  { id: 'akila-dananjaya', role: 'SPIN', why: 'off-break and leg-break bowler (en.wikipedia.org/wiki/Akila_Dananjaya)' },
+  { id: 'ankit-sharma', season: 2014, role: 'SPIN', why: 'slow left-arm orthodox (en.wikipedia.org/wiki/Ankit_Sharma_(cricketer)); SPIN in 2013 and 2015' },
+  { id: 'rahul-sharma', role: 'SPIN', why: 'leg-spinner (en.wikipedia.org/wiki/Rahul_Sharma_(cricketer,_born_1986)); SPIN in 2012-2014' },
   { id: 'harmeet-singh-bansal', role: 'PACE', why: 'right-arm medium-fast' },
   { id: 'amit-singh', role: 'PACE', why: 'right-arm medium-fast (IPL player table to 2017)' },
   { id: 'brad-hogg', season: 2012, role: 'SPIN', why: 'left-arm wrist spinner' },
@@ -225,7 +254,8 @@ const ROLE: { id: string; season?: number; seasons?: number[]; role: string; why
   { id: 'akash-singh', seasons: [2020, 2021, 2022, 2023, 2024, 2025, 2026, 2027], role: 'PACE', why: 'left-arm seamer; a spinner of the same name gave him a spin style' },
   { id: 'lalit-yadav', season: 2027, role: 'AR', why: 'off-spinning all-rounder, as in 2025 and 2026' },
 ];
-const roleFor = (id: string, y: number) => ROLE.find(r => r.id === id && (r.season === y || r.seasons?.includes(y) || (r.season === undefined && !r.seasons)));
+/** The corrected role for a player in a season. build-seasons.ts asks before it arranges the sets and measures skills; unifyPlayers() puts it into registers already built. */
+export const roleFor = (id: string, y: number) => ROLE.find(r => r.id === id && (r.season === y || r.seasons?.includes(y) || (r.season === undefined && !r.seasons)));
 
 export const CANON = new Map<string, { id: string; name: string }>();
 for (const [id, name, also] of GROUPS) for (const v of [id, ...also]) CANON.set(v, { id, name });
@@ -262,10 +292,18 @@ export function unifyPlayers(outDir: string, seasons: number[]): string[] {
 
     const poolRaw = raw('pool.json'), teamsRaw = raw('teams.json'), resRaw = raw('results.json'), statsRaw = raw('stats.json');
     let pool = read<Named[]>('pool.json');
+    const listed = new Map(pool.map(p => [p, p.role]));
     const teams = read<{ id: string; retained: Named[] }[]>('teams.json');
     let results = read<{ playerId: string; team: string; priceLakh: number }[]>('results.json');
     const stats = read<Record<string, Stat>>('stats.json');
     for (const p of pool) fix(p);
+    // a corrected role moves him to a set of that kind; a spinner may stay in a pace set, as in most of our sources' lists
+    for (const [p, was] of listed) if (p.role !== was && 'set' in p) {
+      const q = p as unknown as PoolPlayer, kind = q.set.replace(/^U|\d+$/g, '');
+      if (/^M\d/.test(q.set) || kind === SET_KIND[q.role] || (q.role === 'SPIN' && kind === 'FA')) continue;
+      pool = toSet(pool as unknown as PoolPlayer[], q, (q.set.startsWith('U') ? 'U' : '') + SET_KIND[q.role]) as unknown as Named[];
+      pool.forEach((x, i) => { (x as unknown as PoolPlayer).lot = i + 1; });
+    }
     for (const t of teams) for (const p of t.retained) fix(p);
     for (const r of results) r.playerId = rename.get(r.playerId) ?? r.playerId;
 
@@ -314,6 +352,13 @@ export function unifyPlayers(outDir: string, seasons: number[]): string[] {
       for (const id of dropped) delete t20[id];
       for (const s of SAME) if (s.season === y) delete t20[s.id];
       save('t20.json', t20Raw, t20, true);
+    }
+    // last season's squads copy the roles, so they follow without a rebuild (build-squads.ts, which runs after a full build)
+    if (existsSync(join(dir, 'squads.json'))) {
+      const squadsRaw = raw('squads.json'), squads = JSON.parse(squadsRaw) as { teams: Record<string, { players: Named[] }> };
+      let moved = false;
+      for (const t of Object.values(squads.teams)) for (const p of t.players) { const role = roleFor(p.id, y); if (role && p.role !== role.role) { p.role = role.role; moved = true; } }
+      if (moved) writeFileSync(join(dir, 'squads.json'), JSON.stringify(squads, null, 1) + '\n');
     }
     save('pool.json', poolRaw, pool);
     save('teams.json', teamsRaw, teams);

@@ -1,11 +1,13 @@
 // Last season's squads and this season's retention rules, for the retention round.
 //
-//   npm run data:squads -- <sources-dir>
+//   npm run data:squads -- <sources-dir> [2009,2010,...]
 //
 // For every season from 2009 on, writes data/seasons/<y>/squads.json: each franchise's squad at the
 // end of the season before, with each player's contract salary (lakh), role, overseas flag and
 // capped status as of this auction, and what really happened to him (kept, released, traded, left).
 // It also writes the season's retention rules into season.json (retention) and its notes.
+// Seasons given: only their files are written; the contracts behind them are always worked out from 2008 on.
+// Run it again after any change to a pool's status or role (status.ts, identity.ts): squads.json copies both.
 //
 // Contracts: the previous season's auction price for players it bought; for retained players, their
 // retention price where the auction ledger has it, else the salary they were already on. Prices
@@ -19,9 +21,11 @@ import type { PoolPlayer, RealResult, RetentionRules, Role, SeasonData, SquadPla
 import { pickCosts } from '../../src/engine/retention';
 import { franchiseOf, norm, readCsv, slug } from './sources';
 import { CANON } from './identity';
+import { CAPS, capStatus, LISTED_FROM } from './status';
 
 const SRC = process.argv[2];
-if (!SRC) { console.error('usage: tsx scripts/data/build-squads.ts <sources-dir>'); process.exit(1); }
+if (!SRC) { console.error('usage: tsx scripts/data/build-squads.ts <sources-dir> [seasons]'); process.exit(1); }
+const ONLY = process.argv[3]?.split(',').map(Number);
 const OUT = join(import.meta.dirname, '../../data/seasons');
 const LEDGER_FILE = join(SRC, 'Akshitha133_ipl-moneyball/data/ipl_auction_cleaned_v2.csv');
 
@@ -79,7 +83,7 @@ const MINI_CAP: Record<number, { lakh: number; source: string }> = {
 interface Season {
   season: number; type: 'mini' | 'mega';
   teams: TeamSeason[]; pool: PoolPlayer[]; results: RealResult[]; rules: SeasonData['rules'];
-  seasonFile: Record<string, unknown> & { sources: Record<string, unknown> & { notes?: string[] } };
+  seasonFile: Record<string, unknown> & { auctionDate: string; sources: Record<string, unknown> & { notes?: string[] } };
 }
 const years = Array.from({ length: 20 }, (_, i) => 2008 + i);
 const read = <T,>(y: number, f: string): T => JSON.parse(readFileSync(join(OUT, String(y), f), 'utf8')) as T;
@@ -172,6 +176,8 @@ const STATUS: { id: string; season: number; status: Status; why: string }[] = [
 function statusOf(id: string, y: number, f: Facts | undefined, retainLakh: number | undefined, salaryLakh: number | undefined, rules?: RetentionRules): { status: Status; guessed: boolean } {
   const fixed = STATUS.find(x => x.id === id && x.season === y);
   if (fixed) return { status: fixed.status, guessed: false };
+  const known = capStatus(id, y, seasons.get(y)!.seasonFile.auctionDate);
+  if (known) return { status: known, guessed: false };
   const m = facts.get(id);
   const now = m?.get(y)?.status;
   if (now) return { status: now, guessed: false };
@@ -192,9 +198,11 @@ function statusOf(id: string, y: number, f: Facts | undefined, retainLakh: numbe
 
 const summary: string[] = [];
 // 2008 has no last season: an empty file keeps every bundle the same shape.
-writeFileSync(join(OUT, '2008', 'squads.json'), JSON.stringify({ season: 2008, teams: {} }) + '\n');
-addToBundle(2008);
-for (const y of years.slice(1)) {
+if (!ONLY || ONLY.includes(2008)) {
+  writeFileSync(join(OUT, '2008', 'squads.json'), JSON.stringify({ season: 2008, teams: {} }) + '\n');
+  addToBundle(2008);
+}
+for (const y of years.slice(1).filter(y => !ONLY || ONLY.includes(y))) {
   const s = seasons.get(y)!;
   const R = RULES[y];
   const rules: RetentionRules = s.type === 'mega' ? R?.rules ?? { kind: 'mega' } : { kind: 'mini', ...(MINI_CAP[y] ? { capLakh: MINI_CAP[y]!.lakh } : {}) };
@@ -202,7 +210,7 @@ for (const y of years.slice(1)) {
   for (const t of s.teams) for (const r of t.retained) keptBy.set(r.id, t.id);
   const inPool = new Set(s.pool.map(p => p.id));
   const teams: Record<string, TeamSquad> = {};
-  let est = 0, guessed = 0, players = 0, newTeams: string[] = [];
+  let est = 0, guessed = 0, dated = 0, players = 0, newTeams: string[] = [];
   for (const t of s.teams) {
     const from = source(y, t.id);
     if (!from) { newTeams.push(t.id); continue; }
@@ -221,6 +229,7 @@ for (const y of years.slice(1)) {
       const salary = tradedIn && kp ? kp.lakh : c?.salaryLakh;
       const st = statusOf(id, y, f, retainLakh, salary, rules);
       if (st.guessed) guessed++;
+      if (CAPS[id] && y < LISTED_FROM) dated++;
       const isEst = salary == null || (!tradedIn && c?.est);
       if (isEst) est++;
       const real: SquadPlayer['real'] = realKept ? 'kept' : keptBy.has(id) ? 'traded' : inPool.has(id) ? 'released' : 'left';
@@ -254,6 +263,7 @@ for (const y of years.slice(1)) {
     `Retention round squads: each franchise’s ${y - 1} squad${y === 2018 ? ' (Chennai and Rajasthan: their 2015 squads, back from suspension)' : ''} at the end of the ${y - 1} auction, with that auction’s prices and retained players’ contracts (auction ledger; Wikipedia personnel lists).`,
     `Each team’s working cap is its real purse plus what its real retentions cost under these rules, so keeping the real players gives the real purse: ${caps}.${rules.capLakh ? ` The official cap was ₹${rules.capLakh / 100} Cr.` : ' Our sources give no official cap for this season.'}`,
     ...(est ? [`Retention round gaps: ${est} of ${players} contract salaries are not in our sources and are set at the minimum price; ${guessed} capped/uncapped statuses are guessed from salary.`] : guessed ? [`Retention round gaps: ${guessed} capped/uncapped statuses are guessed from salary.`] : []),
+    ...(dated ? [`Retention round statuses: ${dated} come from the date of the player’s first international (Wikipedia, or Cricsheet scorecards), each with its source in scripts/data/status.ts.`] : []),
     ...(newTeams.length ? [`New this season, with no squad to retain from: ${newTeams.join(', ')} (they keep their real picks).`] : []),
     'Players traded before the auction show on their old team but can only be kept by the team that traded for them; players not in this auction at all (retired, injured or unlisted) cannot be released into it. Ages are not in our sources, so the AI’s own retention choices go on rating, role and salary.',
   ];

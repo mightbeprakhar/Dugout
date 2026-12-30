@@ -1630,18 +1630,18 @@
     }
   },
   {
-    "id": "piyush-chawla",
+    "id": "rahul-sharma",
     "lot": 106,
     "set": "SP2",
-    "name": "Piyush Chawla",
+    "name": "Rahul Sharma",
     "country": "India",
     "overseas": false,
     "role": "SPIN",
     "status": "capped",
-    "basePriceLakh": 100,
+    "basePriceLakh": 150,
     "ver": {
-      "from": 2014,
-      "to": 2016
+      "from": 2009,
+      "to": 2011
     }
   },
   {
@@ -1660,8 +1660,23 @@
     }
   },
   {
-    "id": "tabraiz-shamsi",
+    "id": "nathan-mccullum",
     "lot": 108,
+    "set": "SP2",
+    "name": "Nathan McCullum",
+    "country": "New Zealand",
+    "overseas": true,
+    "role": "SPIN",
+    "status": "capped",
+    "basePriceLakh": 100,
+    "ver": {
+      "from": 2009,
+      "to": 2011
+    }
+  },
+  {
+    "id": "tabraiz-shamsi",
+    "lot": 109,
     "set": "SP2",
     "name": "Tabraiz Shamsi",
     "country": "South Africa",
@@ -1676,7 +1691,7 @@
   },
   {
     "id": "adil-rashid",
-    "lot": 109,
+    "lot": 110,
     "set": "SP2",
     "name": "Adil Rashid",
     "country": "England",
@@ -1691,7 +1706,7 @@
   },
   {
     "id": "kuldeep-yadav",
-    "lot": 110,
+    "lot": 111,
     "set": "SP2",
     "name": "Kuldeep Yadav",
     "country": "India",
@@ -1702,21 +1717,6 @@
     "ver": {
       "from": 2023,
       "to": 2025
-    }
-  },
-  {
-    "id": "maheesh-theekshana",
-    "lot": 111,
-    "set": "SP2",
-    "name": "Maheesh Theekshana",
-    "country": "Sri Lanka",
-    "overseas": true,
-    "role": "SPIN",
-    "status": "capped",
-    "basePriceLakh": 100,
-    "ver": {
-      "from": 2021,
-      "to": 2023
     }
   },
   {
@@ -2347,8 +2347,23 @@
     }
   },
   {
-    "id": "keshav-maharaj",
+    "id": "akila-dananjaya",
     "lot": 153,
+    "set": "SP3",
+    "name": "Akila Dananjaya",
+    "country": "Sri Lanka",
+    "overseas": true,
+    "role": "SPIN",
+    "status": "capped",
+    "basePriceLakh": 75,
+    "ver": {
+      "from": 2018,
+      "to": 2020
+    }
+  },
+  {
+    "id": "keshav-maharaj",
+    "lot": 154,
     "set": "SP3",
     "name": "Keshav Maharaj",
     "country": "South Africa",
@@ -2363,54 +2378,8 @@
     }
   },
   {
-    "id": "suraj-randiv",
-    "lot": 154,
-    "set": "SP3",
-    "name": "Suraj Randiv",
-    "country": "Sri Lanka",
-    "overseas": true,
-    "role": "SPIN",
-    "status": "capped",
-    "basePriceLakh": 50,
-    "ver": {
-      "from": 2010,
-      "to": 2012
-    }
-  },
-  {
-    "id": "ramesh-powar",
-    "lot": 155,
-    "set": "SP3",
-    "name": "Ramesh Powar",
-    "country": "India",
-    "overseas": false,
-    "role": "SPIN",
-    "status": "capped",
-    "basePriceLakh": 30,
-    "ver": {
-      "from": 2008,
-      "to": 2010
-    }
-  },
-  {
-    "id": "vijayakanth-viyaskanth",
-    "lot": 156,
-    "set": "SP3",
-    "name": "Vijayakanth Viyaskanth",
-    "country": "Sri Lanka",
-    "overseas": true,
-    "role": "SPIN",
-    "status": "capped",
-    "basePriceLakh": 30,
-    "ver": {
-      "from": 2024,
-      "to": 2024,
-      "whole": true
-    }
-  },
-  {
     "id": "roelof-van-der-merwe",
-    "lot": 157,
+    "lot": 155,
     "set": "SP3",
     "name": "Roelof van der Merwe",
     "country": "South Africa",
@@ -2425,7 +2394,7 @@
   },
   {
     "id": "akeal-hosein",
-    "lot": 158,
+    "lot": 156,
     "set": "SP3",
     "name": "Akeal Hosein",
     "country": "West Indies",
@@ -2440,7 +2409,7 @@
   },
   {
     "id": "brad-hogg",
-    "lot": 159,
+    "lot": 157,
     "set": "SP3",
     "name": "Brad Hogg",
     "country": "Australia",
@@ -2455,7 +2424,7 @@
   },
   {
     "id": "karn-sharma",
-    "lot": 160,
+    "lot": 158,
     "set": "SP3",
     "name": "Karn Sharma",
     "country": "India",
@@ -2469,8 +2438,23 @@
     }
   },
   {
+    "id": "piyush-chawla",
+    "lot": 159,
+    "set": "SP3",
+    "name": "Piyush Chawla",
+    "country": "India",
+    "overseas": false,
+    "role": "SPIN",
+    "status": "capped",
+    "basePriceLakh": 100,
+    "ver": {
+      "from": 2014,
+      "to": 2016
+    }
+  },
+  {
     "id": "allah-ghazanfar",
-    "lot": 161,
+    "lot": 160,
     "set": "SP3",
     "name": "Allah Ghazanfar",
     "country": "Afghanistan",
@@ -2484,18 +2468,33 @@
     }
   },
   {
-    "id": "murali-kartik",
-    "lot": 162,
+    "id": "maheesh-theekshana",
+    "lot": 161,
     "set": "SP3",
-    "name": "Murali Kartik",
-    "country": "India",
-    "overseas": false,
+    "name": "Maheesh Theekshana",
+    "country": "Sri Lanka",
+    "overseas": true,
     "role": "SPIN",
     "status": "capped",
-    "basePriceLakh": 30,
+    "basePriceLakh": 100,
     "ver": {
-      "from": 2008,
-      "to": 2010
+      "from": 2021,
+      "to": 2023
+    }
+  },
+  {
+    "id": "abdur-razzak",
+    "lot": 162,
+    "set": "SP3",
+    "name": "Abdur Razzak",
+    "country": "Bangladesh",
+    "overseas": true,
+    "role": "SPIN",
+    "status": "capped",
+    "basePriceLakh": 75,
+    "ver": {
+      "from": 2011,
+      "to": 2013
     }
   },
   {
@@ -2894,24 +2893,8 @@
     }
   },
   {
-    "id": "davy-jacobs",
-    "lot": 189,
-    "set": "WK4",
-    "name": "Davy Jacobs",
-    "country": "South Africa",
-    "overseas": true,
-    "role": "WK",
-    "status": "capped",
-    "basePriceLakh": 30,
-    "ver": {
-      "from": 2011,
-      "to": 2013,
-      "whole": true
-    }
-  },
-  {
     "id": "litton-das",
-    "lot": 190,
+    "lot": 189,
     "set": "WK4",
     "name": "Litton Das",
     "country": "Bangladesh",
@@ -2926,7 +2909,7 @@
   },
   {
     "id": "debabrata-das",
-    "lot": 191,
+    "lot": 190,
     "set": "WK4",
     "name": "Debabrata Das",
     "country": "India",
@@ -2942,7 +2925,7 @@
   },
   {
     "id": "manvinder-bisla",
-    "lot": 192,
+    "lot": 191,
     "set": "WK4",
     "name": "Manvinder Bisla",
     "country": "India",
@@ -2957,7 +2940,7 @@
   },
   {
     "id": "matheesha-pathirana",
-    "lot": 193,
+    "lot": 192,
     "set": "FA4",
     "name": "Matheesha Pathirana",
     "country": "Sri Lanka",
@@ -2972,7 +2955,7 @@
   },
   {
     "id": "trent-boult",
-    "lot": 194,
+    "lot": 193,
     "set": "FA4",
     "name": "Trent Boult",
     "country": "New Zealand",
@@ -2987,7 +2970,7 @@
   },
   {
     "id": "rp-singh",
-    "lot": 195,
+    "lot": 194,
     "set": "FA4",
     "name": "RP Singh",
     "country": "India",
@@ -2998,6 +2981,21 @@
     "ver": {
       "from": 2007,
       "to": 2009
+    }
+  },
+  {
+    "id": "morne-morkel",
+    "lot": 195,
+    "set": "FA4",
+    "name": "Morne Morkel",
+    "country": "South Africa",
+    "overseas": true,
+    "role": "PACE",
+    "status": "capped",
+    "basePriceLakh": 100,
+    "ver": {
+      "from": 2010,
+      "to": 2012
     }
   },
   {
@@ -3092,23 +3090,85 @@
     }
   },
   {
-    "id": "nathan-mccullum",
+    "id": "ramesh-powar",
     "lot": 202,
-    "set": "FA4",
-    "name": "Nathan McCullum",
-    "country": "New Zealand",
-    "overseas": true,
-    "role": "PACE",
+    "set": "SP4",
+    "name": "Ramesh Powar",
+    "country": "India",
+    "overseas": false,
+    "role": "SPIN",
     "status": "capped",
-    "basePriceLakh": 100,
+    "basePriceLakh": 30,
     "ver": {
-      "from": 2009,
-      "to": 2011
+      "from": 2008,
+      "to": 2010
+    }
+  },
+  {
+    "id": "murali-kartik",
+    "lot": 203,
+    "set": "SP4",
+    "name": "Murali Kartik",
+    "country": "India",
+    "overseas": false,
+    "role": "SPIN",
+    "status": "capped",
+    "basePriceLakh": 30,
+    "ver": {
+      "from": 2008,
+      "to": 2010
+    }
+  },
+  {
+    "id": "vijayakanth-viyaskanth",
+    "lot": 204,
+    "set": "SP4",
+    "name": "Vijayakanth Viyaskanth",
+    "country": "Sri Lanka",
+    "overseas": true,
+    "role": "SPIN",
+    "status": "capped",
+    "basePriceLakh": 30,
+    "ver": {
+      "from": 2024,
+      "to": 2024,
+      "whole": true
+    }
+  },
+  {
+    "id": "sunil-joshi",
+    "lot": 205,
+    "set": "SP4",
+    "name": "Sunil Joshi",
+    "country": "India",
+    "overseas": false,
+    "role": "SPIN",
+    "status": "capped",
+    "basePriceLakh": 30,
+    "ver": {
+      "from": 2008,
+      "to": 2008,
+      "whole": true
+    }
+  },
+  {
+    "id": "suraj-randiv",
+    "lot": 206,
+    "set": "SP4",
+    "name": "Suraj Randiv",
+    "country": "Sri Lanka",
+    "overseas": true,
+    "role": "SPIN",
+    "status": "capped",
+    "basePriceLakh": 50,
+    "ver": {
+      "from": 2010,
+      "to": 2012
     }
   },
   {
     "id": "manish-pandey",
-    "lot": 203,
+    "lot": 207,
     "set": "BA5",
     "name": "Manish Pandey",
     "country": "India",
@@ -3123,7 +3183,7 @@
   },
   {
     "id": "marcus-stoinis",
-    "lot": 204,
+    "lot": 208,
     "set": "BA5",
     "name": "Marcus Stoinis",
     "country": "Australia",
@@ -3138,7 +3198,7 @@
   },
   {
     "id": "tristan-stubbs",
-    "lot": 205,
+    "lot": 209,
     "set": "BA5",
     "name": "Tristan Stubbs",
     "country": "South Africa",
@@ -3153,7 +3213,7 @@
   },
   {
     "id": "shivnarine-chanderpaul",
-    "lot": 206,
+    "lot": 210,
     "set": "BA5",
     "name": "Shivnarine Chanderpaul",
     "country": "West Indies",
@@ -3170,7 +3230,7 @@
   },
   {
     "id": "dewald-brevis",
-    "lot": 207,
+    "lot": 211,
     "set": "BA5",
     "name": "Dewald Brevis",
     "country": "South Africa",
@@ -3185,7 +3245,7 @@
   },
   {
     "id": "robin-uthappa",
-    "lot": 208,
+    "lot": 212,
     "set": "BA5",
     "name": "Robin Uthappa",
     "country": "India",
@@ -3200,7 +3260,7 @@
   },
   {
     "id": "cameron-green",
-    "lot": 209,
+    "lot": 213,
     "set": "BA5",
     "name": "Cameron Green",
     "country": "Australia",
@@ -3215,7 +3275,7 @@
   },
   {
     "id": "owais-shah",
-    "lot": 210,
+    "lot": 214,
     "set": "BA5",
     "name": "Owais Shah",
     "country": "England",
@@ -3230,7 +3290,7 @@
   },
   {
     "id": "alex-hales",
-    "lot": 211,
+    "lot": 215,
     "set": "BA5",
     "name": "Alex Hales",
     "country": "England",
@@ -3245,7 +3305,7 @@
   },
   {
     "id": "lendl-simmons",
-    "lot": 212,
+    "lot": 216,
     "set": "BA5",
     "name": "Lendl Simmons",
     "country": "West Indies",
@@ -3260,7 +3320,7 @@
   },
   {
     "id": "duan-jansen",
-    "lot": 213,
+    "lot": 217,
     "set": "AL5",
     "name": "Duan Jansen",
     "country": "South Africa",
@@ -3275,7 +3335,7 @@
   },
   {
     "id": "krunal-pandya",
-    "lot": 214,
+    "lot": 218,
     "set": "AL5",
     "name": "Krunal Pandya",
     "country": "India",
@@ -3290,7 +3350,7 @@
   },
   {
     "id": "liam-livingstone",
-    "lot": 215,
+    "lot": 219,
     "set": "AL5",
     "name": "Liam Livingstone",
     "country": "England",
@@ -3305,7 +3365,7 @@
   },
   {
     "id": "karim-janat",
-    "lot": 216,
+    "lot": 220,
     "set": "AL5",
     "name": "Karim Janat",
     "country": "Afghanistan",
@@ -3320,7 +3380,7 @@
   },
   {
     "id": "dwayne-bravo",
-    "lot": 217,
+    "lot": 221,
     "set": "AL5",
     "name": "Dwayne Bravo",
     "country": "West Indies",
@@ -3335,7 +3395,7 @@
   },
   {
     "id": "daryl-mitchell",
-    "lot": 218,
+    "lot": 222,
     "set": "AL5",
     "name": "Daryl Mitchell",
     "country": "New Zealand",
@@ -3350,7 +3410,7 @@
   },
   {
     "id": "azhar-mahmood",
-    "lot": 219,
+    "lot": 223,
     "set": "AL5",
     "name": "Azhar Mahmood",
     "country": "Pakistan",
@@ -3365,7 +3425,7 @@
   },
   {
     "id": "albie-morkel",
-    "lot": 220,
+    "lot": 224,
     "set": "AL5",
     "name": "Albie Morkel",
     "country": "South Africa",
@@ -3380,7 +3440,7 @@
   },
   {
     "id": "farhaan-behardien",
-    "lot": 221,
+    "lot": 225,
     "set": "AL5",
     "name": "Farhaan Behardien",
     "country": "South Africa",
@@ -3396,7 +3456,7 @@
   },
   {
     "id": "andrew-flintoff",
-    "lot": 222,
+    "lot": 226,
     "set": "AL5",
     "name": "Andrew Flintoff",
     "country": "England",
@@ -3412,7 +3472,7 @@
   },
   {
     "id": "fazalhaq-farooqi",
-    "lot": 223,
+    "lot": 227,
     "set": "FA5",
     "name": "Fazalhaq Farooqi",
     "country": "Afghanistan",
@@ -3427,7 +3487,7 @@
   },
   {
     "id": "mohammad-asif",
-    "lot": 224,
+    "lot": 228,
     "set": "FA5",
     "name": "Mohammad Asif",
     "country": "Pakistan",
@@ -3442,7 +3502,7 @@
   },
   {
     "id": "harshal-patel",
-    "lot": 225,
+    "lot": 229,
     "set": "FA5",
     "name": "Harshal Patel",
     "country": "India",
@@ -3457,7 +3517,7 @@
   },
   {
     "id": "jhye-richardson",
-    "lot": 226,
+    "lot": 230,
     "set": "FA5",
     "name": "Jhye Richardson",
     "country": "Australia",
@@ -3472,7 +3532,7 @@
   },
   {
     "id": "mohammed-siraj",
-    "lot": 227,
+    "lot": 231,
     "set": "FA5",
     "name": "Mohammed Siraj",
     "country": "India",
@@ -3487,7 +3547,7 @@
   },
   {
     "id": "nathan-ellis",
-    "lot": 228,
+    "lot": 232,
     "set": "FA5",
     "name": "Nathan Ellis",
     "country": "Australia",
@@ -3501,23 +3561,24 @@
     }
   },
   {
-    "id": "morne-morkel",
-    "lot": 229,
+    "id": "shoaib-akhtar",
+    "lot": 233,
     "set": "FA5",
-    "name": "Morne Morkel",
-    "country": "South Africa",
+    "name": "Shoaib Akhtar",
+    "country": "Pakistan",
     "overseas": true,
     "role": "PACE",
     "status": "capped",
     "basePriceLakh": 100,
     "ver": {
-      "from": 2010,
-      "to": 2012
+      "from": 2006,
+      "to": 2010,
+      "whole": true
     }
   },
   {
     "id": "kane-richardson",
-    "lot": 230,
+    "lot": 234,
     "set": "FA5",
     "name": "Kane Richardson",
     "country": "Australia",
@@ -3532,7 +3593,7 @@
   },
   {
     "id": "oshane-thomas",
-    "lot": 231,
+    "lot": 235,
     "set": "FA5",
     "name": "Oshane Thomas",
     "country": "West Indies",
@@ -3547,7 +3608,7 @@
   },
   {
     "id": "jacob-duffy",
-    "lot": 232,
+    "lot": 236,
     "set": "FA5",
     "name": "Jacob Duffy",
     "country": "New Zealand",
@@ -3562,7 +3623,7 @@
   },
   {
     "id": "rilee-rossouw",
-    "lot": 233,
+    "lot": 237,
     "set": "BA6",
     "name": "Rilee Rossouw",
     "country": "South Africa",
@@ -3577,7 +3638,7 @@
   },
   {
     "id": "eoin-morgan",
-    "lot": 234,
+    "lot": 238,
     "set": "BA6",
     "name": "Eoin Morgan",
     "country": "England",
@@ -3592,7 +3653,7 @@
   },
   {
     "id": "david-hussey",
-    "lot": 235,
+    "lot": 239,
     "set": "BA6",
     "name": "David Hussey",
     "country": "Australia",
@@ -3607,7 +3668,7 @@
   },
   {
     "id": "luke-ronchi",
-    "lot": 236,
+    "lot": 240,
     "set": "BA6",
     "name": "Luke Ronchi",
     "country": "Australia",
@@ -3622,7 +3683,7 @@
   },
   {
     "id": "will-jacks",
-    "lot": 237,
+    "lot": 241,
     "set": "BA6",
     "name": "Will Jacks",
     "country": "England",
@@ -3637,7 +3698,7 @@
   },
   {
     "id": "venkatesh-iyer",
-    "lot": 238,
+    "lot": 242,
     "set": "BA6",
     "name": "Venkatesh Iyer",
     "country": "India",
@@ -3652,7 +3713,7 @@
   },
   {
     "id": "colin-ingram",
-    "lot": 239,
+    "lot": 243,
     "set": "BA6",
     "name": "Colin Ingram",
     "country": "South Africa",
@@ -3667,7 +3728,7 @@
   },
   {
     "id": "rassie-van-der-dussen",
-    "lot": 240,
+    "lot": 244,
     "set": "BA6",
     "name": "Rassie van der Dussen",
     "country": "South Africa",
@@ -3682,7 +3743,7 @@
   },
   {
     "id": "martin-guptill",
-    "lot": 241,
+    "lot": 245,
     "set": "BA6",
     "name": "Martin Guptill",
     "country": "New Zealand",
@@ -3697,7 +3758,7 @@
   },
   {
     "id": "shimron-hetmyer",
-    "lot": 242,
+    "lot": 246,
     "set": "BA6",
     "name": "Shimron Hetmyer",
     "country": "West Indies",
@@ -3711,8 +3772,23 @@
     }
   },
   {
+    "id": "robin-peterson",
+    "lot": 247,
+    "set": "AL6",
+    "name": "Robin Peterson",
+    "country": "South Africa",
+    "overseas": true,
+    "role": "AR",
+    "status": "capped",
+    "basePriceLakh": 75,
+    "ver": {
+      "from": 2010,
+      "to": 2012
+    }
+  },
+  {
     "id": "washington-sundar",
-    "lot": 243,
+    "lot": 248,
     "set": "AL6",
     "name": "Washington Sundar",
     "country": "India",
@@ -3727,7 +3803,7 @@
   },
   {
     "id": "sikandar-raza",
-    "lot": 244,
+    "lot": 249,
     "set": "AL6",
     "name": "Sikandar Raza",
     "country": "Zimbabwe",
@@ -3741,23 +3817,8 @@
     }
   },
   {
-    "id": "ryan-ten-doeschate",
-    "lot": 245,
-    "set": "AL6",
-    "name": "Ryan Ten Doeschate",
-    "country": "Netherlands",
-    "overseas": true,
-    "role": "AR",
-    "status": "capped",
-    "basePriceLakh": 75,
-    "ver": {
-      "from": 2011,
-      "to": 2013
-    }
-  },
-  {
     "id": "james-hopes",
-    "lot": 246,
+    "lot": 250,
     "set": "AL6",
     "name": "James Hopes",
     "country": "Australia",
@@ -3772,7 +3833,7 @@
   },
   {
     "id": "doug-bracewell",
-    "lot": 247,
+    "lot": 251,
     "set": "AL6",
     "name": "Doug Bracewell",
     "country": "New Zealand",
@@ -3788,7 +3849,7 @@
   },
   {
     "id": "riyan-parag",
-    "lot": 248,
+    "lot": 252,
     "set": "AL6",
     "name": "Riyan Parag",
     "country": "India",
@@ -3803,7 +3864,7 @@
   },
   {
     "id": "mohammad-hafeez",
-    "lot": 249,
+    "lot": 253,
     "set": "AL6",
     "name": "Mohammad Hafeez",
     "country": "Pakistan",
@@ -3818,7 +3879,7 @@
   },
   {
     "id": "ravi-bopara",
-    "lot": 250,
+    "lot": 254,
     "set": "AL6",
     "name": "Ravi Bopara",
     "country": "England",
@@ -3833,7 +3894,7 @@
   },
   {
     "id": "angelo-mathews",
-    "lot": 251,
+    "lot": 255,
     "set": "AL6",
     "name": "Angelo Mathews",
     "country": "Sri Lanka",
@@ -3848,7 +3909,7 @@
   },
   {
     "id": "rachin-ravindra",
-    "lot": 252,
+    "lot": 256,
     "set": "AL6",
     "name": "Rachin Ravindra",
     "country": "New Zealand",
@@ -3863,7 +3924,7 @@
   },
   {
     "id": "dhawal-kulkarni",
-    "lot": 253,
+    "lot": 257,
     "set": "FA6",
     "name": "Dhawal Kulkarni",
     "country": "India",
@@ -3878,7 +3939,7 @@
   },
   {
     "id": "kwena-maphaka",
-    "lot": 254,
+    "lot": 258,
     "set": "FA6",
     "name": "Kwena Maphaka",
     "country": "South Africa",
@@ -3892,8 +3953,23 @@
     }
   },
   {
+    "id": "sheldon-cottrell",
+    "lot": 259,
+    "set": "FA6",
+    "name": "Sheldon Cottrell",
+    "country": "West Indies",
+    "overseas": true,
+    "role": "PACE",
+    "status": "capped",
+    "basePriceLakh": 75,
+    "ver": {
+      "from": 2017,
+      "to": 2019
+    }
+  },
+  {
     "id": "mitchell-mcclenaghan",
-    "lot": 255,
+    "lot": 260,
     "set": "FA6",
     "name": "Mitchell McClenaghan",
     "country": "New Zealand",
@@ -3908,7 +3984,7 @@
   },
   {
     "id": "johan-van-der-wath",
-    "lot": 256,
+    "lot": 261,
     "set": "FA6",
     "name": "Johan van der Wath",
     "country": "South Africa",
@@ -3924,7 +4000,7 @@
   },
   {
     "id": "fidel-edwards",
-    "lot": 257,
+    "lot": 262,
     "set": "FA6",
     "name": "Fidel Edwards",
     "country": "West Indies",
@@ -3939,7 +4015,7 @@
   },
   {
     "id": "kemar-roach",
-    "lot": 258,
+    "lot": 263,
     "set": "FA6",
     "name": "Kemar Roach",
     "country": "West Indies",
@@ -3953,39 +4029,23 @@
     }
   },
   {
-    "id": "abdur-razzak",
-    "lot": 259,
+    "id": "ravi-rampaul",
+    "lot": 264,
     "set": "FA6",
-    "name": "Abdur Razzak",
-    "country": "Bangladesh",
+    "name": "Ravi Rampaul",
+    "country": "West Indies",
     "overseas": true,
     "role": "PACE",
     "status": "capped",
     "basePriceLakh": 75,
     "ver": {
-      "from": 2011,
-      "to": 2013
-    }
-  },
-  {
-    "id": "shoaib-akhtar",
-    "lot": 260,
-    "set": "FA6",
-    "name": "Shoaib Akhtar",
-    "country": "Pakistan",
-    "overseas": true,
-    "role": "PACE",
-    "status": "capped",
-    "basePriceLakh": 100,
-    "ver": {
-      "from": 2006,
-      "to": 2010,
-      "whole": true
+      "from": 2012,
+      "to": 2014
     }
   },
   {
     "id": "john-hastings",
-    "lot": 261,
+    "lot": 265,
     "set": "FA6",
     "name": "John Hastings",
     "country": "Australia",
@@ -4000,7 +4060,7 @@
   },
   {
     "id": "tim-southee",
-    "lot": 262,
+    "lot": 266,
     "set": "FA6",
     "name": "Tim Southee",
     "country": "New Zealand",
@@ -4015,7 +4075,7 @@
   },
   {
     "id": "ross-taylor",
-    "lot": 263,
+    "lot": 267,
     "set": "BA7",
     "name": "Ross Taylor",
     "country": "New Zealand",
@@ -4030,7 +4090,7 @@
   },
   {
     "id": "murali-vijay",
-    "lot": 264,
+    "lot": 268,
     "set": "BA7",
     "name": "Murali Vijay",
     "country": "India",
@@ -4045,7 +4105,7 @@
   },
   {
     "id": "nitish-rana",
-    "lot": 265,
+    "lot": 269,
     "set": "BA7",
     "name": "Nitish Rana",
     "country": "India",
@@ -4060,7 +4120,7 @@
   },
   {
     "id": "jason-roy",
-    "lot": 266,
+    "lot": 270,
     "set": "BA7",
     "name": "Jason Roy",
     "country": "England",
@@ -4075,7 +4135,7 @@
   },
   {
     "id": "colin-munro",
-    "lot": 267,
+    "lot": 271,
     "set": "BA7",
     "name": "Colin Munro",
     "country": "New Zealand",
@@ -4090,7 +4150,7 @@
   },
   {
     "id": "phil-salt",
-    "lot": 268,
+    "lot": 272,
     "set": "BA7",
     "name": "Phil Salt",
     "country": "England",
@@ -4105,7 +4165,7 @@
   },
   {
     "id": "ajinkya-rahane",
-    "lot": 269,
+    "lot": 273,
     "set": "BA7",
     "name": "Ajinkya Rahane",
     "country": "India",
@@ -4120,7 +4180,7 @@
   },
   {
     "id": "younis-khan",
-    "lot": 270,
+    "lot": 274,
     "set": "BA7",
     "name": "Younis Khan",
     "country": "Pakistan",
@@ -4136,7 +4196,7 @@
   },
   {
     "id": "luke-wright",
-    "lot": 271,
+    "lot": 275,
     "set": "BA7",
     "name": "Luke Wright",
     "country": "England",
@@ -4151,7 +4211,7 @@
   },
   {
     "id": "justin-kemp",
-    "lot": 272,
+    "lot": 276,
     "set": "BA7",
     "name": "Justin Kemp",
     "country": "South Africa",
@@ -4167,7 +4227,7 @@
   },
   {
     "id": "irfan-pathan",
-    "lot": 273,
+    "lot": 277,
     "set": "AL7",
     "name": "Irfan Pathan",
     "country": "India",
@@ -4182,7 +4242,7 @@
   },
   {
     "id": "ben-stokes",
-    "lot": 274,
+    "lot": 278,
     "set": "AL7",
     "name": "Ben Stokes",
     "country": "England",
@@ -4197,7 +4257,7 @@
   },
   {
     "id": "sean-abbott",
-    "lot": 275,
+    "lot": 279,
     "set": "AL7",
     "name": "Sean Abbott",
     "country": "Australia",
@@ -4212,7 +4272,7 @@
   },
   {
     "id": "scott-styris",
-    "lot": 276,
+    "lot": 280,
     "set": "AL7",
     "name": "Scott Styris",
     "country": "New Zealand",
@@ -4227,7 +4287,7 @@
   },
   {
     "id": "thisara-perera",
-    "lot": 277,
+    "lot": 281,
     "set": "AL7",
     "name": "Thisara Perera",
     "country": "Sri Lanka",
@@ -4242,7 +4302,7 @@
   },
   {
     "id": "chris-woakes",
-    "lot": 278,
+    "lot": 282,
     "set": "AL7",
     "name": "Chris Woakes",
     "country": "England",
@@ -4257,7 +4317,7 @@
   },
   {
     "id": "pawan-negi",
-    "lot": 279,
+    "lot": 283,
     "set": "AL7",
     "name": "Pawan Negi",
     "country": "India",
@@ -4272,7 +4332,7 @@
   },
   {
     "id": "azmatullah-omarzai",
-    "lot": 280,
+    "lot": 284,
     "set": "AL7",
     "name": "Azmatullah Omarzai",
     "country": "Afghanistan",
@@ -4287,7 +4347,7 @@
   },
   {
     "id": "cooper-connolly",
-    "lot": 281,
+    "lot": 285,
     "set": "AL7",
     "name": "Cooper Connolly",
     "country": "Australia",
@@ -4301,23 +4361,23 @@
     }
   },
   {
-    "id": "darren-sammy",
-    "lot": 282,
+    "id": "ryan-ten-doeschate",
+    "lot": 286,
     "set": "AL7",
-    "name": "Darren Sammy",
-    "country": "West Indies",
+    "name": "Ryan Ten Doeschate",
+    "country": "Netherlands",
     "overseas": true,
     "role": "AR",
     "status": "capped",
-    "basePriceLakh": 50,
+    "basePriceLakh": 75,
     "ver": {
-      "from": 2016,
-      "to": 2018
+      "from": 2011,
+      "to": 2013
     }
   },
   {
     "id": "ashok-dinda",
-    "lot": 283,
+    "lot": 287,
     "set": "FA7",
     "name": "Ashok Dinda",
     "country": "India",
@@ -4332,7 +4392,7 @@
   },
   {
     "id": "josh-little",
-    "lot": 284,
+    "lot": 288,
     "set": "FA7",
     "name": "Josh Little",
     "country": "Ireland",
@@ -4347,7 +4407,7 @@
   },
   {
     "id": "arshdeep-singh",
-    "lot": 285,
+    "lot": 289,
     "set": "FA7",
     "name": "Arshdeep Singh",
     "country": "India",
@@ -4362,7 +4422,7 @@
   },
   {
     "id": "kyle-abbott",
-    "lot": 286,
+    "lot": 290,
     "set": "FA7",
     "name": "Kyle Abbott",
     "country": "South Africa",
@@ -4377,7 +4437,7 @@
   },
   {
     "id": "eshan-malinga",
-    "lot": 287,
+    "lot": 291,
     "set": "FA7",
     "name": "Eshan Malinga",
     "country": "Sri Lanka",
@@ -4392,7 +4452,7 @@
   },
   {
     "id": "clint-mckay",
-    "lot": 288,
+    "lot": 292,
     "set": "FA7",
     "name": "Clint McKay",
     "country": "Australia",
@@ -4406,38 +4466,23 @@
     }
   },
   {
-    "id": "sheldon-cottrell",
-    "lot": 289,
+    "id": "lakshmipathy-balaji",
+    "lot": 293,
     "set": "FA7",
-    "name": "Sheldon Cottrell",
-    "country": "West Indies",
-    "overseas": true,
+    "name": "Lakshmipathy Balaji",
+    "country": "India",
+    "overseas": false,
     "role": "PACE",
     "status": "capped",
     "basePriceLakh": 75,
     "ver": {
-      "from": 2017,
-      "to": 2019
-    }
-  },
-  {
-    "id": "akila-dananjaya",
-    "lot": 290,
-    "set": "FA7",
-    "name": "Akila Dananjaya",
-    "country": "Sri Lanka",
-    "overseas": true,
-    "role": "PACE",
-    "status": "capped",
-    "basePriceLakh": 75,
-    "ver": {
-      "from": 2018,
-      "to": 2020
+      "from": 2012,
+      "to": 2014
     }
   },
   {
     "id": "jerome-taylor",
-    "lot": 291,
+    "lot": 294,
     "set": "FA7",
     "name": "Jerome Taylor",
     "country": "West Indies",
@@ -4451,23 +4496,38 @@
     }
   },
   {
-    "id": "ravi-rampaul",
-    "lot": 292,
+    "id": "pat-cummins",
+    "lot": 295,
     "set": "FA7",
-    "name": "Ravi Rampaul",
-    "country": "West Indies",
+    "name": "Pat Cummins",
+    "country": "Australia",
     "overseas": true,
     "role": "PACE",
     "status": "capped",
     "basePriceLakh": 75,
     "ver": {
-      "from": 2012,
-      "to": 2014
+      "from": 2017,
+      "to": 2019
+    }
+  },
+  {
+    "id": "prasidh-krishna",
+    "lot": 296,
+    "set": "FA7",
+    "name": "Prasidh Krishna",
+    "country": "India",
+    "overseas": false,
+    "role": "PACE",
+    "status": "capped",
+    "basePriceLakh": 75,
+    "ver": {
+      "from": 2023,
+      "to": 2025
     }
   },
   {
     "id": "george-bailey",
-    "lot": 293,
+    "lot": 297,
     "set": "BA8",
     "name": "George Bailey",
     "country": "Australia",
@@ -4482,7 +4542,7 @@
   },
   {
     "id": "mitch-owen",
-    "lot": 294,
+    "lot": 298,
     "set": "BA8",
     "name": "Mitch Owen",
     "country": "Australia",
@@ -4497,7 +4557,7 @@
   },
   {
     "id": "corey-anderson",
-    "lot": 295,
+    "lot": 299,
     "set": "BA8",
     "name": "Corey Anderson",
     "country": "New Zealand",
@@ -4512,7 +4572,7 @@
   },
   {
     "id": "adam-voges",
-    "lot": 296,
+    "lot": 300,
     "set": "BA8",
     "name": "Adam Voges",
     "country": "Australia",
@@ -4527,7 +4587,7 @@
   },
   {
     "id": "misbah-ul-haq",
-    "lot": 297,
+    "lot": 301,
     "set": "BA8",
     "name": "Misbah-ul-Haq",
     "country": "Pakistan",
@@ -4542,7 +4602,7 @@
   },
   {
     "id": "darren-bravo",
-    "lot": 298,
+    "lot": 302,
     "set": "BA8",
     "name": "Darren Bravo",
     "country": "West Indies",
@@ -4556,8 +4616,23 @@
     }
   },
   {
+    "id": "herschelle-gibbs",
+    "lot": 303,
+    "set": "BA8",
+    "name": "Herschelle Gibbs",
+    "country": "South Africa",
+    "overseas": true,
+    "role": "BAT",
+    "status": "capped",
+    "basePriceLakh": 75,
+    "ver": {
+      "from": 2009,
+      "to": 2011
+    }
+  },
+  {
     "id": "mayank-agarwal",
-    "lot": 299,
+    "lot": 304,
     "set": "BA8",
     "name": "Mayank Agarwal",
     "country": "India",
@@ -4572,7 +4647,7 @@
   },
   {
     "id": "dawid-malan",
-    "lot": 300,
+    "lot": 305,
     "set": "BA8",
     "name": "Dawid Malan",
     "country": "England",
@@ -4586,23 +4661,8 @@
     }
   },
   {
-    "id": "robin-peterson",
-    "lot": 301,
-    "set": "BA8",
-    "name": "Robin Peterson",
-    "country": "South Africa",
-    "overseas": true,
-    "role": "BAT",
-    "status": "capped",
-    "basePriceLakh": 75,
-    "ver": {
-      "from": 2010,
-      "to": 2012
-    }
-  },
-  {
     "id": "rovman-powell",
-    "lot": 302,
+    "lot": 306,
     "set": "BA8",
     "name": "Rovman Powell",
     "country": "West Indies",
@@ -4617,7 +4677,7 @@
   },
   {
     "id": "jesse-ryder",
-    "lot": 303,
+    "lot": 307,
     "set": "AL8",
     "name": "Jesse Ryder",
     "country": "New Zealand",
@@ -4631,23 +4691,8 @@
     }
   },
   {
-    "id": "david-wiese",
-    "lot": 304,
-    "set": "AL8",
-    "name": "David Wiese",
-    "country": "South Africa",
-    "overseas": true,
-    "role": "AR",
-    "status": "capped",
-    "basePriceLakh": 50,
-    "ver": {
-      "from": 2019,
-      "to": 2021
-    }
-  },
-  {
     "id": "odean-smith",
-    "lot": 305,
+    "lot": 308,
     "set": "AL8",
     "name": "Odean Smith",
     "country": "West Indies",
@@ -4662,7 +4707,7 @@
   },
   {
     "id": "jason-holder",
-    "lot": 306,
+    "lot": 309,
     "set": "AL8",
     "name": "Jason Holder",
     "country": "West Indies",
@@ -4676,8 +4721,23 @@
     }
   },
   {
+    "id": "darren-sammy",
+    "lot": 310,
+    "set": "AL8",
+    "name": "Darren Sammy",
+    "country": "West Indies",
+    "overseas": true,
+    "role": "AR",
+    "status": "capped",
+    "basePriceLakh": 50,
+    "ver": {
+      "from": 2016,
+      "to": 2018
+    }
+  },
+  {
     "id": "jacob-oram",
-    "lot": 307,
+    "lot": 311,
     "set": "AL8",
     "name": "Jacob Oram",
     "country": "New Zealand",
@@ -4692,7 +4752,7 @@
   },
   {
     "id": "romario-shepherd",
-    "lot": 308,
+    "lot": 312,
     "set": "AL8",
     "name": "Romario Shepherd",
     "country": "West Indies",
@@ -4707,7 +4767,7 @@
   },
   {
     "id": "james-franklin",
-    "lot": 309,
+    "lot": 313,
     "set": "AL8",
     "name": "James Franklin",
     "country": "New Zealand",
@@ -4722,7 +4782,7 @@
   },
   {
     "id": "colin-de-grandhomme",
-    "lot": 310,
+    "lot": 314,
     "set": "AL8",
     "name": "Colin De Grandhomme",
     "country": "New Zealand",
@@ -4737,7 +4797,7 @@
   },
   {
     "id": "isuru-udana",
-    "lot": 311,
+    "lot": 315,
     "set": "AL8",
     "name": "Isuru Udana",
     "country": "Sri Lanka",
@@ -4752,7 +4812,7 @@
   },
   {
     "id": "dan-christian",
-    "lot": 312,
+    "lot": 316,
     "set": "AL8",
     "name": "Dan Christian",
     "country": "Australia",
@@ -4766,23 +4826,8 @@
     }
   },
   {
-    "id": "lakshmipathy-balaji",
-    "lot": 313,
-    "set": "FA8",
-    "name": "Lakshmipathy Balaji",
-    "country": "India",
-    "overseas": false,
-    "role": "PACE",
-    "status": "capped",
-    "basePriceLakh": 75,
-    "ver": {
-      "from": 2012,
-      "to": 2014
-    }
-  },
-  {
     "id": "shaun-tait",
-    "lot": 314,
+    "lot": 317,
     "set": "FA8",
     "name": "Shaun Tait",
     "country": "Australia",
@@ -4797,7 +4842,7 @@
   },
   {
     "id": "billy-stanlake",
-    "lot": 315,
+    "lot": 318,
     "set": "FA8",
     "name": "Billy Stanlake",
     "country": "Australia",
@@ -4811,23 +4856,8 @@
     }
   },
   {
-    "id": "prasidh-krishna",
-    "lot": 316,
-    "set": "FA8",
-    "name": "Prasidh Krishna",
-    "country": "India",
-    "overseas": false,
-    "role": "PACE",
-    "status": "capped",
-    "basePriceLakh": 75,
-    "ver": {
-      "from": 2023,
-      "to": 2025
-    }
-  },
-  {
     "id": "ishwar-pandey",
-    "lot": 317,
+    "lot": 319,
     "set": "FA8",
     "name": "Ishwar Pandey",
     "country": "India",
@@ -4842,7 +4872,7 @@
   },
   {
     "id": "spencer-johnson",
-    "lot": 318,
+    "lot": 320,
     "set": "FA8",
     "name": "Spencer Johnson",
     "country": "Australia",
@@ -4857,7 +4887,7 @@
   },
   {
     "id": "kyle-jamieson",
-    "lot": 319,
+    "lot": 321,
     "set": "FA8",
     "name": "Kyle Jamieson",
     "country": "New Zealand",
@@ -4871,23 +4901,23 @@
     }
   },
   {
-    "id": "pat-cummins",
-    "lot": 320,
+    "id": "matt-henry",
+    "lot": 322,
     "set": "FA8",
-    "name": "Pat Cummins",
-    "country": "Australia",
+    "name": "Matt Henry",
+    "country": "New Zealand",
     "overseas": true,
     "role": "PACE",
     "status": "capped",
     "basePriceLakh": 75,
     "ver": {
-      "from": 2017,
-      "to": 2019
+      "from": 2021,
+      "to": 2023
     }
   },
   {
     "id": "nuwan-thushara",
-    "lot": 321,
+    "lot": 323,
     "set": "FA8",
     "name": "Nuwan Thushara",
     "country": "Sri Lanka",
@@ -4901,8 +4931,38 @@
     }
   },
   {
+    "id": "umesh-yadav",
+    "lot": 324,
+    "set": "FA8",
+    "name": "Umesh Yadav",
+    "country": "India",
+    "overseas": false,
+    "role": "PACE",
+    "status": "capped",
+    "basePriceLakh": 75,
+    "ver": {
+      "from": 2016,
+      "to": 2018
+    }
+  },
+  {
+    "id": "mayank-yadav",
+    "lot": 325,
+    "set": "FA8",
+    "name": "Mayank Yadav",
+    "country": "India",
+    "overseas": false,
+    "role": "PACE",
+    "status": "capped",
+    "basePriceLakh": 75,
+    "ver": {
+      "from": 2024,
+      "to": 2026
+    }
+  },
+  {
     "id": "liam-plunkett",
-    "lot": 322,
+    "lot": 326,
     "set": "FA8",
     "name": "Liam Plunkett",
     "country": "England",
@@ -4918,7 +4978,7 @@
   },
   {
     "id": "rahul-tripathi",
-    "lot": 323,
+    "lot": 327,
     "set": "BA9",
     "name": "Rahul Tripathi",
     "country": "India",
@@ -4933,7 +4993,7 @@
   },
   {
     "id": "ashton-turner",
-    "lot": 324,
+    "lot": 328,
     "set": "BA9",
     "name": "Ashton Turner",
     "country": "Australia",
@@ -4948,7 +5008,7 @@
   },
   {
     "id": "pathum-nissanka",
-    "lot": 325,
+    "lot": 329,
     "set": "BA9",
     "name": "Pathum Nissanka",
     "country": "Sri Lanka",
@@ -4962,8 +5022,23 @@
     }
   },
   {
+    "id": "brad-haddin",
+    "lot": 330,
+    "set": "BA9",
+    "name": "Brad Haddin",
+    "country": "Australia",
+    "overseas": true,
+    "role": "BAT",
+    "status": "capped",
+    "basePriceLakh": 50,
+    "ver": {
+      "from": 2015,
+      "to": 2017
+    }
+  },
+  {
     "id": "sherfane-rutherford",
-    "lot": 326,
+    "lot": 331,
     "set": "BA9",
     "name": "Sherfane Rutherford",
     "country": "West Indies",
@@ -4978,7 +5053,7 @@
   },
   {
     "id": "ramnaresh-sarwan",
-    "lot": 327,
+    "lot": 332,
     "set": "BA9",
     "name": "Ramnaresh Sarwan",
     "country": "West Indies",
@@ -4993,23 +5068,8 @@
     }
   },
   {
-    "id": "herschelle-gibbs",
-    "lot": 328,
-    "set": "BA9",
-    "name": "Herschelle Gibbs",
-    "country": "South Africa",
-    "overseas": true,
-    "role": "BAT",
-    "status": "capped",
-    "basePriceLakh": 75,
-    "ver": {
-      "from": 2009,
-      "to": 2011
-    }
-  },
-  {
     "id": "salman-butt",
-    "lot": 329,
+    "lot": 333,
     "set": "BA9",
     "name": "Salman Butt",
     "country": "Pakistan",
@@ -5024,7 +5084,7 @@
   },
   {
     "id": "michael-clarke",
-    "lot": 330,
+    "lot": 334,
     "set": "BA9",
     "name": "Michael Clarke",
     "country": "Australia",
@@ -5040,7 +5100,7 @@
   },
   {
     "id": "stephen-fleming",
-    "lot": 331,
+    "lot": 335,
     "set": "BA9",
     "name": "Stephen Fleming",
     "country": "New Zealand",
@@ -5056,7 +5116,7 @@
   },
   {
     "id": "subramaniam-badrinath",
-    "lot": 332,
+    "lot": 336,
     "set": "BA9",
     "name": "Subramaniam Badrinath",
     "country": "India",
@@ -5071,7 +5131,7 @@
   },
   {
     "id": "moeen-ali",
-    "lot": 333,
+    "lot": 337,
     "set": "AL9",
     "name": "Moeen Ali",
     "country": "England",
@@ -5085,23 +5145,8 @@
     }
   },
   {
-    "id": "ben-cutting",
-    "lot": 334,
-    "set": "AL9",
-    "name": "Ben Cutting",
-    "country": "Australia",
-    "overseas": true,
-    "role": "AR",
-    "status": "capped",
-    "basePriceLakh": 50,
-    "ver": {
-      "from": 2013,
-      "to": 2015
-    }
-  },
-  {
     "id": "manoj-tiwary",
-    "lot": 335,
+    "lot": 338,
     "set": "AL9",
     "name": "Manoj Tiwary",
     "country": "India",
@@ -5116,7 +5161,7 @@
   },
   {
     "id": "mashrafe-mortaza",
-    "lot": 336,
+    "lot": 339,
     "set": "AL9",
     "name": "Mashrafe Mortaza",
     "country": "Bangladesh",
@@ -5131,7 +5176,7 @@
   },
   {
     "id": "deepak-hooda",
-    "lot": 337,
+    "lot": 340,
     "set": "AL9",
     "name": "Deepak Hooda",
     "country": "India",
@@ -5146,7 +5191,7 @@
   },
   {
     "id": "sam-curran",
-    "lot": 338,
+    "lot": 341,
     "set": "AL9",
     "name": "Sam Curran",
     "country": "England",
@@ -5161,7 +5206,7 @@
   },
   {
     "id": "fabian-allen",
-    "lot": 339,
+    "lot": 342,
     "set": "AL9",
     "name": "Fabian Allen",
     "country": "West Indies",
@@ -5176,7 +5221,7 @@
   },
   {
     "id": "jamie-overton",
-    "lot": 340,
+    "lot": 343,
     "set": "AL9",
     "name": "Jamie Overton",
     "country": "England",
@@ -5191,7 +5236,7 @@
   },
   {
     "id": "david-willey",
-    "lot": 341,
+    "lot": 344,
     "set": "AL9",
     "name": "David Willey",
     "country": "England",
@@ -5205,8 +5250,23 @@
     }
   },
   {
+    "id": "david-wiese",
+    "lot": 345,
+    "set": "AL9",
+    "name": "David Wiese",
+    "country": "South Africa",
+    "overseas": true,
+    "role": "AR",
+    "status": "capped",
+    "basePriceLakh": 50,
+    "ver": {
+      "from": 2019,
+      "to": 2021
+    }
+  },
+  {
     "id": "jimmy-neesham",
-    "lot": 342,
+    "lot": 346,
     "set": "AL9",
     "name": "Jimmy Neesham",
     "country": "New Zealand",
@@ -5220,8 +5280,24 @@
     }
   },
   {
+    "id": "beuran-hendricks",
+    "lot": 347,
+    "set": "FA9",
+    "name": "Beuran Hendricks",
+    "country": "South Africa",
+    "overseas": true,
+    "role": "PACE",
+    "status": "capped",
+    "basePriceLakh": 50,
+    "ver": {
+      "from": 2014,
+      "to": 2023,
+      "whole": true
+    }
+  },
+  {
     "id": "richard-gleeson",
-    "lot": 343,
+    "lot": 348,
     "set": "FA9",
     "name": "Richard Gleeson",
     "country": "England",
@@ -5237,7 +5313,7 @@
   },
   {
     "id": "alfonso-thomas",
-    "lot": 344,
+    "lot": 349,
     "set": "FA9",
     "name": "Alfonso Thomas",
     "country": "South Africa",
@@ -5252,7 +5328,7 @@
   },
   {
     "id": "adam-milne",
-    "lot": 345,
+    "lot": 350,
     "set": "FA9",
     "name": "Adam Milne",
     "country": "New Zealand",
@@ -5267,7 +5343,7 @@
   },
   {
     "id": "yusuf-abdulla",
-    "lot": 346,
+    "lot": 351,
     "set": "FA9",
     "name": "Yusuf Abdulla",
     "country": "India",
@@ -5281,23 +5357,24 @@
     }
   },
   {
-    "id": "matt-henry",
-    "lot": 347,
+    "id": "brett-geeves",
+    "lot": 352,
     "set": "FA9",
-    "name": "Matt Henry",
-    "country": "New Zealand",
+    "name": "Brett Geeves",
+    "country": "Australia",
     "overseas": true,
     "role": "PACE",
     "status": "capped",
-    "basePriceLakh": 75,
+    "basePriceLakh": 50,
     "ver": {
-      "from": 2021,
-      "to": 2023
+      "from": 2008,
+      "to": 2009,
+      "whole": true
     }
   },
   {
     "id": "wayne-parnell",
-    "lot": 348,
+    "lot": 353,
     "set": "FA9",
     "name": "Wayne Parnell",
     "country": "South Africa",
@@ -5311,23 +5388,8 @@
     }
   },
   {
-    "id": "mayank-yadav",
-    "lot": 349,
-    "set": "FA9",
-    "name": "Mayank Yadav",
-    "country": "India",
-    "overseas": false,
-    "role": "PACE",
-    "status": "capped",
-    "basePriceLakh": 75,
-    "ver": {
-      "from": 2024,
-      "to": 2026
-    }
-  },
-  {
     "id": "thilan-thushara",
-    "lot": 350,
+    "lot": 354,
     "set": "FA9",
     "name": "Thilan Thushara",
     "country": "Sri Lanka",
@@ -5342,23 +5404,23 @@
     }
   },
   {
-    "id": "umesh-yadav",
-    "lot": 351,
+    "id": "ben-laughlin",
+    "lot": 355,
     "set": "FA9",
-    "name": "Umesh Yadav",
-    "country": "India",
-    "overseas": false,
+    "name": "Ben Laughlin",
+    "country": "Australia",
+    "overseas": true,
     "role": "PACE",
     "status": "capped",
-    "basePriceLakh": 75,
+    "basePriceLakh": 50,
     "ver": {
-      "from": 2016,
-      "to": 2018
+      "from": 2014,
+      "to": 2016
     }
   },
   {
     "id": "makhaya-ntini",
-    "lot": 352,
+    "lot": 356,
     "set": "FA9",
     "name": "Makhaya Ntini",
     "country": "South Africa",
@@ -5373,7 +5435,7 @@
   },
   {
     "id": "travis-birt",
-    "lot": 353,
+    "lot": 357,
     "set": "BA10",
     "name": "Travis Birt",
     "country": "Australia",
@@ -5388,7 +5450,7 @@
   },
   {
     "id": "bhanuka-rajapaksa",
-    "lot": 354,
+    "lot": 358,
     "set": "BA10",
     "name": "Bhanuka Rajapaksa",
     "country": "Sri Lanka",
@@ -5402,8 +5464,23 @@
     }
   },
   {
+    "id": "karun-nair",
+    "lot": 359,
+    "set": "BA10",
+    "name": "Karun Nair",
+    "country": "India",
+    "overseas": false,
+    "role": "BAT",
+    "status": "capped",
+    "basePriceLakh": 50,
+    "ver": {
+      "from": 2016,
+      "to": 2018
+    }
+  },
+  {
     "id": "prithvi-shaw",
-    "lot": 355,
+    "lot": 360,
     "set": "BA10",
     "name": "Prithvi Shaw",
     "country": "India",
@@ -5417,23 +5494,8 @@
     }
   },
   {
-    "id": "brad-haddin",
-    "lot": 356,
-    "set": "BA10",
-    "name": "Brad Haddin",
-    "country": "Australia",
-    "overseas": true,
-    "role": "BAT",
-    "status": "capped",
-    "basePriceLakh": 50,
-    "ver": {
-      "from": 2015,
-      "to": 2017
-    }
-  },
-  {
     "id": "saurabh-tiwary",
-    "lot": 357,
+    "lot": 361,
     "set": "BA10",
     "name": "Saurabh Tiwary",
     "country": "India",
@@ -5448,7 +5510,7 @@
   },
   {
     "id": "damien-martyn",
-    "lot": 358,
+    "lot": 362,
     "set": "BA10",
     "name": "Damien Martyn",
     "country": "Australia",
@@ -5464,7 +5526,7 @@
   },
   {
     "id": "callum-ferguson",
-    "lot": 359,
+    "lot": 363,
     "set": "BA10",
     "name": "Callum Ferguson",
     "country": "Australia",
@@ -5479,7 +5541,7 @@
   },
   {
     "id": "luke-pomersbach",
-    "lot": 360,
+    "lot": 364,
     "set": "BA10",
     "name": "Luke Pomersbach",
     "country": "Australia",
@@ -5494,7 +5556,7 @@
   },
   {
     "id": "josh-philippe",
-    "lot": 361,
+    "lot": 365,
     "set": "BA10",
     "name": "Josh Philippe",
     "country": "Australia",
@@ -5509,7 +5571,7 @@
   },
   {
     "id": "jacob-bethell",
-    "lot": 362,
+    "lot": 366,
     "set": "BA10",
     "name": "Jacob Bethell",
     "country": "England",
@@ -5524,7 +5586,7 @@
   },
   {
     "id": "nitish-kumar-reddy",
-    "lot": 363,
+    "lot": 367,
     "set": "AL10",
     "name": "Nitish Kumar Reddy",
     "country": "India",
@@ -5539,7 +5601,7 @@
   },
   {
     "id": "kyle-mayers",
-    "lot": 364,
+    "lot": 368,
     "set": "AL10",
     "name": "Kyle Mayers",
     "country": "West Indies",
@@ -5554,7 +5616,7 @@
   },
   {
     "id": "abhishek-nayar",
-    "lot": 365,
+    "lot": 369,
     "set": "AL10",
     "name": "Abhishek Nayar",
     "country": "India",
@@ -5569,7 +5631,7 @@
   },
   {
     "id": "mohammad-kaif",
-    "lot": 366,
+    "lot": 370,
     "set": "AL10",
     "name": "Mohammad Kaif",
     "country": "India",
@@ -5585,7 +5647,7 @@
   },
   {
     "id": "chris-green",
-    "lot": 367,
+    "lot": 371,
     "set": "AL10",
     "name": "Chris Green",
     "country": "Australia",
@@ -5599,23 +5661,8 @@
     }
   },
   {
-    "id": "ajit-agarkar",
-    "lot": 368,
-    "set": "AL10",
-    "name": "Ajit Agarkar",
-    "country": "India",
-    "overseas": false,
-    "role": "AR",
-    "status": "capped",
-    "basePriceLakh": 50,
-    "ver": {
-      "from": 2010,
-      "to": 2012
-    }
-  },
-  {
     "id": "marco-jansen",
-    "lot": 369,
+    "lot": 372,
     "set": "AL10",
     "name": "Marco Jansen",
     "country": "South Africa",
@@ -5630,7 +5677,7 @@
   },
   {
     "id": "michael-neser",
-    "lot": 370,
+    "lot": 373,
     "set": "AL10",
     "name": "Michael Neser",
     "country": "Australia",
@@ -5646,7 +5693,7 @@
   },
   {
     "id": "rishi-dhawan",
-    "lot": 371,
+    "lot": 374,
     "set": "AL10",
     "name": "Rishi Dhawan",
     "country": "India",
@@ -5661,7 +5708,7 @@
   },
   {
     "id": "keemo-paul",
-    "lot": 372,
+    "lot": 375,
     "set": "AL10",
     "name": "Keemo Paul",
     "country": "West Indies",
@@ -5675,8 +5722,23 @@
     }
   },
   {
+    "id": "ben-cutting",
+    "lot": 376,
+    "set": "AL10",
+    "name": "Ben Cutting",
+    "country": "Australia",
+    "overseas": true,
+    "role": "AR",
+    "status": "capped",
+    "basePriceLakh": 50,
+    "ver": {
+      "from": 2013,
+      "to": 2015
+    }
+  },
+  {
     "id": "harry-gurney",
-    "lot": 373,
+    "lot": 377,
     "set": "FA10",
     "name": "Harry Gurney",
     "country": "England",
@@ -5690,40 +5752,23 @@
     }
   },
   {
-    "id": "brett-geeves",
-    "lot": 374,
+    "id": "barinder-sran",
+    "lot": 378,
     "set": "FA10",
-    "name": "Brett Geeves",
-    "country": "Australia",
-    "overseas": true,
+    "name": "Barinder Sran",
+    "country": "India",
+    "overseas": false,
     "role": "PACE",
     "status": "capped",
     "basePriceLakh": 50,
     "ver": {
-      "from": 2008,
-      "to": 2009,
-      "whole": true
-    }
-  },
-  {
-    "id": "beuran-hendricks",
-    "lot": 375,
-    "set": "FA10",
-    "name": "Beuran Hendricks",
-    "country": "South Africa",
-    "overseas": true,
-    "role": "PACE",
-    "status": "capped",
-    "basePriceLakh": 50,
-    "ver": {
-      "from": 2014,
-      "to": 2023,
-      "whole": true
+      "from": 2016,
+      "to": 2018
     }
   },
   {
     "id": "lizaad-williams",
-    "lot": 376,
+    "lot": 379,
     "set": "FA10",
     "name": "Lizaad Williams",
     "country": "South Africa",
@@ -5738,7 +5783,7 @@
   },
   {
     "id": "kuldeep-sen",
-    "lot": 377,
+    "lot": 380,
     "set": "FA10",
     "name": "Kuldeep Sen",
     "country": "India",
@@ -5753,7 +5798,7 @@
   },
   {
     "id": "sandeep-warrier",
-    "lot": 378,
+    "lot": 381,
     "set": "FA10",
     "name": "Sandeep Warrier",
     "country": "India",
@@ -5767,23 +5812,8 @@
     }
   },
   {
-    "id": "ben-laughlin",
-    "lot": 379,
-    "set": "FA10",
-    "name": "Ben Laughlin",
-    "country": "Australia",
-    "overseas": true,
-    "role": "PACE",
-    "status": "capped",
-    "basePriceLakh": 50,
-    "ver": {
-      "from": 2014,
-      "to": 2016
-    }
-  },
-  {
     "id": "brett-lee",
-    "lot": 380,
+    "lot": 382,
     "set": "FA10",
     "name": "Brett Lee",
     "country": "Australia",
@@ -5798,7 +5828,7 @@
   },
   {
     "id": "sudeep-tyagi",
-    "lot": 381,
+    "lot": 383,
     "set": "FA10",
     "name": "Sudeep Tyagi",
     "country": "India",
@@ -5813,8 +5843,38 @@
     }
   },
   {
+    "id": "gerald-coetzee",
+    "lot": 384,
+    "set": "FA10",
+    "name": "Gerald Coetzee",
+    "country": "South Africa",
+    "overseas": true,
+    "role": "PACE",
+    "status": "capped",
+    "basePriceLakh": 50,
+    "ver": {
+      "from": 2022,
+      "to": 2024
+    }
+  },
+  {
+    "id": "abhimanyu-mithun",
+    "lot": 385,
+    "set": "FA10",
+    "name": "Abhimanyu Mithun",
+    "country": "India",
+    "overseas": false,
+    "role": "PACE",
+    "status": "capped",
+    "basePriceLakh": 50,
+    "ver": {
+      "from": 2011,
+      "to": 2013
+    }
+  },
+  {
     "id": "pankaj-singh",
-    "lot": 382,
+    "lot": 386,
     "set": "FA10",
     "name": "Pankaj Singh",
     "country": "India",
@@ -5830,7 +5890,7 @@
   },
   {
     "id": "mohammad-ashraful",
-    "lot": 383,
+    "lot": 387,
     "set": "BA11",
     "name": "Mohammad Ashraful",
     "country": "Bangladesh",
@@ -5845,7 +5905,7 @@
   },
   {
     "id": "tim-paine",
-    "lot": 384,
+    "lot": 388,
     "set": "BA11",
     "name": "Tim Paine",
     "country": "Australia",
@@ -5860,7 +5920,7 @@
   },
   {
     "id": "usman-khawaja",
-    "lot": 385,
+    "lot": 389,
     "set": "BA11",
     "name": "Usman Khawaja",
     "country": "Australia",
@@ -5876,7 +5936,7 @@
   },
   {
     "id": "simon-katich",
-    "lot": 386,
+    "lot": 390,
     "set": "BA11",
     "name": "Simon Katich",
     "country": "Australia",
@@ -5891,7 +5951,7 @@
   },
   {
     "id": "ashwell-prince",
-    "lot": 387,
+    "lot": 391,
     "set": "BA11",
     "name": "Ashwell Prince",
     "country": "South Africa",
@@ -5907,8 +5967,25 @@
     }
   },
   {
+    "id": "loots-bosman",
+    "lot": 392,
+    "set": "BA11",
+    "name": "Loots Bosman",
+    "country": "South Africa",
+    "overseas": true,
+    "role": "BAT",
+    "status": "capped",
+    "basePriceLakh": 50,
+    "ver": {
+      "from": 2008,
+      "to": 2008,
+      "whole": true,
+      "pre": true
+    }
+  },
+  {
     "id": "vvs-laxman",
-    "lot": 388,
+    "lot": 393,
     "set": "BA11",
     "name": "VVS Laxman",
     "country": "India",
@@ -5924,7 +6001,7 @@
   },
   {
     "id": "paul-collingwood",
-    "lot": 389,
+    "lot": 394,
     "set": "BA11",
     "name": "Paul Collingwood",
     "country": "England",
@@ -5939,7 +6016,7 @@
   },
   {
     "id": "wasim-jaffer",
-    "lot": 390,
+    "lot": 395,
     "set": "BA11",
     "name": "Wasim Jaffer",
     "country": "India",
@@ -5955,7 +6032,7 @@
   },
   {
     "id": "matthew-breetzke",
-    "lot": 391,
+    "lot": 396,
     "set": "BA11",
     "name": "Matthew Breetzke",
     "country": "South Africa",
@@ -5969,23 +6046,8 @@
     }
   },
   {
-    "id": "karun-nair",
-    "lot": 392,
-    "set": "BA11",
-    "name": "Karun Nair",
-    "country": "India",
-    "overseas": false,
-    "role": "BAT",
-    "status": "capped",
-    "basePriceLakh": 50,
-    "ver": {
-      "from": 2016,
-      "to": 2018
-    }
-  },
-  {
     "id": "andrew-mcdonald",
-    "lot": 393,
+    "lot": 397,
     "set": "AL11",
     "name": "Andrew McDonald",
     "country": "Australia",
@@ -6001,7 +6063,7 @@
   },
   {
     "id": "gulbadin-naib",
-    "lot": 394,
+    "lot": 398,
     "set": "AL11",
     "name": "Gulbadin Naib",
     "country": "Afghanistan",
@@ -6017,7 +6079,7 @@
   },
   {
     "id": "krishnappa-gowtham",
-    "lot": 395,
+    "lot": 399,
     "set": "AL11",
     "name": "Krishnappa Gowtham",
     "country": "India",
@@ -6032,7 +6094,7 @@
   },
   {
     "id": "carlos-brathwaite",
-    "lot": 396,
+    "lot": 400,
     "set": "AL11",
     "name": "Carlos Brathwaite",
     "country": "West Indies",
@@ -6047,7 +6109,7 @@
   },
   {
     "id": "dwaine-pretorius",
-    "lot": 397,
+    "lot": 401,
     "set": "AL11",
     "name": "Dwaine Pretorius",
     "country": "South Africa",
@@ -6062,7 +6124,7 @@
   },
   {
     "id": "bipul-sharma",
-    "lot": 398,
+    "lot": 402,
     "set": "AL11",
     "name": "Bipul Sharma",
     "country": "India",
@@ -6077,7 +6139,7 @@
   },
   {
     "id": "joginder-sharma",
-    "lot": 399,
+    "lot": 403,
     "set": "AL11",
     "name": "Joginder Sharma",
     "country": "India",
@@ -6092,7 +6154,7 @@
   },
   {
     "id": "gurkeerat-singh-mann",
-    "lot": 400,
+    "lot": 404,
     "set": "AL11",
     "name": "Gurkeerat Singh Mann",
     "country": "India",
@@ -6107,7 +6169,7 @@
   },
   {
     "id": "george-garton",
-    "lot": 401,
+    "lot": 405,
     "set": "AL11",
     "name": "George Garton",
     "country": "England",
@@ -6122,23 +6184,23 @@
     }
   },
   {
-    "id": "tom-curran",
-    "lot": 402,
+    "id": "ajit-agarkar",
+    "lot": 406,
     "set": "AL11",
-    "name": "Tom Curran",
-    "country": "England",
-    "overseas": true,
+    "name": "Ajit Agarkar",
+    "country": "India",
+    "overseas": false,
     "role": "AR",
     "status": "capped",
     "basePriceLakh": 50,
     "ver": {
-      "from": 2020,
-      "to": 2022
+      "from": 2010,
+      "to": 2012
     }
   },
   {
     "id": "manpreet-gony",
-    "lot": 403,
+    "lot": 407,
     "set": "FA11",
     "name": "Manpreet Gony",
     "country": "India",
@@ -6153,7 +6215,7 @@
   },
   {
     "id": "parvinder-awana",
-    "lot": 404,
+    "lot": 408,
     "set": "FA11",
     "name": "Parvinder Awana",
     "country": "India",
@@ -6167,8 +6229,23 @@
     }
   },
   {
+    "id": "tushar-deshpande",
+    "lot": 409,
+    "set": "FA11",
+    "name": "Tushar Deshpande",
+    "country": "India",
+    "overseas": false,
+    "role": "PACE",
+    "status": "capped",
+    "basePriceLakh": 50,
+    "ver": {
+      "from": 2022,
+      "to": 2024
+    }
+  },
+  {
     "id": "gurinder-sandhu",
-    "lot": 405,
+    "lot": 410,
     "set": "FA11",
     "name": "Gurinder Sandhu",
     "country": "Australia",
@@ -6182,8 +6259,23 @@
     }
   },
   {
+    "id": "riley-meredith",
+    "lot": 411,
+    "set": "FA11",
+    "name": "Riley Meredith",
+    "country": "Australia",
+    "overseas": true,
+    "role": "PACE",
+    "status": "capped",
+    "basePriceLakh": 50,
+    "ver": {
+      "from": 2024,
+      "to": 2026
+    }
+  },
+  {
     "id": "navdeep-saini",
-    "lot": 406,
+    "lot": 412,
     "set": "FA11",
     "name": "Navdeep Saini",
     "country": "India",
@@ -6198,7 +6290,7 @@
   },
   {
     "id": "ishant-sharma",
-    "lot": 407,
+    "lot": 413,
     "set": "FA11",
     "name": "Ishant Sharma",
     "country": "India",
@@ -6213,7 +6305,7 @@
   },
   {
     "id": "obed-mccoy",
-    "lot": 408,
+    "lot": 414,
     "set": "FA11",
     "name": "Obed Mccoy",
     "country": "West Indies",
@@ -6228,7 +6320,7 @@
   },
   {
     "id": "reece-topley",
-    "lot": 409,
+    "lot": 415,
     "set": "FA11",
     "name": "Reece Topley",
     "country": "England",
@@ -6242,70 +6334,23 @@
     }
   },
   {
-    "id": "barinder-sran",
-    "lot": 410,
+    "id": "tymal-mills",
+    "lot": 416,
     "set": "FA11",
-    "name": "Barinder Sran",
-    "country": "India",
-    "overseas": false,
-    "role": "PACE",
-    "status": "capped",
-    "basePriceLakh": 50,
-    "ver": {
-      "from": 2016,
-      "to": 2018
-    }
-  },
-  {
-    "id": "gerald-coetzee",
-    "lot": 411,
-    "set": "FA11",
-    "name": "Gerald Coetzee",
-    "country": "South Africa",
+    "name": "Tymal Mills",
+    "country": "England",
     "overseas": true,
     "role": "PACE",
     "status": "capped",
     "basePriceLakh": 50,
     "ver": {
-      "from": 2022,
-      "to": 2024
-    }
-  },
-  {
-    "id": "abhimanyu-mithun",
-    "lot": 412,
-    "set": "FA11",
-    "name": "Abhimanyu Mithun",
-    "country": "India",
-    "overseas": false,
-    "role": "PACE",
-    "status": "capped",
-    "basePriceLakh": 50,
-    "ver": {
-      "from": 2011,
-      "to": 2013
-    }
-  },
-  {
-    "id": "loots-bosman",
-    "lot": 413,
-    "set": "BA12",
-    "name": "Loots Bosman",
-    "country": "South Africa",
-    "overseas": true,
-    "role": "BAT",
-    "status": "capped",
-    "basePriceLakh": 50,
-    "ver": {
-      "from": 2008,
-      "to": 2008,
-      "whole": true,
-      "pre": true
+      "from": 2019,
+      "to": 2021
     }
   },
   {
     "id": "shahrukh-khan",
-    "lot": 414,
+    "lot": 417,
     "set": "BA12",
     "name": "Shahrukh Khan",
     "country": "India",
@@ -6320,7 +6365,7 @@
   },
   {
     "id": "sarfaraz-khan",
-    "lot": 415,
+    "lot": 418,
     "set": "BA12",
     "name": "Sarfaraz Khan",
     "country": "India",
@@ -6336,7 +6381,7 @@
   },
   {
     "id": "michael-lumb",
-    "lot": 416,
+    "lot": 419,
     "set": "BA12",
     "name": "Michael Lumb",
     "country": "England",
@@ -6351,7 +6396,7 @@
   },
   {
     "id": "venugopal-rao",
-    "lot": 417,
+    "lot": 420,
     "set": "BA12",
     "name": "Venugopal Rao",
     "country": "India",
@@ -6366,7 +6411,7 @@
   },
   {
     "id": "aiden-blizzard",
-    "lot": 418,
+    "lot": 421,
     "set": "BA12",
     "name": "Aiden Blizzard",
     "country": "Australia",
@@ -6382,7 +6427,7 @@
   },
   {
     "id": "sediqullah-atal",
-    "lot": 419,
+    "lot": 422,
     "set": "BA12",
     "name": "Sediqullah Atal",
     "country": "Afghanistan",
@@ -6398,7 +6443,7 @@
   },
   {
     "id": "jake-fraser-mcgurk",
-    "lot": 420,
+    "lot": 423,
     "set": "BA12",
     "name": "Jake Fraser-McGurk",
     "country": "Australia",
@@ -6413,7 +6458,7 @@
   },
   {
     "id": "unmukt-chand",
-    "lot": 421,
+    "lot": 424,
     "set": "BA12",
     "name": "Unmukt Chand",
     "country": "USA",
@@ -6427,8 +6472,23 @@
     }
   },
   {
+    "id": "mahipal-lomror",
+    "lot": 425,
+    "set": "BA12",
+    "name": "Mahipal Lomror",
+    "country": "India",
+    "overseas": false,
+    "role": "BAT",
+    "status": "capped",
+    "basePriceLakh": 30,
+    "ver": {
+      "from": 2021,
+      "to": 2023
+    }
+  },
+  {
     "id": "manan-vohra",
-    "lot": 422,
+    "lot": 426,
     "set": "BA12",
     "name": "Manan Vohra",
     "country": "India",
@@ -6442,23 +6502,8 @@
     }
   },
   {
-    "id": "graham-napier",
-    "lot": 423,
-    "set": "AL12",
-    "name": "Graham Napier",
-    "country": "England",
-    "overseas": true,
-    "role": "AR",
-    "status": "capped",
-    "basePriceLakh": 30,
-    "ver": {
-      "from": 2015,
-      "to": 2017
-    }
-  },
-  {
     "id": "jayant-yadav",
-    "lot": 424,
+    "lot": 427,
     "set": "AL12",
     "name": "Jayant Yadav",
     "country": "India",
@@ -6473,7 +6518,7 @@
   },
   {
     "id": "rajvardhan-hangargekar",
-    "lot": 425,
+    "lot": 428,
     "set": "AL12",
     "name": "Rajvardhan Hangargekar",
     "country": "India",
@@ -6488,8 +6533,24 @@
     }
   },
   {
+    "id": "laxmi-ratan-shukla",
+    "lot": 429,
+    "set": "AL12",
+    "name": "Laxmi Ratan Shukla",
+    "country": "India",
+    "overseas": false,
+    "role": "AR",
+    "status": "capped",
+    "basePriceLakh": 30,
+    "ver": {
+      "from": 2008,
+      "to": 2014,
+      "whole": true
+    }
+  },
+  {
     "id": "parvez-rasool",
-    "lot": 426,
+    "lot": 430,
     "set": "AL12",
     "name": "Parvez Rasool",
     "country": "India",
@@ -6504,7 +6565,7 @@
   },
   {
     "id": "stuart-binny",
-    "lot": 427,
+    "lot": 431,
     "set": "AL12",
     "name": "Stuart Binny",
     "country": "India",
@@ -6518,23 +6579,8 @@
     }
   },
   {
-    "id": "kamlesh-nagarkoti",
-    "lot": 428,
-    "set": "AL12",
-    "name": "Kamlesh Nagarkoti",
-    "country": "India",
-    "overseas": false,
-    "role": "AR",
-    "status": "capped",
-    "basePriceLakh": 30,
-    "ver": {
-      "from": 2020,
-      "to": 2022
-    }
-  },
-  {
     "id": "rajagopal-sathish",
-    "lot": 429,
+    "lot": 432,
     "set": "AL12",
     "name": "Rajagopal Sathish",
     "country": "India",
@@ -6550,7 +6596,7 @@
   },
   {
     "id": "mandeep-singh",
-    "lot": 430,
+    "lot": 433,
     "set": "AL12",
     "name": "Mandeep Singh",
     "country": "India",
@@ -6564,8 +6610,23 @@
     }
   },
   {
+    "id": "tom-curran",
+    "lot": 434,
+    "set": "AL12",
+    "name": "Tom Curran",
+    "country": "England",
+    "overseas": true,
+    "role": "AR",
+    "status": "capped",
+    "basePriceLakh": 50,
+    "ver": {
+      "from": 2020,
+      "to": 2022
+    }
+  },
+  {
     "id": "shahbaz-ahmed",
-    "lot": 431,
+    "lot": 435,
     "set": "AL12",
     "name": "Shahbaz Ahmed",
     "country": "India",
@@ -6580,7 +6641,7 @@
   },
   {
     "id": "daniel-sams",
-    "lot": 432,
+    "lot": 436,
     "set": "AL12",
     "name": "Daniel Sams",
     "country": "Australia",
@@ -6595,7 +6656,7 @@
   },
   {
     "id": "will-o-rourke",
-    "lot": 433,
+    "lot": 437,
     "set": "FA12",
     "name": "Will O'Rourke",
     "country": "New Zealand",
@@ -6610,23 +6671,8 @@
     }
   },
   {
-    "id": "tymal-mills",
-    "lot": 434,
-    "set": "FA12",
-    "name": "Tymal Mills",
-    "country": "England",
-    "overseas": true,
-    "role": "PACE",
-    "status": "capped",
-    "basePriceLakh": 50,
-    "ver": {
-      "from": 2019,
-      "to": 2021
-    }
-  },
-  {
     "id": "tyron-henderson",
-    "lot": 435,
+    "lot": 438,
     "set": "FA12",
     "name": "Tyron Henderson",
     "country": "South Africa",
@@ -6642,7 +6688,7 @@
   },
   {
     "id": "vinay-kumar",
-    "lot": 436,
+    "lot": 439,
     "set": "FA12",
     "name": "Vinay Kumar",
     "country": "India",
@@ -6656,8 +6702,23 @@
     }
   },
   {
+    "id": "dushmantha-chameera",
+    "lot": 440,
+    "set": "FA12",
+    "name": "Dushmantha Chameera",
+    "country": "Sri Lanka",
+    "overseas": true,
+    "role": "PACE",
+    "status": "capped",
+    "basePriceLakh": 30,
+    "ver": {
+      "from": 2023,
+      "to": 2025
+    }
+  },
+  {
     "id": "xavier-bartlett",
-    "lot": 437,
+    "lot": 441,
     "set": "FA12",
     "name": "Xavier Bartlett",
     "country": "Australia",
@@ -6671,8 +6732,23 @@
     }
   },
   {
+    "id": "mukesh-kumar",
+    "lot": 442,
+    "set": "FA12",
+    "name": "Mukesh Kumar",
+    "country": "India",
+    "overseas": false,
+    "role": "PACE",
+    "status": "capped",
+    "basePriceLakh": 30,
+    "ver": {
+      "from": 2024,
+      "to": 2026
+    }
+  },
+  {
     "id": "ryan-mclaren",
-    "lot": 438,
+    "lot": 443,
     "set": "FA12",
     "name": "Ryan McLaren",
     "country": "South Africa",
@@ -6686,30 +6762,15 @@
     }
   },
   {
-    "id": "tushar-deshpande",
-    "lot": 439,
+    "id": "nandre-burger",
+    "lot": 444,
     "set": "FA12",
-    "name": "Tushar Deshpande",
-    "country": "India",
-    "overseas": false,
-    "role": "PACE",
-    "status": "capped",
-    "basePriceLakh": 50,
-    "ver": {
-      "from": 2022,
-      "to": 2024
-    }
-  },
-  {
-    "id": "riley-meredith",
-    "lot": 440,
-    "set": "FA12",
-    "name": "Riley Meredith",
-    "country": "Australia",
+    "name": "Nandre Burger",
+    "country": "South Africa",
     "overseas": true,
     "role": "PACE",
     "status": "capped",
-    "basePriceLakh": 50,
+    "basePriceLakh": 30,
     "ver": {
       "from": 2024,
       "to": 2026
@@ -6717,7 +6778,7 @@
   },
   {
     "id": "marchant-de-lange",
-    "lot": 441,
+    "lot": 445,
     "set": "FA12",
     "name": "Marchant De Lange",
     "country": "South Africa",
@@ -6732,7 +6793,7 @@
   },
   {
     "id": "varun-aaron",
-    "lot": 442,
+    "lot": 446,
     "set": "FA12",
     "name": "Varun Aaron",
     "country": "India",
@@ -6746,39 +6807,24 @@
     }
   },
   {
-    "id": "daniel-harris",
-    "lot": 443,
+    "id": "aakash-chopra",
+    "lot": 447,
     "set": "BA13",
-    "name": "Daniel Harris",
-    "country": "Australia",
-    "overseas": true,
-    "role": "BAT",
-    "status": "capped",
-    "basePriceLakh": 30,
-    "ver": {
-      "from": 2012,
-      "to": 2014
-    }
-  },
-  {
-    "id": "dominic-thornely",
-    "lot": 444,
-    "set": "BA13",
-    "name": "Dominic Thornely",
-    "country": "Australia",
-    "overseas": true,
+    "name": "Aakash Chopra",
+    "country": "India",
+    "overseas": false,
     "role": "BAT",
     "status": "capped",
     "basePriceLakh": 30,
     "ver": {
       "from": 2008,
-      "to": 2012,
+      "to": 2009,
       "whole": true
     }
   },
   {
     "id": "nic-maddinson",
-    "lot": 445,
+    "lot": 448,
     "set": "BA13",
     "name": "Nic Maddinson",
     "country": "Australia",
@@ -6792,23 +6838,8 @@
     }
   },
   {
-    "id": "mahipal-lomror",
-    "lot": 446,
-    "set": "BA13",
-    "name": "Mahipal Lomror",
-    "country": "India",
-    "overseas": false,
-    "role": "BAT",
-    "status": "capped",
-    "basePriceLakh": 30,
-    "ver": {
-      "from": 2021,
-      "to": 2023
-    }
-  },
-  {
     "id": "darren-lehmann",
-    "lot": 447,
+    "lot": 449,
     "set": "BA13",
     "name": "Darren Lehmann",
     "country": "Australia",
@@ -6824,7 +6855,7 @@
   },
   {
     "id": "joe-denly",
-    "lot": 448,
+    "lot": 450,
     "set": "BA13",
     "name": "Joe Denly",
     "country": "England",
@@ -6838,8 +6869,38 @@
     }
   },
   {
+    "id": "kamlesh-nagarkoti",
+    "lot": 451,
+    "set": "AL13",
+    "name": "Kamlesh Nagarkoti",
+    "country": "India",
+    "overseas": false,
+    "role": "AR",
+    "status": "capped",
+    "basePriceLakh": 30,
+    "ver": {
+      "from": 2020,
+      "to": 2022
+    }
+  },
+  {
+    "id": "luke-wood",
+    "lot": 452,
+    "set": "FA13",
+    "name": "Luke Wood",
+    "country": "England",
+    "overseas": true,
+    "role": "PACE",
+    "status": "capped",
+    "basePriceLakh": 30,
+    "ver": {
+      "from": 2023,
+      "to": 2025
+    }
+  },
+  {
     "id": "scott-boland",
-    "lot": 449,
+    "lot": 453,
     "set": "FA13",
     "name": "Scott Boland",
     "country": "Australia",
@@ -6854,7 +6915,7 @@
   },
   {
     "id": "sreesanth",
-    "lot": 450,
+    "lot": 454,
     "set": "FA13",
     "name": "Sreesanth",
     "country": "India",
@@ -6868,38 +6929,23 @@
     }
   },
   {
-    "id": "nandre-burger",
-    "lot": 451,
+    "id": "vrv-singh",
+    "lot": 455,
     "set": "FA13",
-    "name": "Nandre Burger",
-    "country": "South Africa",
-    "overseas": true,
+    "name": "VRV Singh",
+    "country": "India",
+    "overseas": false,
     "role": "PACE",
     "status": "capped",
     "basePriceLakh": 30,
     "ver": {
-      "from": 2024,
-      "to": 2026
-    }
-  },
-  {
-    "id": "nathan-rimmington",
-    "lot": 452,
-    "set": "FA13",
-    "name": "Nathan Rimmington",
-    "country": "Australia",
-    "overseas": true,
-    "role": "PACE",
-    "status": "capped",
-    "basePriceLakh": 30,
-    "ver": {
-      "from": 2017,
-      "to": 2019
+      "from": 2008,
+      "to": 2010
     }
   },
   {
     "id": "naveen-ul-haq",
-    "lot": 453,
+    "lot": 456,
     "set": "FA13",
     "name": "Naveen Ul Haq",
     "country": "Afghanistan",
@@ -6914,7 +6960,7 @@
   },
   {
     "id": "shamar-joseph",
-    "lot": 454,
+    "lot": 457,
     "set": "FA13",
     "name": "Shamar Joseph",
     "country": "West Indies",
@@ -6928,38 +6974,39 @@
     }
   },
   {
-    "id": "mukesh-kumar",
-    "lot": 455,
+    "id": "chris-jordan",
+    "lot": 458,
     "set": "FA13",
-    "name": "Mukesh Kumar",
+    "name": "Chris Jordan",
+    "country": "England",
+    "overseas": true,
+    "role": "PACE",
+    "status": "capped",
+    "basePriceLakh": 30,
+    "ver": {
+      "from": 2016,
+      "to": 2018
+    }
+  },
+  {
+    "id": "sanjay-bangar",
+    "lot": 459,
+    "set": "FA13",
+    "name": "Sanjay Bangar",
     "country": "India",
     "overseas": false,
     "role": "PACE",
     "status": "capped",
     "basePriceLakh": 30,
     "ver": {
-      "from": 2024,
-      "to": 2026
-    }
-  },
-  {
-    "id": "dushmantha-chameera",
-    "lot": 456,
-    "set": "FA13",
-    "name": "Dushmantha Chameera",
-    "country": "Sri Lanka",
-    "overseas": true,
-    "role": "PACE",
-    "status": "capped",
-    "basePriceLakh": 30,
-    "ver": {
-      "from": 2023,
-      "to": 2025
+      "from": 2008,
+      "to": 2009,
+      "whole": true
     }
   },
   {
     "id": "praveen-kumar",
-    "lot": 457,
+    "lot": 460,
     "set": "FA13",
     "name": "Praveen Kumar",
     "country": "India",
@@ -6974,7 +7021,7 @@
   },
   {
     "id": "alzarri-joseph",
-    "lot": 458,
+    "lot": 461,
     "set": "FA13",
     "name": "Alzarri Joseph",
     "country": "West Indies",
@@ -6985,52 +7032,6 @@
     "ver": {
       "from": 2021,
       "to": 2023
-    }
-  },
-  {
-    "id": "chris-jordan",
-    "lot": 459,
-    "set": "FA14",
-    "name": "Chris Jordan",
-    "country": "England",
-    "overseas": true,
-    "role": "PACE",
-    "status": "capped",
-    "basePriceLakh": 30,
-    "ver": {
-      "from": 2016,
-      "to": 2018
-    }
-  },
-  {
-    "id": "dillon-du-preez",
-    "lot": 460,
-    "set": "FA14",
-    "name": "Dillon du Preez",
-    "country": "South Africa",
-    "overseas": true,
-    "role": "PACE",
-    "status": "capped",
-    "basePriceLakh": 30,
-    "ver": {
-      "from": 2009,
-      "to": 2009,
-      "whole": true
-    }
-  },
-  {
-    "id": "luke-wood",
-    "lot": 461,
-    "set": "FA14",
-    "name": "Luke Wood",
-    "country": "England",
-    "overseas": true,
-    "role": "PACE",
-    "status": "capped",
-    "basePriceLakh": 30,
-    "ver": {
-      "from": 2023,
-      "to": 2025
     }
   },
   {
@@ -8067,23 +8068,8 @@
     }
   },
   {
-    "id": "rahul-sharma",
-    "lot": 530,
-    "set": "USP1",
-    "name": "Rahul Sharma",
-    "country": "India",
-    "overseas": false,
-    "role": "SPIN",
-    "status": "uncapped",
-    "basePriceLakh": 150,
-    "ver": {
-      "from": 2009,
-      "to": 2011
-    }
-  },
-  {
     "id": "suyash-sharma",
-    "lot": 531,
+    "lot": 530,
     "set": "USP1",
     "name": "Suyash Sharma",
     "country": "India",
@@ -8098,7 +8084,7 @@
   },
   {
     "id": "harpreet-brar",
-    "lot": 532,
+    "lot": 531,
     "set": "USP1",
     "name": "Harpreet Brar",
     "country": "India",
@@ -8113,7 +8099,7 @@
   },
   {
     "id": "rajesh-bishnoi",
-    "lot": 533,
+    "lot": 532,
     "set": "USP1",
     "name": "Rajesh Bishnoi",
     "country": "India",
@@ -8129,7 +8115,7 @@
   },
   {
     "id": "jalaj-saxena",
-    "lot": 534,
+    "lot": 533,
     "set": "USP1",
     "name": "Jalaj Saxena",
     "country": "India",
@@ -8144,7 +8130,7 @@
   },
   {
     "id": "shahbaz-nadeem",
-    "lot": 535,
+    "lot": 534,
     "set": "USP1",
     "name": "Shahbaz Nadeem",
     "country": "India",
@@ -8159,7 +8145,7 @@
   },
   {
     "id": "ravi-bishnoi",
-    "lot": 536,
+    "lot": 535,
     "set": "USP1",
     "name": "Ravi Bishnoi",
     "country": "India",
@@ -8174,7 +8160,7 @@
   },
   {
     "id": "konganda-charamanna-cariappa",
-    "lot": 537,
+    "lot": 536,
     "set": "USP1",
     "name": "Konganda Charamanna Cariappa",
     "country": "India",
@@ -8189,7 +8175,7 @@
   },
   {
     "id": "rahul-chahar",
-    "lot": 538,
+    "lot": 537,
     "set": "USP1",
     "name": "Rahul Chahar",
     "country": "India",
@@ -8204,7 +8190,7 @@
   },
   {
     "id": "lalit-yadav",
-    "lot": 539,
+    "lot": 538,
     "set": "USP1",
     "name": "Lalit Yadav",
     "country": "India",
@@ -8215,6 +8201,21 @@
     "ver": {
       "from": 2019,
       "to": 2021
+    }
+  },
+  {
+    "id": "mayank-markande",
+    "lot": 539,
+    "set": "USP1",
+    "name": "Mayank Markande",
+    "country": "India",
+    "overseas": false,
+    "role": "SPIN",
+    "status": "uncapped",
+    "basePriceLakh": 30,
+    "ver": {
+      "from": 2018,
+      "to": 2020
     }
   },
   {
@@ -8510,8 +8511,23 @@
     }
   },
   {
-    "id": "sanvir-singh",
+    "id": "graham-napier",
     "lot": 559,
+    "set": "UAL2",
+    "name": "Graham Napier",
+    "country": "England",
+    "overseas": true,
+    "role": "AR",
+    "status": "uncapped",
+    "basePriceLakh": 30,
+    "ver": {
+      "from": 2015,
+      "to": 2017
+    }
+  },
+  {
+    "id": "sanvir-singh",
+    "lot": 560,
     "set": "UAL2",
     "name": "Sanvir Singh",
     "country": "India",
@@ -8527,7 +8543,7 @@
   },
   {
     "id": "sumit-kumar",
-    "lot": 560,
+    "lot": 561,
     "set": "UAL2",
     "name": "Sumit Kumar",
     "country": "India",
@@ -8542,7 +8558,7 @@
   },
   {
     "id": "akshdeep-nath",
-    "lot": 561,
+    "lot": 562,
     "set": "UAL2",
     "name": "Akshdeep Nath",
     "country": "India",
@@ -8553,22 +8569,6 @@
     "ver": {
       "from": 2017,
       "to": 2019
-    }
-  },
-  {
-    "id": "suyash-prabhudessai",
-    "lot": 562,
-    "set": "UAL2",
-    "name": "Suyash Prabhudessai",
-    "country": "India",
-    "overseas": false,
-    "role": "AR",
-    "status": "uncapped",
-    "basePriceLakh": 30,
-    "ver": {
-      "from": 2018,
-      "to": 2026,
-      "whole": true
     }
   },
   {
@@ -8775,8 +8775,24 @@
     }
   },
   {
-    "id": "amit-paunikar",
+    "id": "davy-jacobs",
     "lot": 576,
+    "set": "UWK2",
+    "name": "Davy Jacobs",
+    "country": "South Africa",
+    "overseas": true,
+    "role": "WK",
+    "status": "uncapped",
+    "basePriceLakh": 30,
+    "ver": {
+      "from": 2011,
+      "to": 2013,
+      "whole": true
+    }
+  },
+  {
+    "id": "amit-paunikar",
+    "lot": 577,
     "set": "UWK2",
     "name": "Amit Paunikar",
     "country": "India",
@@ -8792,7 +8808,7 @@
   },
   {
     "id": "mahesh-rawat",
-    "lot": 577,
+    "lot": 578,
     "set": "UWK2",
     "name": "Mahesh Rawat",
     "country": "India",
@@ -8808,7 +8824,7 @@
   },
   {
     "id": "robin-minz",
-    "lot": 578,
+    "lot": 579,
     "set": "UWK2",
     "name": "Robin Minz",
     "country": "India",
@@ -8824,7 +8840,7 @@
   },
   {
     "id": "kumar-kushagra",
-    "lot": 579,
+    "lot": 580,
     "set": "UWK2",
     "name": "Kumar Kushagra",
     "country": "India",
@@ -8840,7 +8856,7 @@
   },
   {
     "id": "aditya-tare",
-    "lot": 580,
+    "lot": 581,
     "set": "UWK2",
     "name": "Aditya Tare",
     "country": "India",
@@ -8855,7 +8871,7 @@
   },
   {
     "id": "kunal-singh-rathore",
-    "lot": 581,
+    "lot": 582,
     "set": "UWK2",
     "name": "Kunal Singh Rathore",
     "country": "India",
@@ -8871,7 +8887,7 @@
   },
   {
     "id": "nikhil-naik",
-    "lot": 582,
+    "lot": 583,
     "set": "UWK2",
     "name": "Nikhil Naik",
     "country": "India",
@@ -8887,7 +8903,7 @@
   },
   {
     "id": "tejasvi-dahiya",
-    "lot": 583,
+    "lot": 584,
     "set": "UWK2",
     "name": "Tejasvi Dahiya",
     "country": "India",
@@ -8903,7 +8919,7 @@
   },
   {
     "id": "narayan-jagadeesan",
-    "lot": 584,
+    "lot": 585,
     "set": "UWK2",
     "name": "Narayan Jagadeesan",
     "country": "India",
@@ -8918,7 +8934,7 @@
   },
   {
     "id": "ravi-singh",
-    "lot": 585,
+    "lot": 586,
     "set": "UWK2",
     "name": "Ravi Singh",
     "country": "India",
@@ -8934,7 +8950,7 @@
   },
   {
     "id": "salil-arora",
-    "lot": 586,
+    "lot": 587,
     "set": "UWK2",
     "name": "Salil Arora",
     "country": "India",
@@ -8950,7 +8966,7 @@
   },
   {
     "id": "urvil-patel",
-    "lot": 587,
+    "lot": 588,
     "set": "UWK2",
     "name": "Urvil Patel",
     "country": "India",
@@ -8966,7 +8982,7 @@
   },
   {
     "id": "baba-indrajith",
-    "lot": 588,
+    "lot": 589,
     "set": "UWK2",
     "name": "Baba Indrajith",
     "country": "India",
@@ -8982,7 +8998,7 @@
   },
   {
     "id": "vaibhav-arora",
-    "lot": 589,
+    "lot": 590,
     "set": "UFA2",
     "name": "Vaibhav Arora",
     "country": "India",
@@ -8997,7 +9013,7 @@
   },
   {
     "id": "siddharth-trivedi",
-    "lot": 590,
+    "lot": 591,
     "set": "UFA2",
     "name": "Siddharth Trivedi",
     "country": "India",
@@ -9012,7 +9028,7 @@
   },
   {
     "id": "rahul-shukla",
-    "lot": 591,
+    "lot": 592,
     "set": "UFA2",
     "name": "Rahul Shukla",
     "country": "India",
@@ -9028,7 +9044,7 @@
   },
   {
     "id": "akash-madhwal",
-    "lot": 592,
+    "lot": 593,
     "set": "UFA2",
     "name": "Akash Madhwal",
     "country": "India",
@@ -9043,7 +9059,7 @@
   },
   {
     "id": "ashok-sharma",
-    "lot": 593,
+    "lot": 594,
     "set": "UFA2",
     "name": "Ashok Sharma",
     "country": "India",
@@ -9059,7 +9075,7 @@
   },
   {
     "id": "akash-deep",
-    "lot": 594,
+    "lot": 595,
     "set": "UFA2",
     "name": "Akash Deep",
     "country": "India",
@@ -9074,7 +9090,7 @@
   },
   {
     "id": "kartik-tyagi",
-    "lot": 595,
+    "lot": 596,
     "set": "UFA2",
     "name": "Kartik Tyagi",
     "country": "India",
@@ -9089,7 +9105,7 @@
   },
   {
     "id": "km-asif",
-    "lot": 596,
+    "lot": 597,
     "set": "UFA2",
     "name": "KM Asif",
     "country": "India",
@@ -9105,7 +9121,7 @@
   },
   {
     "id": "jaskaran-singh",
-    "lot": 597,
+    "lot": 598,
     "set": "UFA2",
     "name": "Jaskaran Singh",
     "country": "India",
@@ -9121,7 +9137,7 @@
   },
   {
     "id": "ben-dwarshuis",
-    "lot": 598,
+    "lot": 599,
     "set": "UFA2",
     "name": "Ben Dwarshuis",
     "country": "Australia",
@@ -9136,7 +9152,7 @@
   },
   {
     "id": "prince-yadav",
-    "lot": 599,
+    "lot": 600,
     "set": "UFA2",
     "name": "Prince Yadav",
     "country": "India",
@@ -9151,7 +9167,7 @@
   },
   {
     "id": "krishnakant-upadhyay",
-    "lot": 600,
+    "lot": 601,
     "set": "UFA2",
     "name": "Krishnakant Upadhyay",
     "country": "India",
@@ -9166,7 +9182,7 @@
   },
   {
     "id": "basil-thampi",
-    "lot": 601,
+    "lot": 602,
     "set": "UFA2",
     "name": "Basil Thampi",
     "country": "India",
@@ -9181,7 +9197,7 @@
   },
   {
     "id": "t-natarajan",
-    "lot": 602,
+    "lot": 603,
     "set": "UFA2",
     "name": "T Natarajan",
     "country": "India",
@@ -9196,7 +9212,7 @@
   },
   {
     "id": "rasikh-salam",
-    "lot": 603,
+    "lot": 604,
     "set": "UFA2",
     "name": "Rasikh Salam",
     "country": "India",
@@ -9211,7 +9227,7 @@
   },
   {
     "id": "harmeet-singh-bansal",
-    "lot": 604,
+    "lot": 605,
     "set": "UFA2",
     "name": "Harmeet Singh Bansal",
     "country": "India",
@@ -9226,7 +9242,7 @@
   },
   {
     "id": "manav-suthar",
-    "lot": 605,
+    "lot": 606,
     "set": "USP2",
     "name": "Manav Suthar",
     "country": "India",
@@ -9242,7 +9258,7 @@
   },
   {
     "id": "himanshu-sharma",
-    "lot": 606,
+    "lot": 607,
     "set": "USP2",
     "name": "Himanshu Sharma",
     "country": "India",
@@ -9258,7 +9274,7 @@
   },
   {
     "id": "bhargav-bhatt",
-    "lot": 607,
+    "lot": 608,
     "set": "USP2",
     "name": "Bhargav Bhatt",
     "country": "India",
@@ -9273,7 +9289,7 @@
   },
   {
     "id": "harmeet-singh",
-    "lot": 608,
+    "lot": 609,
     "set": "USP2",
     "name": "Harmeet Singh",
     "country": "India",
@@ -9288,7 +9304,7 @@
   },
   {
     "id": "karanveer-singh",
-    "lot": 609,
+    "lot": 610,
     "set": "USP2",
     "name": "Karanveer Singh",
     "country": "India",
@@ -9304,7 +9320,7 @@
   },
   {
     "id": "yash-raj-punja",
-    "lot": 610,
+    "lot": 611,
     "set": "USP2",
     "name": "Yash Raj Punja",
     "country": "India",
@@ -9319,8 +9335,24 @@
     }
   },
   {
+    "id": "prashant-solanki",
+    "lot": 612,
+    "set": "USP2",
+    "name": "Prashant Solanki",
+    "country": "India",
+    "overseas": false,
+    "role": "SPIN",
+    "status": "uncapped",
+    "basePriceLakh": 30,
+    "ver": {
+      "from": 2021,
+      "to": 2026,
+      "whole": true
+    }
+  },
+  {
     "id": "ajit-chandila",
-    "lot": 611,
+    "lot": 613,
     "set": "USP2",
     "name": "Ajit Chandila",
     "country": "India",
@@ -9336,7 +9368,7 @@
   },
   {
     "id": "vignesh-puthur",
-    "lot": 612,
+    "lot": 614,
     "set": "USP2",
     "name": "Vignesh Puthur",
     "country": "India",
@@ -9351,23 +9383,8 @@
     }
   },
   {
-    "id": "mayank-markande",
-    "lot": 613,
-    "set": "USP2",
-    "name": "Mayank Markande",
-    "country": "India",
-    "overseas": false,
-    "role": "SPIN",
-    "status": "uncapped",
-    "basePriceLakh": 30,
-    "ver": {
-      "from": 2018,
-      "to": 2020
-    }
-  },
-  {
     "id": "ali-murtaza",
-    "lot": 614,
+    "lot": 615,
     "set": "USP2",
     "name": "Ali Murtaza",
     "country": "India",
@@ -9383,7 +9400,7 @@
   },
   {
     "id": "shubham-agarwal",
-    "lot": 615,
+    "lot": 616,
     "set": "USP2",
     "name": "Shubham Agarwal",
     "country": "India",
@@ -9399,7 +9416,7 @@
   },
   {
     "id": "kotarangada-prabhu-appanna",
-    "lot": 616,
+    "lot": 617,
     "set": "USP2",
     "name": "Kotarangada Prabhu Appanna",
     "country": "India",
@@ -9415,7 +9432,7 @@
   },
   {
     "id": "mohit-rathee",
-    "lot": 617,
+    "lot": 618,
     "set": "USP2",
     "name": "Mohit Rathee",
     "country": "India",
@@ -9431,7 +9448,7 @@
   },
   {
     "id": "shivam-sharma",
-    "lot": 618,
+    "lot": 619,
     "set": "USP2",
     "name": "Shivam Sharma",
     "country": "India",
@@ -9447,7 +9464,7 @@
   },
   {
     "id": "vipraj-nigam",
-    "lot": 619,
+    "lot": 620,
     "set": "USP2",
     "name": "Vipraj Nigam",
     "country": "India",
@@ -9462,7 +9479,7 @@
   },
   {
     "id": "ankeet-chavan",
-    "lot": 620,
+    "lot": 621,
     "set": "USP2",
     "name": "Ankeet Chavan",
     "country": "India",
@@ -9476,8 +9493,23 @@
     }
   },
   {
+    "id": "daniel-harris",
+    "lot": 622,
+    "set": "UBA3",
+    "name": "Daniel Harris",
+    "country": "Australia",
+    "overseas": true,
+    "role": "BAT",
+    "status": "uncapped",
+    "basePriceLakh": 30,
+    "ver": {
+      "from": 2012,
+      "to": 2014
+    }
+  },
+  {
     "id": "biplab-samantray",
-    "lot": 621,
+    "lot": 623,
     "set": "UBA3",
     "name": "Biplab Samantray",
     "country": "India",
@@ -9492,23 +9524,8 @@
     }
   },
   {
-    "id": "abu-nechim",
-    "lot": 622,
-    "set": "UBA3",
-    "name": "Abu Nechim Ahmed",
-    "country": "India",
-    "overseas": false,
-    "role": "BAT",
-    "status": "uncapped",
-    "basePriceLakh": 30,
-    "ver": {
-      "from": 2013,
-      "to": 2015
-    }
-  },
-  {
     "id": "swapnil-singh",
-    "lot": 623,
+    "lot": 624,
     "set": "UBA3",
     "name": "Swapnil Singh",
     "country": "India",
@@ -9523,7 +9540,7 @@
   },
   {
     "id": "cheteshwar-pujara",
-    "lot": 624,
+    "lot": 625,
     "set": "UBA3",
     "name": "Cheteshwar Pujara",
     "country": "India",
@@ -9538,7 +9555,7 @@
   },
   {
     "id": "pa-reddy",
-    "lot": 625,
+    "lot": 626,
     "set": "UBA3",
     "name": "PA Reddy",
     "country": "India",
@@ -9554,7 +9571,7 @@
   },
   {
     "id": "vishnu-vinod",
-    "lot": 626,
+    "lot": 627,
     "set": "UBA3",
     "name": "Vishnu Vinod",
     "country": "India",
@@ -9569,7 +9586,7 @@
   },
   {
     "id": "yogesh-nagar",
-    "lot": 627,
+    "lot": 628,
     "set": "UBA3",
     "name": "Yogesh Nagar",
     "country": "India",
@@ -9585,7 +9602,7 @@
   },
   {
     "id": "sunny-sohal",
-    "lot": 628,
+    "lot": 629,
     "set": "UBA3",
     "name": "Sunny Sohal",
     "country": "India",
@@ -9601,7 +9618,7 @@
   },
   {
     "id": "karan-goel",
-    "lot": 629,
+    "lot": 630,
     "set": "UBA3",
     "name": "Karan Goel",
     "country": "India",
@@ -9617,7 +9634,7 @@
   },
   {
     "id": "yash-dhull",
-    "lot": 630,
+    "lot": 631,
     "set": "UBA3",
     "name": "Yash Dhull",
     "country": "India",
@@ -9633,7 +9650,7 @@
   },
   {
     "id": "abhishek-jhunjhunwala",
-    "lot": 631,
+    "lot": 632,
     "set": "UBA3",
     "name": "Abhishek Jhunjhunwala",
     "country": "India",
@@ -9649,7 +9666,7 @@
   },
   {
     "id": "shubham-dubey",
-    "lot": 632,
+    "lot": 633,
     "set": "UBA3",
     "name": "Shubham Dubey",
     "country": "India",
@@ -9665,7 +9682,7 @@
   },
   {
     "id": "taruwar-kohli",
-    "lot": 633,
+    "lot": 634,
     "set": "UBA3",
     "name": "Taruwar Kohli",
     "country": "India",
@@ -9680,7 +9697,7 @@
   },
   {
     "id": "dwaraka-ravi-teja",
-    "lot": 634,
+    "lot": 635,
     "set": "UBA3",
     "name": "Dwaraka Ravi Teja",
     "country": "India",
@@ -9696,7 +9713,7 @@
   },
   {
     "id": "siddhesh-lad",
-    "lot": 635,
+    "lot": 636,
     "set": "UBA3",
     "name": "Siddhesh Lad",
     "country": "India",
@@ -9711,7 +9728,7 @@
   },
   {
     "id": "srikkanth-anirudha",
-    "lot": 636,
+    "lot": 637,
     "set": "UBA3",
     "name": "Srikkanth Anirudha",
     "country": "India",
@@ -9727,7 +9744,7 @@
   },
   {
     "id": "ankit-sharma",
-    "lot": 637,
+    "lot": 638,
     "set": "UAL3",
     "name": "Ankit Sharma",
     "country": "India",
@@ -9742,7 +9759,7 @@
   },
   {
     "id": "hrithik-shokeen",
-    "lot": 638,
+    "lot": 639,
     "set": "UAL3",
     "name": "Hrithik Shokeen",
     "country": "India",
@@ -9758,7 +9775,7 @@
   },
   {
     "id": "chandrasekar-ganapathy",
-    "lot": 639,
+    "lot": 640,
     "set": "UAL3",
     "name": "Chandrasekar Ganapathy",
     "country": "India",
@@ -9774,7 +9791,7 @@
   },
   {
     "id": "harsh-dubey",
-    "lot": 640,
+    "lot": 641,
     "set": "UAL3",
     "name": "Harsh Dubey",
     "country": "India",
@@ -9789,7 +9806,7 @@
   },
   {
     "id": "prashant-veer",
-    "lot": 641,
+    "lot": 642,
     "set": "UAL3",
     "name": "Prashant Veer",
     "country": "India",
@@ -9805,7 +9822,7 @@
   },
   {
     "id": "madhav-tiwari",
-    "lot": 642,
+    "lot": 643,
     "set": "UAL3",
     "name": "Madhav Tiwari",
     "country": "India",
@@ -9816,22 +9833,6 @@
     "ver": {
       "from": 2025,
       "to": 2026,
-      "whole": true
-    }
-  },
-  {
-    "id": "laxmi-ratan-shukla",
-    "lot": 643,
-    "set": "UAL3",
-    "name": "Laxmi Ratan Shukla",
-    "country": "India",
-    "overseas": false,
-    "role": "AR",
-    "status": "uncapped",
-    "basePriceLakh": 30,
-    "ver": {
-      "from": 2008,
-      "to": 2014,
       "whole": true
     }
   },
@@ -9961,8 +9962,24 @@
     }
   },
   {
-    "id": "niraj-patel",
+    "id": "suyash-prabhudessai",
     "lot": 652,
+    "set": "UAL3",
+    "name": "Suyash Prabhudessai",
+    "country": "India",
+    "overseas": false,
+    "role": "AR",
+    "status": "uncapped",
+    "basePriceLakh": 30,
+    "ver": {
+      "from": 2018,
+      "to": 2026,
+      "whole": true
+    }
+  },
+  {
+    "id": "niraj-patel",
+    "lot": 653,
     "set": "UAL3",
     "name": "Niraj Patel",
     "country": "India",
@@ -9978,7 +9995,7 @@
   },
   {
     "id": "vidwath-kaverappa",
-    "lot": 653,
+    "lot": 654,
     "set": "UFA3",
     "name": "Vidwath Kaverappa",
     "country": "India",
@@ -9994,7 +10011,7 @@
   },
   {
     "id": "ashish-reddy",
-    "lot": 654,
+    "lot": 655,
     "set": "UFA3",
     "name": "Ashish Reddy",
     "country": "India",
@@ -10010,7 +10027,7 @@
   },
   {
     "id": "yash-dayal",
-    "lot": 655,
+    "lot": 656,
     "set": "UFA3",
     "name": "Yash Dayal",
     "country": "India",
@@ -10025,7 +10042,7 @@
   },
   {
     "id": "siddarth-kaul",
-    "lot": 656,
+    "lot": 657,
     "set": "UFA3",
     "name": "Siddarth Kaul",
     "country": "India",
@@ -10040,7 +10057,7 @@
   },
   {
     "id": "anureet-singh",
-    "lot": 657,
+    "lot": 658,
     "set": "UFA3",
     "name": "Anureet Singh",
     "country": "India",
@@ -10055,7 +10072,7 @@
   },
   {
     "id": "mukesh-choudhary",
-    "lot": 658,
+    "lot": 659,
     "set": "UFA3",
     "name": "Mukesh Choudhary",
     "country": "India",
@@ -10070,7 +10087,7 @@
   },
   {
     "id": "yo-mahesh",
-    "lot": 659,
+    "lot": 660,
     "set": "UFA3",
     "name": "Yo Mahesh",
     "country": "India",
@@ -10085,7 +10102,7 @@
   },
   {
     "id": "shardul-thakur",
-    "lot": 660,
+    "lot": 661,
     "set": "UFA3",
     "name": "Shardul Thakur",
     "country": "India",
@@ -10100,7 +10117,7 @@
   },
   {
     "id": "brijesh-sharma",
-    "lot": 661,
+    "lot": 662,
     "set": "UFA3",
     "name": "Brijesh Sharma",
     "country": "India",
@@ -10116,7 +10133,7 @@
   },
   {
     "id": "sakib-hussain",
-    "lot": 662,
+    "lot": 663,
     "set": "UFA3",
     "name": "Sakib Hussain",
     "country": "India",
@@ -10131,7 +10148,7 @@
   },
   {
     "id": "nathu-singh",
-    "lot": 663,
+    "lot": 664,
     "set": "UFA3",
     "name": "Nathu Singh",
     "country": "India",
@@ -10147,7 +10164,7 @@
   },
   {
     "id": "saurabh-dubey",
-    "lot": 664,
+    "lot": 665,
     "set": "UFA3",
     "name": "Saurabh Dubey",
     "country": "India",
@@ -10163,7 +10180,7 @@
   },
   {
     "id": "simarjeet-singh",
-    "lot": 665,
+    "lot": 666,
     "set": "UFA3",
     "name": "Simarjeet Singh",
     "country": "India",
@@ -10177,35 +10194,18 @@
     }
   },
   {
-    "id": "ashwani-kumar",
-    "lot": 666,
-    "set": "UFA3",
-    "name": "Ashwani Kumar",
-    "country": "India",
-    "overseas": false,
-    "role": "PACE",
-    "status": "uncapped",
-    "basePriceLakh": 30,
-    "ver": {
-      "from": 2022,
-      "to": 2026,
-      "whole": true
-    }
-  },
-  {
-    "id": "praful-hinge",
+    "id": "nathan-rimmington",
     "lot": 667,
     "set": "UFA3",
-    "name": "Praful Hinge",
-    "country": "India",
-    "overseas": false,
+    "name": "Nathan Rimmington",
+    "country": "Australia",
+    "overseas": true,
     "role": "PACE",
     "status": "uncapped",
     "basePriceLakh": 30,
     "ver": {
-      "from": 2026,
-      "to": 2026,
-      "whole": true
+      "from": 2017,
+      "to": 2019
     }
   },
   {
@@ -10224,8 +10224,23 @@
     }
   },
   {
-    "id": "zeeshan-ansari",
+    "id": "abu-nechim",
     "lot": 669,
+    "set": "UFA3",
+    "name": "Abu Nechim Ahmed",
+    "country": "India",
+    "overseas": false,
+    "role": "PACE",
+    "status": "uncapped",
+    "basePriceLakh": 30,
+    "ver": {
+      "from": 2013,
+      "to": 2015
+    }
+  },
+  {
+    "id": "zeeshan-ansari",
+    "lot": 670,
     "set": "USP3",
     "name": "Zeeshan Ansari",
     "country": "India",
@@ -10240,7 +10255,7 @@
   },
   {
     "id": "tejas-baroka",
-    "lot": 670,
+    "lot": 671,
     "set": "USP3",
     "name": "Tejas Baroka",
     "country": "India",
@@ -10256,7 +10271,7 @@
   },
   {
     "id": "raghu-sharma",
-    "lot": 671,
+    "lot": 672,
     "set": "USP3",
     "name": "Raghu Sharma",
     "country": "India",
@@ -10266,22 +10281,6 @@
     "basePriceLakh": 30,
     "ver": {
       "from": 2020,
-      "to": 2026,
-      "whole": true
-    }
-  },
-  {
-    "id": "prashant-solanki",
-    "lot": 672,
-    "set": "USP3",
-    "name": "Prashant Solanki",
-    "country": "India",
-    "overseas": false,
-    "role": "SPIN",
-    "status": "uncapped",
-    "basePriceLakh": 30,
-    "ver": {
-      "from": 2021,
       "to": 2026,
       "whole": true
     }
@@ -10303,40 +10302,8 @@
     }
   },
   {
-    "id": "sunil-joshi",
-    "lot": 674,
-    "set": "USP3",
-    "name": "Sunil Joshi",
-    "country": "India",
-    "overseas": false,
-    "role": "SPIN",
-    "status": "uncapped",
-    "basePriceLakh": 30,
-    "ver": {
-      "from": 2008,
-      "to": 2008,
-      "whole": true
-    }
-  },
-  {
-    "id": "aakash-chopra",
-    "lot": 675,
-    "set": "UBA4",
-    "name": "Aakash Chopra",
-    "country": "India",
-    "overseas": false,
-    "role": "BAT",
-    "status": "uncapped",
-    "basePriceLakh": 30,
-    "ver": {
-      "from": 2008,
-      "to": 2009,
-      "whole": true
-    }
-  },
-  {
     "id": "devraj-patil",
-    "lot": 676,
+    "lot": 674,
     "set": "UBA4",
     "name": "Devraj Patil",
     "country": "India",
@@ -10352,7 +10319,7 @@
   },
   {
     "id": "nayan-doshi",
-    "lot": 677,
+    "lot": 675,
     "set": "UBA4",
     "name": "Nayan Doshi",
     "country": "India",
@@ -10368,7 +10335,7 @@
   },
   {
     "id": "halhadar-das",
-    "lot": 678,
+    "lot": 676,
     "set": "UBA4",
     "name": "Halhadar Das",
     "country": "India",
@@ -10384,7 +10351,7 @@
   },
   {
     "id": "jagadeesh-arunkumar",
-    "lot": 679,
+    "lot": 677,
     "set": "UBA4",
     "name": "Jagadeesh Arunkumar",
     "country": "India",
@@ -10400,7 +10367,7 @@
   },
   {
     "id": "ayush-mhatre",
-    "lot": 680,
+    "lot": 678,
     "set": "UBA4",
     "name": "Ayush Mhatre",
     "country": "India",
@@ -10416,7 +10383,7 @@
   },
   {
     "id": "arjun-yadav",
-    "lot": 681,
+    "lot": 679,
     "set": "UBA4",
     "name": "Arjun Yadav",
     "country": "India",
@@ -10432,7 +10399,7 @@
   },
   {
     "id": "danish-malewar",
-    "lot": 682,
+    "lot": 680,
     "set": "UBA4",
     "name": "Danish Malewar",
     "country": "India",
@@ -10448,7 +10415,7 @@
   },
   {
     "id": "mohnish-mishra",
-    "lot": 683,
+    "lot": 681,
     "set": "UBA4",
     "name": "Mohnish Mishra",
     "country": "India",
@@ -10464,7 +10431,7 @@
   },
   {
     "id": "azhar-bilakhia",
-    "lot": 684,
+    "lot": 682,
     "set": "UBA4",
     "name": "Azhar Bilakhia",
     "country": "India",
@@ -10479,8 +10446,24 @@
     }
   },
   {
+    "id": "dominic-thornely",
+    "lot": 683,
+    "set": "UBA4",
+    "name": "Dominic Thornely",
+    "country": "Australia",
+    "overseas": true,
+    "role": "BAT",
+    "status": "uncapped",
+    "basePriceLakh": 30,
+    "ver": {
+      "from": 2008,
+      "to": 2012,
+      "whole": true
+    }
+  },
+  {
     "id": "abhijeet-tomar",
-    "lot": 685,
+    "lot": 684,
     "set": "UBA4",
     "name": "Abhijeet Tomar",
     "country": "India",
@@ -10496,7 +10479,7 @@
   },
   {
     "id": "manprit-juneja",
-    "lot": 686,
+    "lot": 685,
     "set": "UBA4",
     "name": "Manprit Juneja",
     "country": "India",
@@ -10512,7 +10495,7 @@
   },
   {
     "id": "sahil-parakh",
-    "lot": 687,
+    "lot": 686,
     "set": "UBA4",
     "name": "Sahil Parakh",
     "country": "India",
@@ -10528,7 +10511,7 @@
   },
   {
     "id": "padmanabhan-prasanth",
-    "lot": 688,
+    "lot": 687,
     "set": "UBA4",
     "name": "Padmanabhan Prasanth",
     "country": "India",
@@ -10544,7 +10527,7 @@
   },
   {
     "id": "abhinav-mukund",
-    "lot": 689,
+    "lot": 688,
     "set": "UBA4",
     "name": "Abhinav Mukund",
     "country": "India",
@@ -10560,7 +10543,7 @@
   },
   {
     "id": "akshat-raghuwanshi",
-    "lot": 690,
+    "lot": 689,
     "set": "UBA4",
     "name": "Akshat Raghuwanshi",
     "country": "India",
@@ -10576,7 +10559,7 @@
   },
   {
     "id": "sumit-narwal",
-    "lot": 691,
+    "lot": 690,
     "set": "UAL4",
     "name": "Sumit Narwal",
     "country": "India",
@@ -10592,7 +10575,7 @@
   },
   {
     "id": "raju-bhatkal",
-    "lot": 692,
+    "lot": 691,
     "set": "UAL4",
     "name": "Raju Bhatkal",
     "country": "India",
@@ -10608,7 +10591,7 @@
   },
   {
     "id": "raj-angad-bawa",
-    "lot": 693,
+    "lot": 692,
     "set": "UAL4",
     "name": "Raj Angad Bawa",
     "country": "India",
@@ -10624,7 +10607,7 @@
   },
   {
     "id": "ramakrishna-ghosh",
-    "lot": 694,
+    "lot": 693,
     "set": "UAL4",
     "name": "Ramakrishna Ghosh",
     "country": "India",
@@ -10640,7 +10623,7 @@
   },
   {
     "id": "shivam-singh",
-    "lot": 695,
+    "lot": 694,
     "set": "UAL4",
     "name": "Shivam Singh",
     "country": "India",
@@ -10656,7 +10639,7 @@
   },
   {
     "id": "pardeep-sahu",
-    "lot": 696,
+    "lot": 695,
     "set": "UAL4",
     "name": "Pardeep Sahu",
     "country": "India",
@@ -10672,7 +10655,7 @@
   },
   {
     "id": "krish-bhagat",
-    "lot": 697,
+    "lot": 696,
     "set": "UAL4",
     "name": "Krish Bhagat",
     "country": "India",
@@ -10688,7 +10671,7 @@
   },
   {
     "id": "mayank-rawat",
-    "lot": 698,
+    "lot": 697,
     "set": "UAL4",
     "name": "Mayank Rawat",
     "country": "India",
@@ -10704,7 +10687,7 @@
   },
   {
     "id": "raghav-goyal",
-    "lot": 699,
+    "lot": 698,
     "set": "UAL4",
     "name": "Raghav Goyal",
     "country": "India",
@@ -10720,7 +10703,7 @@
   },
   {
     "id": "musheer-khan",
-    "lot": 700,
+    "lot": 699,
     "set": "UAL4",
     "name": "Musheer Khan",
     "country": "India",
@@ -10736,7 +10719,7 @@
   },
   {
     "id": "j-syed-mohammad",
-    "lot": 701,
+    "lot": 700,
     "set": "UAL4",
     "name": "J Syed Mohammad",
     "country": "India",
@@ -10752,7 +10735,7 @@
   },
   {
     "id": "manoj-bhandage",
-    "lot": 702,
+    "lot": 701,
     "set": "UAL4",
     "name": "Manoj Bhandage",
     "country": "India",
@@ -10768,7 +10751,7 @@
   },
   {
     "id": "musavir-khote",
-    "lot": 703,
+    "lot": 702,
     "set": "UAL4",
     "name": "Musavir Khote",
     "country": "India",
@@ -10784,7 +10767,7 @@
   },
   {
     "id": "prayas-ray-barman",
-    "lot": 704,
+    "lot": 703,
     "set": "UAL4",
     "name": "Prayas Ray Barman",
     "country": "India",
@@ -10800,7 +10783,7 @@
   },
   {
     "id": "rohan-raje",
-    "lot": 705,
+    "lot": 704,
     "set": "UAL4",
     "name": "Rohan Raje",
     "country": "India",
@@ -10816,7 +10799,7 @@
   },
   {
     "id": "nishant-sindhu",
-    "lot": 706,
+    "lot": 705,
     "set": "UAL4",
     "name": "Nishant Sindhu",
     "country": "India",
@@ -10832,7 +10815,7 @@
   },
   {
     "id": "gagandeep-singh",
-    "lot": 707,
+    "lot": 706,
     "set": "UFA4",
     "name": "Gagandeep Singh",
     "country": "India",
@@ -10847,18 +10830,34 @@
     }
   },
   {
-    "id": "love-ablish",
-    "lot": 708,
+    "id": "ashwani-kumar",
+    "lot": 707,
     "set": "UFA4",
-    "name": "Love Ablish",
+    "name": "Ashwani Kumar",
     "country": "India",
     "overseas": false,
     "role": "PACE",
     "status": "uncapped",
     "basePriceLakh": 30,
     "ver": {
-      "from": 2010,
-      "to": 2011,
+      "from": 2022,
+      "to": 2026,
+      "whole": true
+    }
+  },
+  {
+    "id": "dillon-du-preez",
+    "lot": 708,
+    "set": "UFA4",
+    "name": "Dillon du Preez",
+    "country": "South Africa",
+    "overseas": true,
+    "role": "PACE",
+    "status": "uncapped",
+    "basePriceLakh": 30,
+    "ver": {
+      "from": 2009,
+      "to": 2009,
       "whole": true
     }
   },
@@ -10879,8 +10878,24 @@
     }
   },
   {
-    "id": "anand-rajan",
+    "id": "praful-hinge",
     "lot": 710,
+    "set": "UFA4",
+    "name": "Praful Hinge",
+    "country": "India",
+    "overseas": false,
+    "role": "PACE",
+    "status": "uncapped",
+    "basePriceLakh": 30,
+    "ver": {
+      "from": 2026,
+      "to": 2026,
+      "whole": true
+    }
+  },
+  {
+    "id": "anand-rajan",
+    "lot": 711,
     "set": "UFA4",
     "name": "Anand Rajan",
     "country": "India",
@@ -10896,7 +10911,7 @@
   },
   {
     "id": "sushant-mishra",
-    "lot": 711,
+    "lot": 712,
     "set": "UFA4",
     "name": "Sushant Mishra",
     "country": "India",
@@ -10912,7 +10927,7 @@
   },
   {
     "id": "doddapaneni-kalyankrishna",
-    "lot": 712,
+    "lot": 713,
     "set": "UFA4",
     "name": "Doddapaneni Kalyankrishna",
     "country": "India",
@@ -10928,7 +10943,7 @@
   },
   {
     "id": "abhinandan-singh",
-    "lot": 713,
+    "lot": 714,
     "set": "UFA4",
     "name": "Abhinandan Singh",
     "country": "India",
@@ -10944,7 +10959,7 @@
   },
   {
     "id": "kuldip-yadav",
-    "lot": 714,
+    "lot": 715,
     "set": "UFA4",
     "name": "Kuldip Yadav",
     "country": "India",
@@ -10960,7 +10975,7 @@
   },
   {
     "id": "asad-pathan",
-    "lot": 715,
+    "lot": 716,
     "set": "UFA4",
     "name": "Asad Pathan",
     "country": "India",
@@ -10976,7 +10991,7 @@
   },
   {
     "id": "gurnoor-brar",
-    "lot": 716,
+    "lot": 717,
     "set": "UFA4",
     "name": "Gurnoor Brar",
     "country": "India",
@@ -10992,7 +11007,7 @@
   },
   {
     "id": "kamran-khan",
-    "lot": 717,
+    "lot": 718,
     "set": "UFA4",
     "name": "Kamran Khan",
     "country": "India",
@@ -11008,7 +11023,7 @@
   },
   {
     "id": "auqib-nabi",
-    "lot": 718,
+    "lot": 719,
     "set": "UFA4",
     "name": "Auqib Nabi",
     "country": "India",
@@ -11018,22 +11033,6 @@
     "basePriceLakh": 30,
     "ver": {
       "from": 2019,
-      "to": 2026,
-      "whole": true
-    }
-  },
-  {
-    "id": "kulwant-khejroliya",
-    "lot": 719,
-    "set": "UFA4",
-    "name": "Kulwant Khejroliya",
-    "country": "India",
-    "overseas": false,
-    "role": "PACE",
-    "status": "uncapped",
-    "basePriceLakh": 30,
-    "ver": {
-      "from": 2017,
       "to": 2026,
       "whole": true
     }
@@ -11055,24 +11054,8 @@
     }
   },
   {
-    "id": "palani-amarnath",
-    "lot": 721,
-    "set": "UFA4",
-    "name": "Palani Amarnath",
-    "country": "India",
-    "overseas": false,
-    "role": "PACE",
-    "status": "uncapped",
-    "basePriceLakh": 30,
-    "ver": {
-      "from": 2008,
-      "to": 2008,
-      "whole": true
-    }
-  },
-  {
     "id": "prasanth-parameswaran",
-    "lot": 722,
+    "lot": 721,
     "set": "UFA4",
     "name": "Prasanth Parameswaran",
     "country": "India",
@@ -11088,7 +11071,7 @@
   },
   {
     "id": "uday-kaul",
-    "lot": 723,
+    "lot": 722,
     "set": "UBA5",
     "name": "Uday Kaul",
     "country": "India",
@@ -11104,7 +11087,7 @@
   },
   {
     "id": "tanmay-srivastava",
-    "lot": 724,
+    "lot": 723,
     "set": "UBA5",
     "name": "Tanmay Srivastava",
     "country": "India",
@@ -11120,7 +11103,7 @@
   },
   {
     "id": "siddharth-chitnis",
-    "lot": 725,
+    "lot": 724,
     "set": "UBA5",
     "name": "Siddharth Chitnis",
     "country": "India",
@@ -11136,7 +11119,7 @@
   },
   {
     "id": "shaik-rasheed",
-    "lot": 726,
+    "lot": 725,
     "set": "UBA5",
     "name": "Shaik Rasheed",
     "country": "India",
@@ -11151,7 +11134,7 @@
   },
   {
     "id": "wilkin-mota",
-    "lot": 727,
+    "lot": 726,
     "set": "UBA5",
     "name": "Wilkin Mota",
     "country": "India",
@@ -11167,7 +11150,7 @@
   },
   {
     "id": "vijay-zol",
-    "lot": 728,
+    "lot": 727,
     "set": "UBA5",
     "name": "Vijay Zol",
     "country": "India",
@@ -11183,7 +11166,7 @@
   },
   {
     "id": "tripurana-vijay",
-    "lot": 729,
+    "lot": 728,
     "set": "UAL5",
     "name": "Tripurana Vijay",
     "country": "India",
@@ -11199,7 +11182,7 @@
   },
   {
     "id": "vikrant-yeligati",
-    "lot": 730,
+    "lot": 729,
     "set": "UAL5",
     "name": "Vikrant Yeligati",
     "country": "India",
@@ -11215,7 +11198,7 @@
   },
   {
     "id": "tanush-kotian",
-    "lot": 731,
+    "lot": 730,
     "set": "UAL5",
     "name": "Tanush Kotian",
     "country": "India",
@@ -11231,7 +11214,7 @@
   },
   {
     "id": "vivrant-sharma",
-    "lot": 732,
+    "lot": 731,
     "set": "UAL5",
     "name": "Vivrant Sharma",
     "country": "India",
@@ -11247,7 +11230,7 @@
   },
   {
     "id": "pawan-suyal",
-    "lot": 733,
+    "lot": 732,
     "set": "UFA5",
     "name": "Pawan Suyal",
     "country": "India",
@@ -11263,7 +11246,7 @@
   },
   {
     "id": "satyanarayana-raju",
-    "lot": 734,
+    "lot": 733,
     "set": "UFA5",
     "name": "Satyanarayana Raju",
     "country": "India",
@@ -11278,25 +11261,26 @@
     }
   },
   {
-    "id": "vrv-singh",
-    "lot": 735,
+    "id": "kulwant-khejroliya",
+    "lot": 734,
     "set": "UFA5",
-    "name": "VRV Singh",
+    "name": "Kulwant Khejroliya",
     "country": "India",
     "overseas": false,
     "role": "PACE",
     "status": "uncapped",
     "basePriceLakh": 30,
     "ver": {
-      "from": 2008,
-      "to": 2010
+      "from": 2017,
+      "to": 2026,
+      "whole": true
     }
   },
   {
-    "id": "sanjay-bangar",
-    "lot": 736,
+    "id": "palani-amarnath",
+    "lot": 735,
     "set": "UFA5",
-    "name": "Sanjay Bangar",
+    "name": "Palani Amarnath",
     "country": "India",
     "overseas": false,
     "role": "PACE",
@@ -11304,13 +11288,13 @@
     "basePriceLakh": 30,
     "ver": {
       "from": 2008,
-      "to": 2009,
+      "to": 2008,
       "whole": true
     }
   },
   {
     "id": "shalabh-srivastava",
-    "lot": 737,
+    "lot": 736,
     "set": "UFA5",
     "name": "Shalabh Srivastava",
     "country": "India",
@@ -11325,7 +11309,7 @@
   },
   {
     "id": "sarabjit-ladda",
-    "lot": 738,
+    "lot": 737,
     "set": "UFA5",
     "name": "Sarabjit Ladda",
     "country": "India",
@@ -11341,7 +11325,7 @@
   },
   {
     "id": "vikramjeet-malik",
-    "lot": 739,
+    "lot": 738,
     "set": "UFA5",
     "name": "Vikramjeet Malik",
     "country": "India",
@@ -11357,7 +11341,7 @@
   },
   {
     "id": "sachin-rana",
-    "lot": 740,
+    "lot": 739,
     "set": "UFA5",
     "name": "Sachin Rana",
     "country": "India",
@@ -11373,7 +11357,7 @@
   },
   {
     "id": "ronit-more",
-    "lot": 741,
+    "lot": 740,
     "set": "UFA5",
     "name": "Ronit More",
     "country": "India",
@@ -11384,6 +11368,22 @@
     "ver": {
       "from": 2015,
       "to": 2020,
+      "whole": true
+    }
+  },
+  {
+    "id": "love-ablish",
+    "lot": 741,
+    "set": "UFA5",
+    "name": "Love Ablish",
+    "country": "India",
+    "overseas": false,
+    "role": "PACE",
+    "status": "uncapped",
+    "basePriceLakh": 30,
+    "ver": {
+      "from": 2010,
+      "to": 2011,
       "whole": true
     }
   }

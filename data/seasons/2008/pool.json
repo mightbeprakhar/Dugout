@@ -952,7 +952,7 @@
     "name": "Abdur Razzak",
     "country": "Bangladesh",
     "overseas": true,
-    "role": "PACE",
+    "role": "SPIN",
     "status": "capped",
     "basePriceLakh": 20
   },
@@ -1111,19 +1111,8 @@
     "basePriceLakh": 10
   },
   {
-    "id": "siva-kumar",
-    "lot": 102,
-    "set": "UBA1",
-    "name": "Siva Kumar",
-    "country": "India",
-    "overseas": false,
-    "role": "BAT",
-    "status": "uncapped",
-    "basePriceLakh": 10
-  },
-  {
     "id": "brett-geeves",
-    "lot": 103,
+    "lot": 102,
     "set": "UFA1",
     "name": "Brett Geeves",
     "country": "Australia",
@@ -1131,5 +1120,16 @@
     "role": "PACE",
     "status": "uncapped",
     "basePriceLakh": 20
+  },
+  {
+    "id": "siva-kumar",
+    "lot": 103,
+    "set": "UAL1",
+    "name": "Siva Kumar",
+    "country": "India",
+    "overseas": false,
+    "role": "AR",
+    "status": "uncapped",
+    "basePriceLakh": 10
   }
 ]
