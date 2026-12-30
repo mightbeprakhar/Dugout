@@ -11,7 +11,7 @@ import type { RatingInput } from '../engine/rating';
 import type { PlayerStats, SeasonModel, SimFile, Venue } from '../sim/model';
 import catalog from '../../data/seasons/index.json';
 import draftCatalog from '../../data/draft/index.json';
-import { isDraft } from './draft';
+import { isCareer, isDraft } from './draft';
 import type { T20File } from './comps';
 import venuesFile from '../../data/venues.json';
 
@@ -64,7 +64,7 @@ const skillOf = (st: PlayerStats): RatingInput => {
 };
 
 export function getSeasonMeta(year: number): SeasonMeta {
-  const m = metas.find(x => x.season === year) ?? draftMetas.find(x => x.season === year);
+  const m = metas.find(x => x.season === year) ?? draftMetas.find(x => x.season === year) ?? cache.get(year)?.meta;
   if (!m) throw new Error(`No data for season ${year}`);
   return m;
 }
@@ -221,6 +221,12 @@ export function registerSeason(f: SeasonFiles): void {
     playoffs: f.sim.playoffs, notes: [...f.sim.notes, ...venuesFile.notes.slice(0, 1)], stats: f.stats,
   };
   cache.set(year, { data, meta, model, sources: f.season.sources });
+}
+
+/** Career mode: put a season built in the browser (src/career/season.ts) where the auction, cards and simulator look for one. */
+export function registerCareerSeason(b: { data: SeasonData; meta: SeasonMeta; model: SeasonModel }): void {
+  if (!isCareer(b.data.season)) throw new Error('Career seasons have ids of their own');
+  cache.set(b.data.season, { ...b, sources: {} });
 }
 
 export const isSeasonLoaded = (year: number): boolean => cache.has(year);

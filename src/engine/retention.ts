@@ -39,6 +39,7 @@ const ratings = new WeakMap<SeasonData, Map<PlayerId, number>>();
 
 /** A squad player's rating as of the auction: his T20 record before it, else his retention or pool rating, else his salary. */
 export function squadRating(data: SeasonData, p: SquadPlayer): number {
+  if (p.rating !== undefined) return p.rating; // career mode
   let m = ratings.get(data);
   if (!m) {
     m = new Map();
@@ -270,6 +271,7 @@ export function applyRetentions(data: SeasonData, choices: Retentions): SeasonDa
       ...(data.rules.rtm ? { prevTeam: team } : {}),
       ...(p.played ? { played: p.played } : {}),
       ...(p.skill ? { skill: p.skill } : {}),
+      ...(p.rating !== undefined ? { rating: p.rating } : {}),
       at: (anchor?.lot ?? 1e6) + 0.001 * (i + 1),
     };
   });

@@ -9,14 +9,16 @@ import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { getSeasonModel, loadT20 } from '../data/load';
 import type { CompLine } from '../data/comps';
-import type { PlayerId, SeasonData } from '../engine/types';
-import { ROLE_LABEL } from '../lib/format';
+import { seasonYear } from '../data/draft';
+import type { PlayerId, Role, SeasonData } from '../engine/types';
+import type { CareerLine } from '../sim/model';
+import { ROLE_LABEL, money } from '../lib/format';
 import { basisNote, cardFor, t20Rows, type CardData, type Stat } from '../lib/playerCard';
 import { dressOf, type Dress } from '../lib/kit';
 import { photoUrl } from '../lib/photos';
 import { teamMeta } from '../lib/squads';
 import { Portrait } from './Portrait';
-import { BTable, FadeRule, IconButton, PhotoFrame, cx } from './ui';
+import { BRow, BTable, FadeRule, IconButton, PhotoFrame, cx } from './ui';
 import { teamInk } from '../lib/teamInk';
 
 type Open = (id: PlayerId) => void;
@@ -61,7 +63,7 @@ function Sheet({ data, id, onClose }: { data: SeasonData; id: PlayerId; onClose:
   const card = useCard(data, id);
   const dress = useDress(data, id);
   // a player new to the IPL opens on his other T20 cricket
-  const [tab, setTab] = useState<'ipl' | 't20'>(() => (card.headline || card.basis === null ? 'ipl' : 't20'));
+  const [tab, setTab] = useState<'ipl' | 't20'>(() => (card.headline || card.basis === null || (card.career && !card.career.t20) ? 'ipl' : 't20'));
   const reduce = useReducedMotion();
   const panel = useRef<HTMLDivElement>(null);
   const wide = useWide();
@@ -118,6 +120,7 @@ function Sheet({ data, id, onClose }: { data: SeasonData; id: PlayerId; onClose:
             <p className="mt-1 text-sm font-semibold leading-tight text-cyan">
               {ROLE_LABEL[card.role]}{card.country ? ` · ${card.country}` : ''}{card.age !== undefined ? ` · Age ${card.age}` : ''}{card.status ? ` · ${card.status}` : ''}
             </p>
+            {card.career?.gen && <p className="mt-0.5"><GeneratedTag /></p>}
             {card.ver && <p className="text-sm font-bold leading-tight text-white">{card.ver.label}</p>}
             <p className="text-sm font-semibold text-fg-2">Rating <b className="text-white">{Math.round(card.rating)}</b></p>
             <p className="text-[13px] font-semibold leading-tight text-muted">{basisNote(card)}</p>
@@ -132,8 +135,9 @@ function Sheet({ data, id, onClose }: { data: SeasonData; id: PlayerId; onClose:
               {card.ex.map(t => <span key={t} style={{ color: teamInk(teamMeta(data, t).colors.primary) }}>{t}</span>)}
             </p>
           )}
+          {card.career && card.career.seasons.length > 0 && <CareerSeasons lines={card.career.seasons} role={card.role} />}
           <div className="mb-3 flex gap-5" role="tablist" aria-label="Record">
-            {(['ipl', 't20'] as const).map(k => (
+            {(card.career && !card.career.t20 ? ['ipl'] as const : ['ipl', 't20'] as const).map(k => (
               <button key={k} role="tab" aria-selected={tab === k} onClick={() => setTab(k)}
                 className={cx('min-h-11 border-b-2 text-[20px] font-bold leading-none transition-colors', tab === k ? 'border-cyan text-white' : 'border-transparent text-muted hover:text-white')}>
                 {k === 'ipl' ? 'IPL' : 'All T20s'}
@@ -141,12 +145,35 @@ function Sheet({ data, id, onClose }: { data: SeasonData; id: PlayerId; onClose:
             ))}
           </div>
           <div role="tabpanel">
-            {tab === 'ipl' ? <IplRecord card={card} /> : <AllT20s season={data.season} id={id} />}
+            {tab === 'ipl' ? <IplRecord card={card} /> : <AllT20s season={card.career?.t20 ?? data.season} id={id} />}
           </div>
-          <p className="copy text-[13px] text-muted">{card.ver ? card.ver.note : `Matches before the ${data.season} auction only.`}</p>
+          <p className="copy text-[13px] text-muted">{card.ver ? card.ver.note : card.career && !card.career.t20 ? 'His IPL record up to when your career took over, and your seasons since.' : `Matches before the ${seasonYear(data.season)} auction only.`}</p>
         </div>
       </motion.div>
     </div>
+  );
+}
+
+/** Career mode: on every card of a player we made up. */
+export function GeneratedTag({ className }: { className?: string }) {
+  return <span className={cx('inline-block border border-amber px-1.5 py-0.5 text-[12px] font-bold leading-none text-amber', className)}>Generated player</span>;
+}
+
+/** Career mode: what he has done in the seasons played so far, latest first. */
+function CareerSeasons({ lines, role }: { lines: CareerLine[]; role: Role }) {
+  const bowls = role === 'PACE' || role === 'SPIN';
+  return (
+    <BTable cols="44px 48px 30px minmax(0,1fr) 72px" head={['Year', 'Team', 'M', bowls ? 'Wkts · econ' : 'Runs · SR', 'Price']} className="mb-4" label="His seasons in this career">
+      {lines.slice().reverse().map(([y, team, price, m, r, b, , w, rc, bb]) => (
+        <BRow key={y} className="min-h-10 text-[15px]">
+          <span className="font-semibold text-muted">{y}</span>
+          <span className="font-bold">{team}</span>
+          <span className="tabular font-semibold">{m}</span>
+          <span className="tabular truncate font-semibold">{[!bowls || r >= 50 ? `${r} r${b ? ` · ${Math.round((100 * r) / b)}` : ''}` : '', bb ? `${w} w · ${((6 * rc) / bb).toFixed(1)}` : ''].filter(Boolean).join(' · ')}</span>
+          <span className="tabular text-right font-semibold">{price === null ? 'Kept' : money(price)}</span>
+        </BRow>
+      ))}
+    </BTable>
   );
 }
 

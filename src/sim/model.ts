@@ -88,9 +88,14 @@ export interface PlayerStats {
   /** Bowling [runs, balls] × [powerplay, middle, death], flattened. */
   wp?: number[];
   ct?: number; st?: number;
+  /** Career mode (src/career): his seasons there, what his rating is based on, and whether he's one of our generated players. */
+  career?: { note: string; gen?: true; seasons: CareerLine[]; t20?: number };
   /** The last IPL season before the auction. */
   ls?: { y: number; m: number; r?: number; bf?: number; o?: number; w?: number; bb?: number; rc?: number };
 }
+
+/** One simulated season of a career: [year, team id, price (null = kept), matches, runs, balls, outs, wickets, conceded, bowled, rating]. */
+export type CareerLine = [number, string, number | null, number, number, number, number, number, number, number, number];
 
 /** data/seasons/<year>/sim.json */
 export interface SimFile {

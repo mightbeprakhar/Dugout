@@ -9,7 +9,8 @@ import { DRAFT_PEAK, isDraft } from '../data/draft';
 import { money } from '../lib/format';
 import { cx } from './ui';
 
-export function SeasonPicker({ value, onChange, disabled, compact }: { value: number; onChange: (y: number) => void; disabled?: boolean; compact?: boolean }) {
+/** `real`: only the real seasons, without the all-time draft (career mode). */
+export function SeasonPicker({ value, onChange, disabled, compact, real }: { value: number; onChange: (y: number) => void; disabled?: boolean; compact?: boolean; real?: boolean }) {
   const metas = seasonMetas();
   const row = useRef<HTMLDivElement>(null);
 
@@ -20,7 +21,7 @@ export function SeasonPicker({ value, onChange, disabled, compact }: { value: nu
   }, [value]);
 
   // the draft card is first in the row; every draft variant selects it
-  const order = [DRAFT_PEAK, ...metas.map(m => m.season)];
+  const order = [...(real ? [] : [DRAFT_PEAK]), ...metas.map(m => m.season)];
   const at = isDraft(value) ? DRAFT_PEAK : value;
   const onKey = (e: React.KeyboardEvent) => {
     const i = order.indexOf(at);
@@ -33,7 +34,7 @@ export function SeasonPicker({ value, onChange, disabled, compact }: { value: nu
 
   return (
     <div>
-      <YearStrip metas={metas} value={value} disabled={disabled} onPick={y => { if (!(isDraft(y) && isDraft(value))) onChange(y); }} />
+      <YearStrip real={real} metas={metas} value={value} disabled={disabled} onPick={y => { if (!(isDraft(y) && isDraft(value))) onChange(y); }} />
     <div
       ref={row}
       role="radiogroup"
@@ -41,7 +42,7 @@ export function SeasonPicker({ value, onChange, disabled, compact }: { value: nu
       onKeyDown={onKey}
       className="scroll-thin -mx-4 flex snap-x snap-mandatory scroll-px-4 gap-2.5 overflow-x-auto px-4 pb-2 lg:-mx-8 lg:scroll-px-8 lg:px-8"
     >
-      <DraftCard selected={isDraft(value)} disabled={disabled} compact={compact} onClick={() => { if (!isDraft(value)) onChange(DRAFT_PEAK); }} />
+      {!real && <DraftCard selected={isDraft(value)} disabled={disabled} compact={compact} onClick={() => { if (!isDraft(value)) onChange(DRAFT_PEAK); }} />}
       {metas.map(m => (
         <Card key={m.season} m={m} selected={m.season === value} disabled={disabled} compact={compact} onClick={() => onChange(m.season)} />
       ))}
@@ -51,12 +52,12 @@ export function SeasonPicker({ value, onChange, disabled, compact }: { value: nu
 }
 
 /** Every year at a glance: mega auctions carry a cyan bar, and the chosen year is filled blue. */
-function YearStrip({ metas, value, disabled, onPick }: { metas: SeasonMeta[]; value: number; disabled?: boolean; onPick: (y: number) => void }) {
+function YearStrip({ metas, value, disabled, onPick, real }: { real?: boolean; metas: SeasonMeta[]; value: number; disabled?: boolean; onPick: (y: number) => void }) {
   const years = metas.slice().sort((a, b) => a.season - b.season);
   return (
     <div className="-mx-4 mb-3 overflow-x-auto px-4 [scrollbar-width:none] lg:mx-0 lg:px-0" role="group" aria-label="Jump to a year">
       <div className="flex min-w-max gap-1">
-        <button
+        {!real && <button
           type="button"
           aria-pressed={isDraft(value)}
           aria-label="All-time draft"
@@ -69,7 +70,7 @@ function YearStrip({ metas, value, disabled, onPick }: { metas: SeasonMeta[]; va
           )}
         >
           All-time
-        </button>
+        </button>}
         {years.map(m => {
           const on = m.season === value;
           return (

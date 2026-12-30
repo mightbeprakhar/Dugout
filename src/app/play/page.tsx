@@ -1,6 +1,7 @@
 'use client';
 // Solo and shared-screen play. The room runs in this browser tab and saves itself as you go.
 
+import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { Suspense, useEffect, useMemo, useState } from 'react';
 import { Backdrop } from '../../components/Backdrop';
@@ -140,6 +141,13 @@ function Setup({ shared, initialSeason, onStart }: { shared: boolean; initialSea
           {!all && <div className="sm:col-span-2"><RetentionChoice season={season} value={retentions} onChange={setRetentions} /></div>}
           <div className="sm:col-span-2"><CantBidChoice value={cantBid} note={shared ? 'For everyone at this screen' : undefined} onChange={m => { setCantBid(m); saveCantBid(m); }} /></div>
         </FramePanel>
+
+        {!shared && (
+          <Link href="/career" className="mt-6 flex min-h-16 items-center justify-between gap-3 border-[1.5px] border-frame px-5 text-lg font-bold hover:bg-[rgb(41_182_255/0.1)]">
+            <span>Career<span className="block text-sm font-semibold text-fg-2">Not just one night: run a franchise season after season</span></span>
+            <span aria-hidden="true" className="flex-none text-2xl text-cyan">›</span>
+          </Link>
+        )}
 
         <LiveRooms className="mt-10" />
       </main>

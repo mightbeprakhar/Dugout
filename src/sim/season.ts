@@ -164,6 +164,8 @@ export class SeasonSim {
   private tot: { runs: Float64Array; balls: Float64Array; wkts: Float64Array; conceded: Float64Array; bowled: Float64Array; matches: Float64Array; orange: Float64Array; purple: Float64Array };
   private firstInnings = { sum: 0, wk: 0, n: 0 };
   private sample: SampleSeason | null = null;
+  /** Career mode: called after every match, in the order they're played. Changes nothing in the sim. */
+  onMatch?: (r: MatchResult, stage: string | null) => void;
 
   constructor(private input: SimInput, private model: SeasonModel, seed: number | string) {
     this.rng = { rngState: seedFrom(seed) };
@@ -240,6 +242,7 @@ export class SeasonSim {
 
     for (const f of this.fixtures) {
       const r = play(ctx.get(f.home)!, ctx.get(f.away)!, f.venue, false);
+      this.onMatch?.(r, null);
       const a = row.get(r.first)!, b = row.get(r.second)!;
       a.played++; b.played++;
       if (r.winner === null) { a.nr++; b.nr++; a.points++; b.points++; continue; }
@@ -281,6 +284,7 @@ export class SeasonSim {
       stages = [{ stage: 'Qualifier 1', ...q1 }, { stage: 'Eliminator', ...el }, { stage: 'Qualifier 2', ...q2 }];
     }
     stages.push({ stage: 'Final', ...fin });
+    if (this.onMatch) for (const x of stages) this.onMatch(x.r, x.stage);
     const champ = fin.w;
     const runnerUp = fin.w === finalists[0] ? finalists[1] : finalists[0];
 
@@ -302,6 +306,7 @@ export class SeasonSim {
       if (s.runs[i]! > topRuns) { topRuns = s.runs[i]!; topRunsIdx = i; }
       if (s.wkts[i]! > topWk || (s.wkts[i] === topWk && s.conceded[i]! < s.conceded[topWkIdx]!)) { topWk = s.wkts[i]!; topWkIdx = i; }
     }
+    this.last = s;
     this.tot.orange[topRunsIdx]!++;
     this.tot.purple[topWkIdx]!++;
 
@@ -313,6 +318,14 @@ export class SeasonSim {
       };
     }
     this.n++;
+  }
+
+  private last: Stats | null = null;
+  /** Every player's figures in the latest season played: [matches (all seasons so far), runs, balls, outs, wickets, conceded, bowled]. */
+  figures(): Record<string, [number, number, number, number, number, number, number]> {
+    const s = this.last, out: Record<string, [number, number, number, number, number, number, number]> = {};
+    if (s) for (const p of this.players) if (!p.stand) out[p.id] = [this.tot.matches[p.idx]!, s.runs[p.idx]!, s.balls[p.idx]!, s.outs[p.idx]!, s.wkts[p.idx]!, s.conceded[p.idx]!, s.bowled[p.idx]!];
+    return out;
   }
 
   summary(topPlayers = Infinity): SeasonSummary {

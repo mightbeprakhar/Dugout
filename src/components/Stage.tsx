@@ -13,7 +13,7 @@ import type { PublicAuction, PublicLot, RoomView } from '../room/protocol';
 import type { Block } from '../lib/bidding';
 import { Portrait } from './Portrait';
 import { BRow, BTable, FramePanel, PhotoFrame, cx } from './ui';
-import { useCard, useDress, usePlayerCard } from './PlayerSheet';
+import { GeneratedTag, useCard, useDress, usePlayerCard } from './PlayerSheet';
 import { photoUrl, preloadPhotos } from '../lib/photos';
 
 import { hammerCall, type Call } from '../lib/hammerCall';
@@ -108,6 +108,7 @@ function LotCard({ data, lot, view, showReality, blocks, multi }: { data: Season
                 <span className="lg:hidden">{p.country}{p.overseas && ' ✈'} · {ROLE_BRIEF[p.role]}{age} · {status}</span>
                 <span className="hidden lg:inline">{p.country}{p.overseas && ' ✈'} · {ROLE_LABEL[p.role]}{age} · {status}{exAll && ` · Ex-${exAll}`}</span>
               </div>
+              {card.career?.gen && <div><GeneratedTag /></div>}
               <div className="flex flex-wrap gap-x-3 text-[13px] font-semibold text-muted lg:hidden">
                 {exAll && <span className="truncate">Ex-{exAll}</span>}
                 {rtm && <span className="text-cyan">RTM {rtm}</span>}

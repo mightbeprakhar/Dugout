@@ -24,6 +24,8 @@ export interface PoolPlayer {
   played?: TeamId[];
   /** What his rating reads from his T20 record before the auction (stats.json), when he has one. */
   skill?: RatingInput;
+  /** Career mode: his rating this year, worked out by src/career. The engine takes it as it is. */
+  rating?: number;
   /** All-time draft: which version of him this is. Peak: his best stretch, from–to; asOf: as he was in one season (from = to). */
   ver?: { from: number; to: number; asOf?: true; pre?: true; whole?: true };
   /** All-time draft, peak pool: why he counts as a legend, which lifts his rating (rating.ts legendRating). */
@@ -104,6 +106,8 @@ export interface SeasonData {
   fresh?: PlayerId[];
   /** The all-time draft (src/data/draft.ts): AI teams spread the stars, fill their squads, and the accelerated round offers the best of the unsold. */
   draft?: true;
+  /** A career season that has left the real timeline (src/career): no real choices or prices to compare with. */
+  career?: true;
 }
 
 /** Who a team keeps before the auction, in pick order (mega auctions charge by pick). */
@@ -164,6 +168,8 @@ export interface SquadPlayer {
   order?: number;
   /** What his rating reads from his T20 record before this auction (added by the loader from stats.json). */
   skill?: RatingInput;
+  /** Career mode: his rating this year (see PoolPlayer.rating). */
+  rating?: number;
   played?: TeamId[];
 }
 

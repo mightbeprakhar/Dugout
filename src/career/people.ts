@@ -1,0 +1,196 @@
+// Players over a career: age, form, growth, retirement, and the youngsters we make up when the real ones run out.
+// Every draw comes from the career's seed, and nothing here knows how a real player's later years went.
+
+import { CURVE, OLD, valueFromRating } from '../engine/rating';
+import { gauss, next, seedFrom } from '../engine/rng';
+import type { Role } from '../engine/types';
+import type { Career, CareerPlayer, Figures } from './types';
+
+const clamp = (x: number, a: number, b: number) => Math.max(a, Math.min(b, x));
+export const round1 = (x: number) => Math.round(x * 10) / 10;
+
+/** The day of a year's auction: the real one, or mid-December before the season. */
+export const auctionDay = (year: number, real?: string): string => real ?? `${year - 1}-12-16`;
+
+/** Completed years on a date. */
+export function ageOn(p: Pick<CareerPlayer, 'born' | 'guess'>, date: string): number {
+  if (!p.born) return Number(date.slice(0, 4)) - (p.guess ?? Number(date.slice(0, 4)) - 26);
+  return Number(date.slice(0, 4)) - Number(p.born.slice(0, 4)) - (date.slice(5) < p.born.slice(5) ? 1 : 0);
+}
+
+// ---------- age ----------
+
+/**
+ * The measured age effect (rating.ts OLD, scripts/fit-age.ts) says players of 36 and over fall short of their
+ * records by OLD.drop in the rating model's last layer, which carries 79% of their rating on average. A record is
+ * about two seasons old at its middle, so each year takes half of that, and a little more every year after 36
+ * (the measured group is mostly 36 to 38; nobody holds that pace into his forties).
+ */
+const OLD_YEARLY = (OLD.drop * 0.79) / 2, OLD_FASTER = 0.35;
+/** Points a young player gains in a year, by age: small, and gone by 25. */
+const GROWTH: Record<number, number> = { 17: 2.2, 18: 2.2, 19: 2.2, 20: 2, 21: 1.7, 22: 1.4, 23: 1, 24: 0.6 };
+
+/** Value to rating along the engine's curve, without its rounding. */
+function ratingOfValue(v: number): number {
+  let i = 1;
+  while (i < CURVE.length - 1 && v > CURVE[i]![0]) i++;
+  const [x0, y0] = CURVE[i - 1]!, [x1, y1] = CURVE[i]!;
+  return y0 + ((v - x0) * (y1 - y0)) / (x1 - x0);
+}
+
+/** How fast a youngster grows next to the usual (about 1, a few reach 3 or more): drawn once per player and career. */
+export function talent(seed: string, id: string): number {
+  return clamp(Math.exp(0.8 * gauss({ rngState: seedFrom(`${seed}:talent:${id}`) }) - 0.1), 0.2, 3.6);
+}
+
+/** Points a player's rating moves in a year for his age alone. */
+export function ageMove(rating: number, age: number, tal: number): number {
+  if (age >= OLD.age) return ratingOfValue(valueFromRating(rating) - OLD_YEARLY * (1 + OLD_FASTER * (age - OLD.age))) - rating;
+  return (GROWTH[age] ?? 0) * tal;
+}
+
+// ---------- form ----------
+
+/** Most a rating can move in a year, up or down, form and age together: one season doesn't make or wreck anyone. */
+export const FORM_CAP = 4;
+export const yearMove = (d: number): number => clamp(d, -FORM_CAP, FORM_CAP);
+/** The share of the gap between his season and his rating that a full season closes. */
+const FORM_PULL = 0.25;
+/** How far from his rating a season can read: one hot or cold year isn't his level. */
+const FORM_REACH = 14;
+/** A very high rating holds a little luck: each year it drifts this share of the way back to the middle of the league. */
+const SETTLE = 0.045, MIDDLE = 72;
+const KIND: Record<Role, 'bat' | 'ar' | 'bowl'> = { BAT: 'bat', WK: 'bat', AR: 'ar', PACE: 'bowl', SPIN: 'bowl' };
+
+/** Runs a match he was worth above what a replacement would have made of the same balls. */
+function impact(f: Figures, lg: { rpb: number; opb: number }): number {
+  const [m, runs, balls, outs, wkts, conceded, bowled] = f;
+  const bat = runs - (lg.rpb - 0.2) * balls + 6 * (lg.opb * balls - outs);
+  const bowl = (lg.rpb + 0.1) * bowled - conceded + 6 * (wkts - lg.opb * bowled);
+  return (bat + bowl) / m;
+}
+
+/** How much of a side's shared over- or under-performance is taken out of its players' form. */
+const SIDE_SHARE = 0.75;
+
+/**
+ * The rating each player's simulated season was worth: his impact per match against what players of his kind and
+ * rating gave that season (a straight line through them), less most of what his whole side has in common, so the
+ * bottom team's players aren't all marked down for its season. Only for those who played at least four matches.
+ */
+export function performances(players: { id: string; role: Role; rating: number; club: string | null }[], figures: Record<string, Figures>): Map<string, number> {
+  let runs = 0, balls = 0, outs = 0;
+  for (const f of Object.values(figures)) { runs += f[1]; balls += f[2]; outs += f[3]; }
+  const lg = { rpb: runs / Math.max(1, balls), opb: outs / Math.max(1, balls) };
+  const gap = new Map<string, number>(), side = new Map<string, number[]>();
+  for (const kind of ['bat', 'ar', 'bowl'] as const) {
+    const xs = players.filter(p => KIND[p.role] === kind && (figures[p.id]?.[0] ?? 0) >= 4).map(p => ({ p, y: impact(figures[p.id]!, lg) }));
+    if (xs.length < 8) continue;
+    const mx = xs.reduce((a, x) => a + x.p.rating, 0) / xs.length, my = xs.reduce((a, x) => a + x.y, 0) / xs.length;
+    const cov = xs.reduce((a, x) => a + (x.p.rating - mx) * (x.y - my), 0), sq = xs.reduce((a, x) => a + (x.p.rating - mx) ** 2, 0);
+    const slope = Math.max(0.15, sq ? cov / sq : 0.3);
+    for (const { p, y } of xs) {
+      const d = clamp((y - my - slope * (p.rating - mx)) / slope, -2 * FORM_REACH, 2 * FORM_REACH);
+      gap.set(p.id, d);
+      side.set(p.club ?? '', [...(side.get(p.club ?? '') ?? []), d]);
+    }
+  }
+  const shared = new Map([...side].map(([t, ds]) => [t, (SIDE_SHARE * ds.reduce((a, b) => a + b, 0)) / ds.length]));
+  return new Map(players.filter(p => gap.has(p.id)).map(p => [p.id, clamp(p.rating + clamp(gap.get(p.id)! - shared.get(p.club ?? '')!, -FORM_REACH, FORM_REACH), 40, 99)]));
+}
+
+/** Points a season moves a rating towards what it was worth; fewer matches count for less. */
+export function formMove(rating: number, season: number | undefined, matches: number): number {
+  const settle = rating > MIDDLE ? SETTLE * (MIDDLE - rating) : 0;
+  if (season === undefined) return settle;
+  return clamp(FORM_PULL * (matches / (matches + 4)) * 1.3 * (season - rating) + settle, -FORM_CAP, FORM_CAP);
+}
+
+// ---------- skills ----------
+
+/** The best rating a career can reach by itself (real records reach 96), and the best skills the simulator has seen. */
+const RATING_MAX = 96, BAT_MAX = 0.95, BOWL_MAX = 0.92;
+
+/** Sim skill per rating point, as in the players' real records (stats.json, 2014 on): batters, bowlers, and each side of an all-rounder. */
+const STEP = { bat: 0.0095, bowl: 0.0085, arBat: 0.0085, arBowl: 0.01 };
+
+/** Moves a player's rating, and the skills the simulator plays him at with it. */
+export function moveRating(p: CareerPlayer, to: number): void {
+  const d = round1(clamp(to, 40, RATING_MAX)) - p.rating;
+  if (!d) return;
+  p.rating = round1(p.rating + d);
+  // never past the best on record, unless he was already there
+  const r3 = (x: number, was: number, max: number) => Math.round(clamp(x, 0.02, Math.max(max, was)) * 1000) / 1000;
+  const bat = (step: number) => { p.bat = r3(p.bat + step * d, p.bat, BAT_MAX); }, bowl = (step: number) => { p.bowl = r3(p.bowl + step * d, p.bowl, BOWL_MAX); };
+  if (p.role === 'BAT' || p.role === 'WK') bat(STEP.bat);
+  else if (p.role === 'AR') { bat(STEP.arBat); bowl(STEP.arBowl); }
+  else bowl(STEP.bowl);
+}
+
+// ---------- retirement ----------
+
+/** The rating at which a player of this age is as likely to stop as to go on. */
+const enough = (age: number) => 51.4 + 4.9 * (age - 36);
+
+/**
+ * The chance a player retires after a season, from his age at the next auction and his rating. Nobody under 35.
+ * At 39 a 60 is sure to stop; at 41 a 75 is about as likely to go on as not.
+ */
+export function retireChance(age: number, rating: number, unsold: boolean): number {
+  if (age < 35) return 0;
+  if (age >= 45) return 1;
+  return clamp(0.5 + (enough(age) - rating) / 12 + (unsold ? 0.25 : 0), 0, 1);
+}
+
+// ---------- generated players ----------
+
+// Names that are plainly made up: cricket words with everyday endings. tests/career.test.ts checks none is a real player's.
+const FIRST = ['Aarvik', 'Bodhan', 'Chirru', 'Devrik', 'Eklav', 'Fenil', 'Girvan', 'Hridin', 'Ivaan', 'Jivesh', 'Kivaan', 'Luvesh', 'Mihaan', 'Nirvik', 'Ojasvi', 'Pranjil', 'Ruvaan', 'Sarvik', 'Tavish', 'Udayan', 'Vihrut', 'Yuvin', 'Zorawin', 'Advik', 'Birju', 'Chetas', 'Darshil', 'Evaan', 'Hemish', 'Kanav'];
+const LAST = ['Sixerkar', 'Googlani', 'Yorkerwala', 'Doosrani', 'Coverkar', 'Slipwala', 'Bouncerjee', 'Midwicketkar', 'Pitchandani', 'Creasewala', 'Boundariya', 'Reversekar', 'Topspinwala', 'Longonkar', 'Maidenwala', 'Flipperani', 'Seamrajan', 'Inningskar', 'Willowkar', 'Paddlewala', 'Stumpnathan', 'Bailwala', 'Overthrowkar', 'Cuttermani', 'Glovewala', 'Sweepkar', 'Hatrickani', 'Turnerjee', 'Helmetkar', 'Popcreasan'];
+const FIRST_AWAY = ['Jaxen', 'Corvin', 'Tobin', 'Reeve', 'Dawsen', 'Kaelo', 'Brannoc', 'Ziven', 'Marlo', 'Quillan', 'Teague', 'Orrin', 'Lachie', 'Demarco', 'Sefton', 'Thabiso', 'Kemar', 'Rilan', 'Wynton', 'Naveeth'];
+const LAST_AWAY = ['Swingwell', 'Legbreaker', 'Fineleg', 'Longstop', 'Outswinger', 'Creaseworth', 'Boundaryman', 'Sweepstone', 'Yorkerton', 'Bailsworth', 'Pitchford-Lane', 'Slipcordon', 'Thirdman', 'Maidenhurst', 'Batterfield', 'Offcutter', 'Seamworth', 'Gullyman', 'Paddlescoop', 'Runchase'];
+const AWAY: [string, number][] = [['Australia', 5], ['England', 5], ['South Africa', 4], ['West Indies', 4], ['New Zealand', 3], ['Afghanistan', 2], ['Sri Lanka', 2]];
+/** Roles of real uncapped players in recent auctions, roughly. */
+const ROLES: [Role, number][] = [['BAT', 22], ['WK', 12], ['AR', 30], ['PACE', 24], ['SPIN', 12]];
+/** The share from abroad: more than in a real uncapped pool, because every overseas star has to come through here. */
+const AWAY_SHARE = 0.22;
+
+const pick = <T>(rng: { rngState: number }, list: [T, number][]): T => {
+  let r = next(rng) * list.reduce((a, x) => a + x[1], 0);
+  for (const [v, w] of list) if ((r -= w) <= 0) return v;
+  return list[0]![0];
+};
+
+/** Generated youngsters for a year's auction: 18 to 21, uncapped, rated like real uncapped newcomers. `late`: local ones, signed after it. */
+export function youngsters(c: Career, n: number, day: string, late = false): CareerPlayer[] {
+  const rng = { rngState: seedFrom(`${c.seed}:${c.year}:${late ? 'late' : 'youth'}`) };
+  const used = new Set(Object.values(c.players).map(p => p.name));
+  const out: CareerPlayer[] = [];
+  const one = <T,>(xs: T[]) => xs[Math.floor(next(rng) * xs.length)]!;
+  for (let i = 0; i < n; i++) {
+    const overseas = next(rng) < AWAY_SHARE && !late;
+    let name = '';
+    for (let t = 0; t < 60; t++) {
+      name = overseas ? `${one(FIRST_AWAY)} ${one(LAST_AWAY)}` : `${one(FIRST)} ${one(LAST)}`;
+      if (t > 30) name = name.replace(' ', ` ${'ABDGHKMNPRSTV'[Math.floor(next(rng) * 13)]}. `);
+      if (!used.has(name)) break;
+    }
+    used.add(name);
+    const age = 18 + Math.floor(next(rng) * 4), role = pick(rng, ROLES);
+    const country = overseas ? pick(rng, AWAY) : 'India';
+    const birthday = `${String(1 + Math.floor(next(rng) * 12)).padStart(2, '0')}-${String(1 + Math.floor(next(rng) * 28)).padStart(2, '0')}`;
+    const y = Number(day.slice(0, 4)) - age - (day.slice(5) < birthday ? 1 : 0);
+    const rating = round1(clamp((overseas ? 59 : 55) + 4 * gauss(rng), 45, 69));
+    const q = (rating - 70), jit = () => 0.03 * gauss(rng), r3 = (x: number) => Math.round(clamp(x, 0.02, 1) * 1000) / 1000;
+    // the sim skills players of this role and rating have on their real records
+    const [bat, bowl] = role === 'BAT' || role === 'WK' ? [0.595 + STEP.bat * q + jit(), role === 'WK' ? 0 : 0.08]
+      : role === 'AR' ? [0.475 + STEP.arBat * q + jit(), 0.578 + STEP.arBowl * q + jit()]
+        : [0.12 + jit(), 0.666 + STEP.bowl * q + jit()];
+    out.push({
+      id: `gen-${c.year}-${late ? 'l' : ''}${i + 1}`, name, country, overseas, role, status: 'uncapped', born: `${y}-${birthday}`, gen: true,
+      rating, bat: r3(bat), bowl: role === 'WK' ? 0 : r3(bowl), bt: role === 'SPIN' || (role === 'AR' && next(rng) < 0.4) ? 'spin' : 'pace', ...(role === 'WK' ? { kp: true as const } : {}),
+      rec: [0, 0, 0, 0, 0, 0, 0], club: null, pay: 0, idle: 0, since: c.year, ex: [], seasons: [],
+    });
+  }
+  return out;
+}

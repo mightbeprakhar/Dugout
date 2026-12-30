@@ -137,6 +137,7 @@ export function estimateRating(data: SeasonData, p: PoolPlayer): number {
 
 /** The same without the all-time draft's lift for legends: what his record alone says. */
 export function recordRating(data: SeasonData, p: PoolPlayer): number {
+  if (p.rating !== undefined) return p.rating; // career mode
   // a draft's base prices come from the ratings themselves, so they can't be a part of them
   if (data.draft && p.skill) return ratingFromSkills(p.role, p.skill);
   return preAuctionRating(p, data.rules.minPlayerPriceLakh, p.skill);

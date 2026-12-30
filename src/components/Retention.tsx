@@ -7,6 +7,7 @@ import { useEffect, useMemo, useState } from 'react';
 import type { PlayerId, Retentions, SeasonData, SquadPlayer, TeamId } from '../engine/types';
 import { applyRetentions, checkRetention, choosable, realKeep, squadOf, squadRating } from '../engine/retention';
 import type { Control, RoomClient } from '../client/types';
+import { seasonYear } from '../data/draft';
 import { getSeasonModel } from '../data/load';
 import { cardFor } from '../lib/playerCard';
 import { money } from '../lib/format';
@@ -18,7 +19,11 @@ import { ChatPanel } from './Chat';
 import { usePlayerCard } from './PlayerSheet';
 import { BRow, BTable, BottomBar, Button, FramePanel, HeaderBar, SectionTitle, TeamCode, Wordmark, cx } from './ui';
 
-interface Props { client: RoomClient; controls: Control[]; base: SeasonData; isHost: boolean; onExit: () => void }
+interface Props {
+  client: RoomClient; controls: Control[]; base: SeasonData; isHost: boolean; onExit: () => void;
+  /** Career mode: the scouts' picks, offered where a real auction offers the real choices, and what the reveal's button says. */
+  suggested?: PlayerId[]; next?: string;
+}
 
 const ROLE: Record<string, string> = { BAT: 'Bat', WK: 'WK', AR: 'AR', PACE: 'Pace', SPIN: 'Spin' };
 const REAL_LABEL: Record<SquadPlayer['real'], string> = { kept: 'Kept', released: 'Released', traded: 'Traded', left: 'Left' };
@@ -33,7 +38,7 @@ function useClock(client: RoomClient): number | null {
 }
 const mmss = (ms: number) => { const s = Math.ceil(ms / 1000); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; };
 
-export function RetentionScreen({ client, controls, base, isHost, onExit }: Props) {
+export function RetentionScreen({ client, controls, base, isHost, onExit, suggested }: Props) {
   const view = client.view!;
   const rv = view.retention!;
   const mine = controls.map(c => c.team).filter(t => rv.teams.includes(t));
@@ -48,7 +53,7 @@ export function RetentionScreen({ client, controls, base, isHost, onExit }: Prop
   return (
     <div className="min-h-dvh pb-40">
       <Backdrop />
-      <HeaderBar home={<Wordmark onClick={onExit} label="Leave" />} sub={['Indian Premier League', `${base.season} retentions · ${base.type === 'mega' ? 'mega auction' : 'mini auction'}`]}>
+      <HeaderBar home={<Wordmark onClick={onExit} label="Leave" />} sub={['Indian Premier League', `${seasonYear(base.season)} retentions · ${base.type === 'mega' ? 'mega auction' : 'mini auction'}`]}>
         {left !== null && (
           <span className={cx('tabular text-[26px] font-bold leading-none', left < 30_000 ? 'text-amber' : 'text-white')} role="timer" aria-label={`${mmss(left)} left to retain`}>{mmss(left)}</span>
         )}
@@ -73,7 +78,7 @@ export function RetentionScreen({ client, controls, base, isHost, onExit }: Prop
             })}
           </div>
         )}
-        {team ? <TeamRetention key={team} client={client} base={base} team={team} control={controls.find(c => c.team === team)!} draft={rv.drafts[team] ?? realKeep(base, team)} locked={rv.locked.includes(team)} /> : (
+        {team ? <TeamRetention key={team} client={client} base={base} team={team} control={controls.find(c => c.team === team)!} suggested={suggested} draft={rv.drafts[team] ?? realKeep(base, team)} locked={rv.locked.includes(team)} /> : (
           <FramePanel className="p-5">
             <SectionTitle title="The others are choosing" sub={controls.length ? 'Your franchise has no squad from last season, so it keeps its real picks' : 'You’re watching: their choices stay secret until everyone is done'} />
           </FramePanel>
@@ -89,7 +94,7 @@ export function RetentionScreen({ client, controls, base, isHost, onExit }: Prop
   );
 }
 
-function TeamRetention({ client, base, team, control, draft, locked }: { client: RoomClient; base: SeasonData; team: TeamId; control: Control; draft: PlayerId[]; locked: boolean }) {
+function TeamRetention({ client, base, team, control, draft, locked, suggested }: { client: RoomClient; base: SeasonData; team: TeamId; control: Control; draft: PlayerId[]; locked: boolean; suggested?: PlayerId[] }) {
   const sq = squadOf(base, team)!;
   const rules = base.retention!.rules;
   const mega = rules.kind === 'mega';
@@ -104,13 +109,15 @@ function TeamRetention({ client, base, team, control, draft, locked }: { client:
     try { line = cardFor(base, stats, p.id).headline?.map(s => `${s.value} ${s.label.toLowerCase()}`).join(' · ') ?? 'No IPL record'; } catch { line = ''; }
     return { p, rating: squadRating(base, p), line };
   }), [sq, base, stats]);
-  const realSet = useMemo(() => realKeep(base, team), [base, team]);
+  const realSet = useMemo(() => (base.career && suggested) || realKeep(base, team), [base, team, suggested]);
 
   const set = (next: PlayerId[]) => {
     if (locked) return;
     setKeep(next);
     client.send({ t: 'retain', team, keep: next }, control.memberId);
   };
+  // a career's choices turn on how long a player has left
+  const age = (id: PlayerId) => (base.career && stats[id]?.age !== undefined ? ` · ${stats[id]!.age}` : '');
   const toggle = (id: PlayerId) => set(keep.includes(id) ? keep.filter(x => x !== id) : [...keep, id]);
   // What the next mega pick would cost, if this player were it.
   const nextCost = (id: PlayerId) => { const c = checkRetention(base, team, [...keep, id]); return { cost: c.costs[c.costs.length - 1]!, ok: !c.errors.length || c.errors.every(e => chk.errors.includes(e)) }; };
@@ -124,7 +131,7 @@ function TeamRetention({ client, base, team, control, draft, locked }: { client:
         <SectionTitle title={<>Last season’s <span style={{ color: teamInk(meta.colors.primary) }}>{meta.name}</span></>}
           sub={mega ? `Pick your retentions in order: each pick costs its slab${base.rules.rtm ? '; unused retentions become RTM cards' : ''}` : 'Kept players stay on their contract salary; released players go into the auction'} className="mb-3" />
         <div className="mb-3 flex flex-wrap gap-2">
-          <Button variant="secondary" disabled={locked} onClick={() => set(realSet)}>Real choices</Button>
+          <Button variant="secondary" disabled={locked} onClick={() => set(realSet)}>{base.career ? 'Scouts’ picks' : 'Real choices'}</Button>
           <Button variant="secondary" disabled={locked} onClick={() => set([])}>Release all</Button>
         </div>
         {mega && keep.length > 0 && (
@@ -134,9 +141,9 @@ function TeamRetention({ client, base, team, control, draft, locked }: { client:
               return (
                 <BRow key={id} className="min-h-11 text-[15px]" mine={teamInk(meta.colors.primary)}>
                   <span className="font-bold text-cyan">{i + 1}</span>
-                  <button type="button" onClick={() => open(id)} className="truncate text-left font-bold">{p.name}{p.overseas && <span className="text-cyan"> ✈</span>}</button>
+                  <button type="button" onClick={() => open(id)} className="min-h-11 truncate text-left font-bold">{p.name}{p.overseas && <span className="text-cyan"> ✈</span>}</button>
                   <span className="tabular font-bold">{money(chk.costs[i]!)}</span>
-                  <button type="button" disabled={locked} onClick={() => toggle(id)} className="min-h-9 text-right text-sm font-semibold text-fg-2 hover:text-white disabled:opacity-40">Remove</button>
+                  <button type="button" disabled={locked} onClick={() => toggle(id)} className="min-h-11 text-right text-sm font-semibold text-fg-2 hover:text-white disabled:opacity-40">Remove</button>
                 </BRow>
               );
             })}
@@ -150,12 +157,12 @@ function TeamRetention({ client, base, team, control, draft, locked }: { client:
             const why = p.real === 'traded' ? `Traded to ${p.to}` : p.real === 'left' ? 'Not in this auction' : null;
             return (
               <BRow key={p.id} className={cx('min-h-12 py-1 text-[15px]', !can && 'opacity-55')} mine={kept ? teamInk(meta.colors.primary) : null}>
-                <span className="min-w-0">
-                  <button type="button" onClick={() => open(p.id)} className="block max-w-full truncate text-left font-bold">{p.name}{!wide && p.overseas && <span className="text-cyan"> ✈</span>}</button>
+                <button type="button" onClick={() => open(p.id)} className="min-h-11 min-w-0 text-left">
+                  <span className="block truncate font-bold">{p.name}{!wide && p.overseas && <span className="text-cyan"> ✈</span>}</span>
                   <span className="block truncate text-[13px] font-semibold text-muted">
-                    {wide ? `${p.status === 'capped' ? 'Capped' : 'Uncapped'} · real: ${REAL_LABEL[p.real]}` : `${ROLE[p.role]} · ${p.status === 'capped' ? 'capped' : 'uncapped'} · real: ${REAL_LABEL[p.real].toLowerCase()}`}
+                    {wide ? (p.status === 'capped' ? 'Capped' : 'Uncapped') : `${ROLE[p.role]}${age(p.id)} · ${p.status === 'capped' ? 'capped' : 'uncapped'}`}{wide && age(p.id)}{!base.career && ` · real: ${wide ? REAL_LABEL[p.real] : REAL_LABEL[p.real].toLowerCase()}`}
                   </span>
-                </span>
+                </button>
                 {wide && <span className="font-semibold">{ROLE[p.role]}</span>}
                 {wide && <span className="font-bold text-cyan">{p.overseas ? '✈' : ''}</span>}
                 <span className="tabular font-semibold">{money(p.salaryLakh)}{p.est && <span className="text-muted" title="Estimated: not in our sources">*</span>}</span>
@@ -163,7 +170,7 @@ function TeamRetention({ client, base, team, control, draft, locked }: { client:
                 {wide && <span className="truncate text-[13px] font-semibold text-fg-2">{line}</span>}
                 {why ? <span className="text-right text-[13px] font-semibold text-muted">{why}</span> : (
                   <button type="button" aria-pressed={kept} disabled={locked || (!!nc && !nc.ok)} onClick={() => toggle(p.id)}
-                    className={cx('min-h-10 border-[1.5px] px-2 text-sm font-bold disabled:opacity-40', kept ? 'border-blue bg-blue text-white' : 'border-frame enabled:hover:bg-[rgb(41_182_255/0.12)]')}>
+                    className={cx('min-h-11 border-[1.5px] px-2 text-sm font-bold disabled:opacity-40', kept ? 'border-blue bg-blue text-white' : 'border-frame enabled:hover:bg-[rgb(41_182_255/0.12)]')}>
                     {mega ? (kept ? `#${chk.keep.indexOf(p.id) + 1}` : wide ? `Retain · ${money(nc!.cost)}` : money(nc!.cost)) : kept ? 'Kept' : 'Released'}
                   </button>
                 )}
@@ -204,7 +211,7 @@ function LivePanel({ base, team, chk, locked, onLock }: { base: SeasonData; team
           {base.rules.rtm && rules.kind === 'mega' && stat('RTM cards', `${chk.rtmCards}${chk.rtmUncappedOnly ? ' (uncapped)' : ''}`)}
         </div>
         {limits && <p className="text-[13px] font-semibold text-fg-2">Limits: {limits}</p>}
-        <Errors chk={chk} />
+        <Errors chk={chk} career={!!base.career} />
         <LockButton chk={chk} locked={locked} onLock={onLock} />
       </FramePanel>
       {/* Phones: the same numbers in a bar fixed at the foot of the screen. */}
@@ -227,8 +234,8 @@ function MiniStat({ label, value, tone }: { label: string; value: string; tone?:
   return <div className="min-w-0"><div className="text-[12px] font-semibold text-fg-2">{label}</div><div className={cx('tabular truncate text-[20px] font-bold leading-none', tone)}>{value}</div></div>;
 }
 
-function Errors({ chk }: { chk: ReturnType<typeof checkRetention> }) {
-  if (!chk.errors.length) return <p className="text-sm font-semibold text-good">{chk.real ? 'Your real retentions' : 'All within the rules'}</p>;
+function Errors({ chk, career }: { chk: ReturnType<typeof checkRetention>; career: boolean }) {
+  if (!chk.errors.length) return <p className="text-sm font-semibold text-good">{chk.real && !career ? 'Your real retentions' : 'All within the rules'}</p>;
   return <ul className="grid gap-1 text-sm font-semibold text-amber" aria-live="polite">{chk.errors.map(e => <li key={e}>{e}</li>)}</ul>;
 }
 
@@ -239,7 +246,7 @@ function LockButton({ chk, locked, onLock, compact }: { chk: ReturnType<typeof c
 
 // ---------- the reveal ----------
 
-export function RevealScreen({ client, controls, base, isHost, onExit }: Props) {
+export function RevealScreen({ client, controls, base, isHost, onExit, next }: Props) {
   const view = client.view!;
   const final = view.retention?.final as Retentions;
   const after = useMemo(() => applyRetentions(base, final), [base, final]);
@@ -255,7 +262,7 @@ export function RevealScreen({ client, controls, base, isHost, onExit }: Props) 
   return (
     <div className="min-h-dvh pb-36">
       <Backdrop />
-      <HeaderBar home={<Wordmark onClick={onExit} label="Leave" />} sub={['Indian Premier League', `${base.season} retentions revealed`]} />
+      <HeaderBar home={<Wordmark onClick={onExit} label="Leave" />} sub={['Indian Premier League', `${seasonYear(base.season)} retentions revealed`]} />
       <main className="mx-auto max-w-[1440px] px-4 pt-6 lg:px-8 lg:pt-8">
         <h1 className="text-[40px] font-bold leading-[0.95] lg:text-[58px]">Retentions are in</h1>
         <p className="copy mt-2 max-w-[64ch] text-base text-fg-2 lg:text-lg">Everyone’s choices, side by side. Released players go into the auction pool{rtm ? '; unused retentions are RTM cards' : ''}.</p>
@@ -264,7 +271,7 @@ export function RevealScreen({ client, controls, base, isHost, onExit }: Props) 
             const os = t.retained.filter(r => r.overseas).length;
             const real = base.teams.find(x => x.id === t.id)!;
             const pick = final[t.id];
-            const same = !pick || (pick.length === real.retained.length && real.retained.every(r => pick.includes(r.id)));
+            const same = !base.career && (!pick || (pick.length === real.retained.length && real.retained.every(r => pick.includes(r.id))));
             return (
               <BRow key={t.id} className="min-h-12 py-1 text-[15px]" mine={mine.includes(t.id) ? teamInk(t.colors.primary) : null}>
                 <span className="min-w-0">
@@ -293,12 +300,12 @@ export function RevealScreen({ client, controls, base, isHost, onExit }: Props) 
             ))}
           </div>
         )}
-        <p className="mt-4 text-sm font-semibold text-fg-2">{after.pool.length} players in the auction{after.fresh?.length ? `, ${after.fresh.length} of them released here but kept in reality` : ''}.</p>
+        <p className="mt-4 text-sm font-semibold text-fg-2">{after.pool.length} players in the auction{!base.career && after.fresh?.length ? `, ${after.fresh.length} of them released here but kept in reality` : ''}.</p>
         <ChatPanel client={client} className="mt-5 lg:max-w-[720px]" />
       </main>
       <BottomBar>
         <span className="mr-auto min-w-0 truncate text-sm font-semibold text-fg-2">{isHost ? 'Ready when you are' : `Waiting for ${host?.name ?? 'the host'} to start`}</span>
-        {isHost && <Button variant="primary" className="min-h-14 flex-none !px-6 text-xl lg:!px-10 lg:text-2xl" onClick={() => client.send({ t: 'begin' })}>Start lot 1</Button>}
+        {isHost && <Button variant="primary" className="min-h-14 flex-none !px-6 text-xl lg:!px-10 lg:text-2xl" onClick={() => client.send({ t: 'begin' })}>{next ?? 'Start lot 1'}</Button>}
       </BottomBar>
     </div>
   );

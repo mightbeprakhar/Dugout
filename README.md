@@ -26,6 +26,13 @@ To play online rooms with phones on the same Wi‑Fi, open `http://<your-compute
 
 **All-time draft**: every IPL player from 2008 to 2026 in one auction, for today's ten franchises with empty squads: build the all-time XI. Each player comes at his best three years of T20 cricket ("Peak: 2016–2018") or, if the host picks a year, as he was that season ("As of 2013"); his card shows that version's record. Players who retired before the IPL began aren't in the pool yet. The host sets the squad size (12–25, default 18), overseas players in the squad (8) and in an XI (4), the purse (default ₹90 Cr) and the timer. Marquee sets come first, then capped players by role, then the rest, with an accelerated round for the unsold. The season after uses today's scoring at neutral grounds: a 14-game league and the playoffs. Pick the "All-time draft" card on the home page or in any season picker; it works solo, on one screen and online.
 
+**Franchise career**: take a franchise in any season since 2008 and run it year after year: retentions, the auction, the season, the board's verdict, then the next year. After your first auction the timeline is yours. Two choices last the whole career:
+
+- **Player form**: "Follow real form" rates everyone on his real record up to each year's auction (after 2027, on your own seasons); "My own timeline" uses the real ratings once, then only age and what happens in your seasons move them, four points a year at most.
+- **Auction cycle**: the real mini and mega years (then a mega every third year from 2028), a mini every year, or a mega every year.
+
+Players age and retire, and real newcomers arrive in the year they really did. After 2027 the purse grows 5% a year and made-up youngsters come through, tagged "Generated player" and always illustrated, never with a photo. Three careers are saved in the browser after every step; Export and Import move one as a .json file. It's solo only, and needs no room server.
+
 **Retentions**: before the hammer, choose "As it really happened" (real squads and purses) or "Pick your own" (the default in rooms). With Pick your own, every human franchise gets last season's squad with each player's contract salary, rating and record, and decides who stays:
 
 - **Mini auctions**: keep or release each player. Kept players stay on their contract salary, which comes off the salary cap.
@@ -57,7 +64,7 @@ Run `npm run deploy:party` again whenever room code changes (`party/`, `src/room
 
 ```bash
 npm test          # engine + room flow
-npm run test:layout # builds, then checks the auction screen in Chromium at five laptop sizes
+npm run test:layout # builds, then checks the auction screen (five laptop sizes) and every career screen (phones too) in Chromium
 npm run typecheck
 npm run build
 npm run sim -- 0.7 50 2018     # AI-only auctions vs reality (season optional)

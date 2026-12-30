@@ -10,7 +10,7 @@ import { estimateRating, player, recordRating } from '../engine/auction';
 import { franchiseOf } from '../engine/personality';
 import { squadRating } from '../engine/retention';
 import type { PlayerId, PoolPlayer, Role, SeasonData, Status, TeamId } from '../engine/types';
-import type { PlayerStats } from '../sim/model';
+import type { CareerLine, PlayerStats } from '../sim/model';
 import { COMPS, type CompLine } from '../data/comps';
 
 export type Stat = { label: string; value: string };
@@ -41,6 +41,8 @@ export interface CardData {
   ver?: { label: string; to: number; note: string; upTo: string };
   /** All-time draft: why he's rated as a legend, and the rating his record alone gives. */
   legend?: { why: string; record: number };
+  /** Career mode: his seasons in it, whether we made him up, what his rating rests on, and the season whose T20 file is his (none once the timeline is ours). */
+  career?: { gen: boolean; note: string; seasons: CareerLine[]; t20: number | null };
 }
 
 const n = (x: number) => x.toLocaleString('en-IN');
@@ -149,6 +151,15 @@ function sections(st: PlayerStats): Section[] {
   return out;
 }
 
+/** Career mode's own totals: just the numbers a simulated season has. */
+function careerSections(st: PlayerStats): Section[] {
+  const keep = new Set(['Matches', 'Runs', 'Outs', 'Average', 'Strike rate', 'Overs', 'Wickets', 'Economy']);
+  return sections({ ...st, i: 0 }).map(s => ({ ...s, rows: s.rows.filter(r => keep.has(r.label) && r.value !== '–') }));
+}
+
+/** A career's own record has the totals but no highest score or best figures: it shows the short row everywhere. */
+const shown = (r: { full: Stat[]; short: Stat[] }, st: PlayerStats) => (st.career && st.i === undefined ? { full: r.short.filter(x => x.value !== '–'), short: r.short.filter(x => x.value !== '–') } : r);
+
 /** Everything a player's card shows, as of this auction. */
 export function cardFor(data: SeasonData, stats: Record<string, PlayerStats>, id: PlayerId): CardData {
   const st = stats[id];
@@ -174,9 +185,10 @@ export function cardFor(data: SeasonData, stats: Record<string, PlayerStats>, id
     basis: st?.n ?? null,
     ex,
     headline: st && st.m > 0 ? headline(role, st) : null,
-    record: st && st.m > 0 ? recordFor(role, st) : null,
+    record: st && st.m > 0 ? shown(recordFor(role, st), st) : null,
     empty: st && st.m > 0 ? null : pool?.ver ? `No IPL matches ${upTo(pool.ver)}${pool.ver.asOf ? '' : ': rated on his other T20s then'}` : `No IPL matches before this auction${status ? ` · ${STATUS[status]}` : ''}`,
-    sections: st ? sections(st) : [],
+    sections: st ? (st.career && st.i === undefined ? careerSections(st) : sections(st)) : [],
+    ...(st?.career ? { career: { gen: !!st.career.gen, note: st.career.note, seasons: st.career.seasons, t20: st.career.t20 ?? null } } : {}),
     ...(pool?.ver ? { ver: { label: versionLabel(pool.ver), to: pool.ver.to, upTo: upTo(pool.ver), note: verNote(pool.ver) } } : {}),
     ...(pool?.legend ? { legend: { why: pool.legend, record: recordRating(data, pool) } } : {}),
   };
@@ -190,7 +202,8 @@ const verNote = (v: NonNullable<PoolPlayer['ver']>) => v.asOf
   : `${v.whole ? 'His whole T20 career' : 'His best three years in T20 cricket, in the IPL or not'}: matches ${v.from === v.to ? `in ${v.from}` : `from ${v.from} to ${v.to}`} only.`;
 
 /** How the rating was reached, for the small note under it. */
-export function basisNote(c: Pick<CardData, 'basis' | 'legend'>): string {
+export function basisNote(c: Pick<CardData, 'basis' | 'legend' | 'career'>): string {
+  if (c.career?.note) return c.career.note;
   if (c.legend) return `Legend: ${c.legend.why}. ${c.legend.record} on his T20 record alone`;
   if (c.basis === null) return 'No T20 record yet: from base price and status';
   return `Based on ${c.basis.toLocaleString('en-IN')} T20 match${c.basis === 1 ? '' : 'es'}`;

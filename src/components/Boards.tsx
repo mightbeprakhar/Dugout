@@ -74,7 +74,7 @@ function PurseRow({ r, data, lot, members, mine, passed, onPick, picked, tall, c
       onClick={onPick ? () => onPick(r.id) : undefined}
       pressed={picked === r.id}
       label={`${t.name}${me ? ' (yours)' : ''}: ${money(r.purseLakh)} left, ${r.slotsLeft} slots, ${r.overseasLeft} overseas${leading ? ', leading' : ''}`}
-      className={cx(compact ? 'h-11 !gap-x-1.5 !px-2' : tall ? 'h-14' : 'h-[34px]', picked === r.id && !leading && 'bg-[rgb(36_54_130/0.85)]')}
+      className={cx(compact ? 'h-11 !gap-x-1.5 !px-2' : tall ? 'h-14' : 'h-11', picked === r.id && !leading && 'bg-[rgb(36_54_130/0.85)]')}
     >
       <span className={cx('font-bold', compact ? 'text-[17px]' : tall ? 'text-xl' : 'text-base')} style={leading ? undefined : { color: ink }}>{t.id}</span>
       {tall ? (

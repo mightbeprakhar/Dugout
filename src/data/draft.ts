@@ -86,9 +86,18 @@ export function withDraftRules(base: SeasonData, r: Partial<DraftRules> | undefi
   return d;
 }
 
+/**
+ * Career seasons (src/career) are built in the browser and registered under their own ids, 20000 + the year, so
+ * they never stand in for the real season of that year. Everything on screen shows seasonYear().
+ */
+const CAREER = 20000;
+export const careerId = (year: number): number => CAREER + year;
+export const isCareer = (season: number): boolean => season >= CAREER;
+export const seasonYear = (season: number): number => (isCareer(season) ? season - CAREER : season);
+
 /** How a season is named on screen: "IPL 2024", "All-time draft", or "All-time draft · 2013". */
 export function seasonTitle(season: number): string {
-  if (!isDraft(season)) return `IPL ${season}`;
+  if (!isDraft(season)) return `IPL ${seasonYear(season)}`;
   const y = draftYear(season);
   return y ? `All-time draft · ${y}` : 'All-time draft';
 }

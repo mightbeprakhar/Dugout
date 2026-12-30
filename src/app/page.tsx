@@ -72,6 +72,14 @@ export default function Home() {
           </button>
         )}
 
+        <Link href="/career" className="frame mt-3 flex w-full max-w-[900px] items-center justify-between gap-4 bg-[rgb(41_182_255/0.08)] p-4 hover:bg-[rgb(24_36_96/0.9)] lg:p-5">
+          <span className="min-w-0">
+            <span className="block text-[26px] font-bold leading-none lg:text-[32px]">Career</span>
+            <span className="copy mt-1.5 block text-[15px] text-fg-2">Run one franchise season after season: retentions, auction, season, repeat. Start in any year since 2008.</span>
+          </span>
+          <span aria-hidden="true" className="flex-none pr-2 text-3xl font-bold text-cyan">›</span>
+        </Link>
+
         <section className="mt-10" aria-label="Pick an auction">
           <SectionTitle title="Replay any auction" sub={all ? 'All-time draft picked' : `IPL ${meta.season} picked`} className="mb-3" />
           <SeasonPicker value={season} onChange={setSeason} />

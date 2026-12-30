@@ -123,8 +123,9 @@ export function FadeRule({ className }: { className?: string }) {
 /** The wordmark. A link home, a button (to leave a game) or plain text. */
 export function Wordmark({ href, onClick, label, compact }: { href?: string; onClick?: () => void; label?: string; compact?: boolean }) {
   const cls = cx('flex-none font-bold leading-none tracking-[0.14em]', compact ? 'text-[26px] lg:text-[34px]' : 'text-[30px] lg:text-[34px]');
-  if (href) return <Link href={href} className={cls} aria-label={label}>Dugout</Link>;
-  if (onClick) return <button type="button" onClick={onClick} className={cls} aria-label={label}>Dugout</button>;
+  const tap = cx(cls, 'inline-flex min-h-11 items-center'); // a full touch target around the letters
+  if (href) return <Link href={href} className={tap} aria-label={label}>Dugout</Link>;
+  if (onClick) return <button type="button" onClick={onClick} className={tap} aria-label={label}>Dugout</button>;
   return <span className={cls}>Dugout</span>;
 }
 
