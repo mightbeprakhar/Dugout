@@ -208,11 +208,31 @@ export const COUNTRIES: Record<string, { country: string; source: string }> = {
  * Players a season source gives the wrong nation, which also gets their overseas flag
  * wrong (and so the overseas-slot rule). The ledger lists these overseas players as
  * Indian in the seasons named (plus Chirag Suri of the UAE and Gulam Bodi), and Bavanaka Sandeep, an uncapped Indian all-rounder,
- * as overseas in 2021. Applied in every season the player appears in, or in those before `before`.
- * status is his status in the wrongly listed season, where it isn't the usual one (capped if overseas, uncapped if Indian).
+ * as overseas in 2021. Applied in every season the player appears in.
  */
 const T20WC = 'T20 World Cup squads 2007-2024 (Shamsvi/Streamlit_Mens_T-20_Cricket_WorldCup_2007-2024)';
-export const WRONG_NATION: Record<string, { country: string; source: string; status?: 'capped' | 'uncapped'; before?: number }> = {
+export const WRONG_NATION: Record<string, { country: string; source: string; status?: 'capped' | 'uncapped'; until?: number }> = {
+  'phillip-hughes': { country: 'Australia', source: 'Cricsheet: Tests and ODIs for Australia' },
+  'chemar-holder': { country: 'West Indies', source: 'en.wikipedia.org/wiki/Chemar_Holder' },
+  'stephen-o-keefe': { country: 'Australia', source: 'en.wikipedia.org/wiki/Steve_O%27Keefe' },
+  'robert-frylinck': { country: 'South Africa', status: 'uncapped', source: 'en.wikipedia.org/wiki/Robert_Frylinck' },
+  'jonathan-vandiar': { country: 'South Africa', status: 'uncapped', source: 'en.wikipedia.org/wiki/Jonathan_Vandiar' },
+  'nuwan-pradeep': { country: 'Sri Lanka', status: 'uncapped', source: 'en.wikipedia.org/wiki/Nuwan_Pradeep' },
+  'james-pattinson': { country: 'Australia', status: 'uncapped', source: 'en.wikipedia.org/wiki/James_Pattinson' },
+  'asela-gunaratne': { country: 'Sri Lanka', source: 'en.wikipedia.org/wiki/Asela_Gunaratne' },
+  'javon-searless': { country: 'West Indies', status: 'uncapped', source: 'en.wikipedia.org/wiki/Javon_Searles' },
+  'kesrick-williams': { country: 'West Indies', source: 'en.wikipedia.org/wiki/Kesrick_Williams' },
+  'mohammad-mahmudullah': { country: 'Bangladesh', source: 'Cricsheet: internationals for Bangladesh' },
+  'mohammad-shaifuddin': { country: 'Bangladesh', source: 'en.wikipedia.org/wiki/Mohammad_Saifuddin' },
+  'shannon-gabriel': { country: 'West Indies', source: 'Cricsheet: Tests for West Indies' },
+  'jacques-snyman': { country: 'South Africa', source: 'en.wikipedia.org/wiki/Jacques_Snyman (T20I debut Feb 2021)' },
+  'josh-clarkson': { country: 'New Zealand', status: 'uncapped', source: 'en.wikipedia.org/wiki/Josh_Clarkson' },
+  'mark-steketee': { country: 'Australia', status: 'uncapped', source: 'Cricsheet: Brisbane Heat; en.wikipedia.org/wiki/Mark_Steketee' },
+  'max-bryant': { country: 'Australia', status: 'uncapped', source: 'Cricsheet: Brisbane Heat; en.wikipedia.org/wiki/Max_Bryant' },
+  'brendan-doggett': { country: 'Australia', status: 'uncapped', source: 'Cricsheet: Brisbane Heat; en.wikipedia.org/wiki/Brendan_Doggett' },
+  'mckenny-clarke': { country: 'West Indies', status: 'uncapped', source: 'en.wikipedia.org/wiki/McKenny_Clarke (born in Saint Lucia)' },
+  'carlos-brathwaite': { country: 'West Indies', source: 'auction ledger (Akshitha133/ipl-moneyball, nationality)' },
+  'unmukt-chand': { country: 'India', status: 'uncapped', until: 2021, source: 'espncricinfo.com, 13 Aug 2021: left Indian cricket for the United States' },
   'chirag-suri': { country: 'UAE', status: 'uncapped', source: 'ESPNcricinfo "UAE\'s IPL boy" (2017): first UAE player with an IPL contract, Gujarat Lions' },
   'gulam-bodi': { country: 'South Africa', source: 'en.wikipedia.org/wiki/Gulam_Bodi (Delhi Daredevils replacement, 2012)' },
   'bavanaka-sandeep': { country: 'India', source: 'Wikidata Q21622705; 2020 and 2022 auction lists' },
@@ -226,20 +246,8 @@ export const WRONG_NATION: Record<string, { country: string; source: string; sta
   'owais-shah': { country: 'England', source: T20WC },
   'stuart-broad': { country: 'England', source: T20WC },
   'tamim-iqbal': { country: 'Bangladesh', source: T20WC },
-  'stephen-o-keefe': { country: 'Australia', source: 'en.wikipedia.org/wiki/Steve_O\'Keefe' },
-  'jonathan-vandiar': { country: 'South Africa', status: 'uncapped', source: 'en.wikipedia.org/wiki/Jonathan_Vandiar' },
-  'nuwan-pradeep': { country: 'Sri Lanka', status: 'uncapped', source: 'en.wikipedia.org/wiki/Nuwan_Pradeep' },
-  'robert-frylinck': { country: 'South Africa', status: 'uncapped', source: 'en.wikipedia.org/wiki/Robert_Frylinck' },
-  'james-pattinson': { country: 'Australia', status: 'uncapped', source: 'en.wikipedia.org/wiki/James_Pattinson' },
-  'phillip-hughes': { country: 'Australia', source: 'en.wikipedia.org/wiki/Phillip_Hughes' },
-  'asela-gunaratne': { country: 'Sri Lanka', source: 'en.wikipedia.org/wiki/Asela_Gunaratne' },
-  // an Indian player in every IPL season he had (2011-2016); the 2025 list has him under the United States
-  'unmukt-chand': { country: 'India', before: 2022, source: 'en.wikipedia.org/wiki/Unmukt_Chand (India Under-19 captain, Delhi; left Indian cricket for the United States in August 2021)' },
   'yusuf-abdulla': { country: 'South Africa', source: 'Cricsheet: T20I for South Africa v Australia, 29 Mar 2009' },
 };
-
-/** The right nation for a player our sources get wrong, in a season. */
-export const nationFix = (id: string, season: number) => { const n = WRONG_NATION[id]; return n && season < (n.before ?? Infinity) ? n : undefined; };
 
 /** Island names some sources use: the team is West Indies. */
 const WEST_INDIES = new Set(['Jamaica', 'Barbados', 'Trinidad and Tobago', 'Guyana', 'Saint Lucia', 'Antigua', 'Antigua and Barbuda', 'St Kitts', 'Grenada']);
@@ -258,6 +266,9 @@ type Pooled = { id: string; country?: string; overseas: boolean; status?: string
  * country: first one the same player has in another season, then the COUNTRIES table.
  * Returns the ids still left as "Overseas", by season.
  */
+/** The sourced nation for this season: a player can change country (Unmukt Chand, India until 2021). */
+export const nationFix = (id: string, season: number) => { const f = WRONG_NATION[id]; return f && season <= (f.until ?? Infinity) ? f : undefined; };
+
 export function fillCountries(outDir: string, seasons: number[]): Record<number, string[]> {
   const read = (y: number): Pooled[] => JSON.parse(readFileSync(join(outDir, String(y), 'pool.json'), 'utf8'));
   const known = new Map<string, string>();
@@ -279,7 +290,7 @@ export function fillCountries(outDir: string, seasons: number[]): Record<number,
       }
       // a source that says India loses to another nation from any season or from the sourced table above
       const other = [known.get(p.id), countryOf(p.id)].find(c => c && c !== 'India');
-      if (p.country === 'India' && other) Object.assign(p, { country: other, overseas: true });
+      if (!fix && p.country === 'India' && other) Object.assign(p, { country: other, overseas: true });
       if (p.country !== 'Overseas') continue;
       const c = known.get(p.id) ?? countryOf(p.id);
       if (c) p.country = c; else (left[y] ??= []).push(p.id);

@@ -40,13 +40,13 @@
       "Base prices missing from the ledger are estimated from the player's IPL record before the auction (never from the sale price); capped status is a guess from the base price, or from that record when the base is missing.",
       "Unsold players in the pool: 12 of 72 (1 from the ledger; 11 named on Wikipedia). Their base prices are estimated from their record before the auction where the ledger has none. The rest of the unsold players are missing: their full lists are on iplt20.com and in the ESPNcricinfo \"sold and unsold\" articles Wikipedia cites, which are not in our sources.",
       "Countries: where the season source gives none for an overseas player, the country comes from the same player in another season, or from the table in scripts/data/countries.ts (other auction lists, T20 World Cup squads, Wikidata; each entry names its source). Caribbean islands are shown as West Indies.",
-      "Guessed capped/uncapped statuses were then corrected from the official 2022 list (2022) or from Cricsheet scorecards of matches before the auction; Afghan and Associate players are left as guessed.",
       "2019 retentions (mini auction): a kept player stays on his contract salary, which comes off the cap; no limit but the squad rules.",
       "Retention round squads: each franchise’s 2018 squad at the end of the 2018 auction, with that auction’s prices and retained players’ contracts (auction ledger; Wikipedia personnel lists).",
       "Each team’s working cap is its real purse plus what its real retentions cost under these rules, so keeping the real players gives the real purse: CSK ₹82.00 Cr, DC ₹71.10 Cr, KKR ₹76.50 Cr, KXIP ₹82.00 Cr, MI ₹82.50 Cr, RR ₹81.50 Cr, RCB ₹82.00 Cr, SRH ₹81.50 Cr. The official cap was ₹82 Cr.",
-      "Retention round gaps: 15 capped/uncapped statuses are guessed from salary.",
-      "Retention round statuses: 47 come from the date of the player’s first international (Wikipedia, or Cricsheet scorecards), each with its source in scripts/data/status.ts.",
-      "Players traded before the auction show on their old team but can only be kept by the team that traded for them; players not in this auction at all (retired, injured or unlisted) cannot be released into it. Ages are not in our sources, so the AI’s own retention choices go on rating, role and salary."
+      "Players traded before the auction show on their old team but can only be kept by the team that traded for them; players not in this auction at all (retired, injured or unlisted) cannot be released into it. Ages are not in our sources, so the AI’s own retention choices go on rating, role and salary.",
+      "Guessed capped/uncapped statuses were then corrected from the official 2022 list (2022) or from Cricsheet scorecards of matches before the auction; Afghan and Associate players are left as guessed.",
+      "Roles missing or wrong in our sources were corrected from how much the player bats and bowls in T20s (Cricsheet) or his Wikipedia page (scripts/data/roles.ts).",
+      "Capped status in last season’s squads was checked against international scorecards from before the auction (Cricsheet; Wikipedia for caps before 2001)."
     ],
     "retentions": "iplt20.com, IPL player policies declared for 2018 season (82 Cr for 2019)"
   },

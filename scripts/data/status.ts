@@ -8,14 +8,11 @@
 // Left as guessed: Afghans (no Afghan matches in Cricsheet), Associate internationals, and players whose
 // scorecard name could be someone else's. Set codes go with the status (AL4 is capped all-rounders, UAL2
 // uncapped ones), so a corrected player moves to the smallest set of his kind.
-//
-// CAPS holds the players whose status has to be known in seasons where they were in no auction (last season's
-// squads, build-squads.ts), or whose cap Cricsheet's scorecards miss: they start in December 2001 and have gaps.
-// It gives the date of the first cap, so one entry is right for every season, and it beats STATUS_FIX.
 import { readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import type { PoolPlayer, Role, SquadPlayer, Status } from '../../src/engine/types';
+import type { PoolPlayer, Role, SquadPlayer, Status, TeamSeason } from '../../src/engine/types';
 import { nationFix } from './countries';
+import { roleFix } from './roles';
 
 export const STATUS_FIX: Record<number, { capped?: string[]; uncapped?: string[] }> = {
   2008: {
@@ -25,6 +22,7 @@ export const STATUS_FIX: Record<number, { capped?: string[]; uncapped?: string[]
     uncapped: ['george-bailey'],
   },
   2011: {
+    capped: ['alfonso-thomas', 'stephen-o-keefe'],
     uncapped: ['matthew-wade', 'davy-jacobs', 'james-pattinson', 'james-faulkner', 'mitchell-marsh', 'aaron-finch', 'george-bailey', 'nathan-rimmington', 'chris-lynn', 'rilee-rossouw', 'aiden-blizzard', 'michael-klinger', 'faf-du-plessis'],
   },
   2012: {
@@ -35,11 +33,11 @@ export const STATUS_FIX: Record<number, { capped?: string[]; uncapped?: string[]
     uncapped: ['nathan-coulter-nile'],
   },
   2014: {
-    capped: ['parvinder-awana', 'jaydev-unadkat', 'cheteshwar-pujara', 'varun-aaron', 'mohammed-shami', 'praveen-kumar', 'abhimanyu-mithun'],
+    capped: ['laxmi-ratan-shukla', 'parvinder-awana', 'jaydev-unadkat', 'cheteshwar-pujara', 'varun-aaron', 'mohammed-shami', 'praveen-kumar', 'abhimanyu-mithun'],
     uncapped: ['kevon-cooper', 'rajat-bhatia', 'debabrata-das', 'ben-dunk', 'manvinder-bisla', 'shahbaz-nadeem', 'karn-sharma', 'rilee-rossouw', 'shadab-jakati', 'mandeep-singh', 'dhawal-kulkarni', 'mithun-manhas', 'beuran-hendricks', 'unmukt-chand', 'manish-pandey'],
   },
   2015: {
-    capped: ['amit-mishra'],
+    capped: ['laxmi-ratan-shukla', 'amit-mishra'],
     uncapped: ['aiden-blizzard', 'chidhambaram-muralidharen-gautam', 'marcus-stoinis', 'andrew-tye'],
   },
   2016: {
@@ -51,7 +49,7 @@ export const STATUS_FIX: Record<number, { capped?: string[]; uncapped?: string[]
   },
   2018: {
     capped: ['jayant-yadav', 'kuldeep-yadav', 'shardul-thakur', 'mohammed-siraj', 'barinder-sran'],
-    uncapped: ['krunal-pandya', 'kshitiz-sharma', 'heinrich-klaasen', 'bipul-sharma', 'aditya-tare', 'shahbaz-nadeem', 'manan-vohra', 'suryakumar-yadav', 'cameron-delport', 'deepak-hooda', 'd-arcy-short', 'harshal-patel', 'mayank-agarwal', 'pradeep-sangwan', 'jack-wildermuth', 'jofra-archer', 'ben-dwarshuis', 'junior-dala'],
+    uncapped: ['syed-mehdi-hasan', 'krunal-pandya', 'kshitiz-sharma', 'heinrich-klaasen', 'bipul-sharma', 'aditya-tare', 'shahbaz-nadeem', 'manan-vohra', 'suryakumar-yadav', 'cameron-delport', 'deepak-hooda', 'd-arcy-short', 'harshal-patel', 'mayank-agarwal', 'pradeep-sangwan', 'jack-wildermuth', 'jofra-archer', 'ben-dwarshuis', 'junior-dala'],
   },
   2019: {
     uncapped: ['sherfane-rutherford', 'anrich-nortje'],
@@ -60,10 +58,11 @@ export const STATUS_FIX: Record<number, { capped?: string[]; uncapped?: string[]
     uncapped: ['josh-philippe', 'deepak-hooda', 'chris-green', 'varun-chakaravarthy'],
   },
   2021: {
-    uncapped: ['josh-inglis', 'tim-david', 'jake-weatherald', 'finn-allen', 'jalaj-saxena', 'george-garton', 'aaron-hardie', 'marco-jansen', 'chris-green', 'riley-meredith', 'brendan-doggett', 'mark-steketee', 'nathan-mcandrew', 'ankit-rajpoot', 'ben-dwarshuis', 'gerald-coetzee', 'jon-russ-jaggesar', 'kevin-koththigoda', 'matt-kelly', 'jayden-seales', 'xavier-bartlett', 'tanveer-sangha', 'vijayakanth-viyaskanth', 'nathan-ellis', 'wesley-agar'],
+    capped: ['jacques-snyman'],
+    uncapped: ['noor-ahmad', 'josh-inglis', 'tim-david', 'jake-weatherald', 'finn-allen', 'jalaj-saxena', 'george-garton', 'aaron-hardie', 'marco-jansen', 'chris-green', 'riley-meredith', 'brendan-doggett', 'mark-steketee', 'nathan-mcandrew', 'ankit-rajpoot', 'ben-dwarshuis', 'gerald-coetzee', 'jon-russ-jaggesar', 'kevin-koththigoda', 'matt-kelly', 'jayden-seales', 'xavier-bartlett', 'tanveer-sangha', 'vijayakanth-viyaskanth', 'nathan-ellis', 'wesley-agar'],
   },
   2022: {
-    uncapped: ['jalaj-saxena', 'noor-ahmad', 'tanveer-sangha', 'cam-fletcher', 'arun-karthik', 'kennar-lewis', 'sheldon-jackson', 'carlos-brathe', 'ryan-rickelton', 'harpreet-bhatia', 'rahul-tripathi', 'alex-ross', 'tom-kohler-cadmore', 'donovan-ferreira', 'jake-weatherald', 'laurie-evans', 'dewald-brevis', 'kamlesh-nagarkoti', 'shivam-mavi', 'shahrukh-khan', 'chris-green', 'benny-howell', 'rahul-tewatia', 'mahipal-lomror', 'tim-david', 'adithya-ashok', 'matt-kelly', 'izharulhuq-naveed', 'jon-russ-jaggesar', 'jacob-lintott', 'ben-dwarshuis', 'basil-thampi', 'aaron-hardie', 'rajvardhan-hangargekar', 'corbin-bosch', 'duan-jansen', 'shahbaz-ahmed', 'aidan-cahill', 'riyan-parag', 'beyers-swanepoel', 'liam-guthrie', 'matheesha-pathirana', 'nandre-burger', 'lance-morris', 'khwezi-gumede', 'liam-hatcher', 'kevin-koththigoda', 'nivethan-radhakrishnan', 'henry-shipley', 'johan-van-dyk', 'dunith-wellalage', 'jason-sangha', 'mark-deyal', 'gerald-coetzee', 'hayden-kerr', 'ottneil-baartman', 'nuwan-thushara', 'ryan-john', 'nyeem-young', 'shafiqullah-ghafari', 'nathan-mcandrew', 'migael-pretorius', 'matthew-short', 'tom-rogers'],
+    uncapped: ['jalaj-saxena', 'noor-ahmad', 'tanveer-sangha', 'cam-fletcher', 'arun-karthik', 'kennar-lewis', 'sheldon-jackson', 'ryan-rickelton', 'harpreet-bhatia', 'rahul-tripathi', 'alex-ross', 'tom-kohler-cadmore', 'donovan-ferreira', 'jake-weatherald', 'laurie-evans', 'dewald-brevis', 'kamlesh-nagarkoti', 'shivam-mavi', 'shahrukh-khan', 'chris-green', 'benny-howell', 'rahul-tewatia', 'mahipal-lomror', 'tim-david', 'adithya-ashok', 'matt-kelly', 'izharulhuq-naveed', 'jon-russ-jaggesar', 'jacob-lintott', 'ben-dwarshuis', 'basil-thampi', 'aaron-hardie', 'rajvardhan-hangargekar', 'corbin-bosch', 'duan-jansen', 'shahbaz-ahmed', 'aidan-cahill', 'riyan-parag', 'beyers-swanepoel', 'liam-guthrie', 'matheesha-pathirana', 'nandre-burger', 'lance-morris', 'khwezi-gumede', 'liam-hatcher', 'kevin-koththigoda', 'nivethan-radhakrishnan', 'henry-shipley', 'johan-van-dyk', 'dunith-wellalage', 'jason-sangha', 'mark-deyal', 'gerald-coetzee', 'hayden-kerr', 'ottneil-baartman', 'nuwan-thushara', 'ryan-john', 'nyeem-young', 'shafiqullah-ghafari', 'nathan-mcandrew', 'migael-pretorius', 'matthew-short', 'tom-rogers'],
   },
   2023: {
     uncapped: ['christopher-benjamin', 'connor-esterhuizen', 'donovan-ferreira', 'matthew-breetzke', 'jordan-hermann', 'apoorv-wankhade', 'will-smeed', 'hayden-kerr', 'duan-jansen', 'evan-jones', 'jack-prestwidge', 'james-fuller', 'benny-howell', 'corbin-bosch', 'jordan-thompson', 'lance-morris', 'thomas-helm', 'shivam-mavi', 'nathan-mcandrew', 'matthew-forde', 'prenelan-subrayen', 'nandre-burger', 'gerald-coetzee', 'km-asif', 'mckenny-clarke', 'aniket-choudhary', 'peter-hatzoglou', 'ottneil-baartman', 'ramon-simmonds'],
@@ -73,194 +72,217 @@ export const STATUS_FIX: Record<number, { capped?: string[]; uncapped?: string[]
   },
 };
 
-const WIKI = (page: string) => `en.wikipedia.org/wiki/${page}`;
-
 /**
- * First match (Test, ODI or T20I) for a full member, with its source; `first: null` for a player who never had
- * one. Wikipedia dates are the debut dates in the article's infobox, checked against Cricsheet's scorecards where
- * those have the match.
+ * The same for last season's squads (squads.json), whose statuses build-squads.ts otherwise guesses from salaries and
+ * the next auction's list: that made Sachin Tendulkar uncapped in 2009. From Cricsheet's scorecards (any international
+ * for a full member before the auction date). Two caps are older than Cricsheet's coverage: Sunil Joshi (Tests and ODIs
+ * 1996-2001) and Pankaj Dharmani (one ODI, 23 Oct 1996), both from their Wikipedia and ESPNcricinfo pages.
+ * Afghans and Associate internationals stay capped, as in the lists. From 2025 an Indian who hasn't played for India in
+ * the five calendar years before the season is uncapped again (ESPNcricinfo, "IPL mega auction: Six retentions, RTM
+ * back, Impact Player to stay", 28 Sep 2024): the rule gives every Indian in the official 2025-2027 lists the status
+ * he has there. A 2025 retention went by caps won before 31 October 2024.
+ * Three more caps are not in Cricsheet, each from the debut on the player's Wikipedia page: Laxmi Ratan Shukla (ODI v
+ * Sri Lanka, 22 Mar 1999), Alfonso Thomas (T20I v Pakistan, 2 Feb 2007) and Matheesha Pathirana (T20I v Afghanistan,
+ * 27 Aug 2022; Cricsheet has no Afghan matches). STATUS_FIX has them for the pools.
  */
-export const CAPS: Record<string, { first: string | null; source: string }> = {
-  // squads.json guessed these from last season's salary, which made cheap internationals uncapped
-  'sachin-tendulkar': { first: '1989-11-15', source: WIKI('Sachin_Tendulkar') + ' (Test v Pakistan)' },
-  'sunil-joshi': { first: '1996-06-06', source: WIKI('Sunil_Joshi') + ' (Test v England)' },
-  'pankaj-dharmani': { first: '1996-10-23', source: WIKI('Pankaj_Dharmani') + ' (only ODI, v South Africa)' },
-  'ashish-nehra': { first: '1999-02-24', source: WIKI('Ashish_Nehra') + ' (Test v Sri Lanka)' },
-  'laxmi-ratan-shukla': { first: '1999-03-22', source: WIKI('Laxmi_Ratan_Shukla') + ' (ODI v Sri Lanka)' },
-  'sanjay-bangar': { first: '2001-12-03', source: WIKI('Sanjay_Bangar') + ' (Test v England)' },
-  'lakshmipathy-balaji': { first: '2002-11-18', source: WIKI('Lakshmipathy_Balaji') + ' (ODI v West Indies)' },
-  'amit-mishra': { first: '2003-04-13', source: WIKI('Amit_Mishra') + ' (ODI v South Africa)' },
-  'aakash-chopra': { first: '2003-10-08', source: WIKI('Aakash_Chopra') + ' (Test v New Zealand)' },
-  'venugopal-rao': { first: '2005-07-31', source: 'cricsheet.org ODI scorecards (v West Indies, the first there)' },
-  'vrv-singh': { first: '2006-04-12', source: WIKI('V._R._V._Singh') + ' (ODI v England)' },
-  'praveen-kumar': { first: '2007-11-18', source: 'cricsheet.org ODI scorecards (v Pakistan)' },
-  'manpreet-gony': { first: '2008-06-25', source: WIKI('Manpreet_Gony') + ' (ODI v Hong Kong)' },
-  'pragyan-ojha': { first: '2008-06-28', source: WIKI('Pragyan_Ojha') + ' (ODI v Bangladesh)' },
-  'virat-kohli': { first: '2008-08-18', source: WIKI('Virat_Kohli') + ' (ODI v Sri Lanka)' },
-  'subramaniam-badrinath': { first: '2008-08-20', source: WIKI('Subramaniam_Badrinath') + ' (ODI v Sri Lanka)' },
-  'murali-vijay': { first: '2008-11-06', source: WIKI('Murali_Vijay') + ' (Test v Australia)' },
-  'ravindra-jadeja': { first: '2009-02-08', source: WIKI('Ravindra_Jadeja') + ' (ODI v Sri Lanka)' },
-  'abhishek-nayar': { first: '2009-07-03', source: WIKI('Abhishek_Nayar') + ' (ODI v West Indies)' },
-  'ashok-dinda': { first: '2009-12-09', source: WIKI('Ashok_Dinda') + ' (T20I v Sri Lanka)' },
-  'sudeep-tyagi': { first: '2009-12-12', source: WIKI('Sudeep_Tyagi') + ' (T20I v Sri Lanka)' },
-  'james-pattinson': { first: '2011-04-13', source: WIKI('James_Pattinson') + ' (ODI v Bangladesh)' },
-  'abhinav-mukund': { first: '2011-06-20', source: WIKI('Abhinav_Mukund') + ' (Test v West Indies)' },
-  'ajinkya-rahane': { first: '2011-08-31', source: WIKI('Ajinkya_Rahane') + ' (T20I v England)' },
-  'nuwan-pradeep': { first: '2011-10-18', source: WIKI('Nuwan_Pradeep') + ' (Test v Pakistan)' },
-  'varun-aaron': { first: '2011-10-23', source: WIKI('Varun_Aaron') + ' (ODI v England)' },
-  'rahul-sharma': { first: '2011-12-08', source: WIKI('Rahul_Sharma_(cricketer,_born_1986)') + ' (ODI v West Indies)' },
-  'parvinder-awana': { first: '2012-12-20', source: WIKI('Parvinder_Awana') + ' (T20I v England)' },
-  'bhuvneshwar-kumar': { first: '2012-12-25', source: WIKI('Bhuvneshwar_Kumar') + ' (T20I v Pakistan)' },
-  // squads of 2014-2024: a later cap was missed when his last auction list had him uncapped, or guessed too early from his pay
-  'ambati-rayudu': { first: '2013-07-24', source: WIKI('Ambati_Rayudu') + ' (ODI v Zimbabwe)' },
-  'axar-patel': { first: '2014-06-15', source: WIKI('Axar_Patel') + ' (ODI v Bangladesh)' },
-  'parvez-rasool': { first: '2014-06-15', source: WIKI('Parvez_Rasool') + ' (ODI v Bangladesh)' },
-  'dhawal-kulkarni': { first: '2014-09-02', source: WIKI('Dhawal_Kulkarni') + ' (ODI v England)' },
-  'karn-sharma': { first: '2014-09-07', source: WIKI('Karn_Sharma') + ' (T20I v England)' },
-  'kedar-jadhav': { first: '2014-11-16', source: WIKI('Kedar_Jadhav') + ' (ODI v Sri Lanka)' },
-  'kl-rahul': { first: '2014-12-26', source: WIKI('KL_Rahul') + ' (Test v Australia)' },
-  'manish-pandey': { first: '2015-07-14', source: WIKI('Manish_Pandey') + ' (ODI v Zimbabwe)' },
-  'sandeep-sharma': { first: '2015-07-17', source: WIKI('Sandeep_Sharma') + ' (T20I v Zimbabwe)' },
-  'sanju-samson': { first: '2015-07-19', source: WIKI('Sanju_Samson') + ' (T20I v Zimbabwe)' },
-  'sreenath-aravind': { first: '2015-10-02', source: WIKI('Sreenath_Aravind') + ' (T20I v South Africa)' },
-  'gurkeerat-singh-mann': { first: '2016-01-17', source: WIKI('Gurkeerat_Singh') + ' (ODI v Australia)' },
-  'rishi-dhawan': { first: '2016-01-17', source: WIKI('Rishi_Dhawan') + ' (ODI v Australia)' },
-  'jasprit-bumrah': { first: '2016-01-23', source: WIKI('Jasprit_Bumrah') + ' (ODI v Australia)' },
-  'hardik-pandya': { first: '2016-01-26', source: WIKI('Hardik_Pandya') + ' (T20I v Australia)' },
-  'karun-nair': { first: '2016-06-11', source: WIKI('Karun_Nair') + ' (ODI v Zimbabwe)' },
-  'yuzvendra-chahal': { first: '2016-06-11', source: WIKI('Yuzvendra_Chahal') + ' (ODI v Zimbabwe)' },
-  'mandeep-singh': { first: '2016-06-18', source: WIKI('Mandeep_Singh') + ' (T20I v Zimbabwe)' },
-  'jayant-yadav': { first: '2016-10-29', source: WIKI('Jayant_Yadav') + ' (ODI v New Zealand)' },
-  'rishabh-pant': { first: '2017-02-01', source: WIKI('Rishabh_Pant') + ' (T20I v England)' },
-  'vijay-shankar': { first: '2018-03-06', source: WIKI('Vijay_Shankar') + ' (T20I v Sri Lanka)' },
-  'siddarth-kaul': { first: '2018-06-29', source: WIKI('Siddarth_Kaul') + ' (T20I v Ireland)' },
-  'deepak-chahar': { first: '2018-07-08', source: WIKI('Deepak_Chahar') + ' (T20I v England)' },
-  'khaleel-ahmed': { first: '2018-09-18', source: WIKI('Khaleel_Ahmed') + ' (ODI v Hong Kong)' },
-  'prithvi-shaw': { first: '2018-10-04', source: WIKI('Prithvi_Shaw') + ' (Test v West Indies)' },
-  'krunal-pandya': { first: '2018-11-04', source: WIKI('Krunal_Pandya') + ' (T20I v West Indies)' },
-  'mayank-agarwal': { first: '2018-12-26', source: WIKI('Mayank_Agarwal') + ' (Test v Australia)' },
-  'shubman-gill': { first: '2019-01-31', source: WIKI('Shubman_Gill') + ' (ODI v New Zealand)' },
-  'mayank-markande': { first: '2019-02-24', source: WIKI('Mayank_Markande') + ' (T20I v Australia)' },
-  'navdeep-saini': { first: '2019-08-03', source: WIKI('Navdeep_Saini') + ' (T20I v West Indies)' },
-  'rahul-chahar': { first: '2019-08-06', source: WIKI('Rahul_Chahar') + ' (T20I v West Indies)' },
-  'shahbaz-nadeem': { first: '2019-10-19', source: WIKI('Shahbaz_Nadeem') + ' (Test v South Africa)' },
-  'shivam-dube': { first: '2019-11-03', source: WIKI('Shivam_Dube') + ' (T20I v Bangladesh)' },
-  't-natarajan': { first: '2020-12-02', source: WIKI('T._Natarajan') + ' (ODI v Australia)' },
-  'ishan-kishan': { first: '2021-03-14', source: WIKI('Ishan_Kishan') + ' (T20I v England)' },
-  'varun-chakaravarthy': { first: '2021-07-25', source: WIKI('Varun_Chakravarthy') + ' (T20I v Sri Lanka)' },
-  'venkatesh-iyer': { first: '2021-11-17', source: WIKI('Venkatesh_Iyer') + ' (T20I v New Zealand)' },
-  'ravi-bishnoi': { first: '2022-02-16', source: WIKI('Ravi_Bishnoi') + ' (T20I v West Indies)' },
-  'avesh-khan': { first: '2022-02-20', source: WIKI('Avesh_Khan') + ' (T20I v West Indies)' },
-  'umran-malik': { first: '2022-06-26', source: WIKI('Umran_Malik') + ' (T20I v Ireland)' },
-  'arshdeep-singh': { first: '2022-07-07', source: WIKI('Arshdeep_Singh') + ' (T20I v England)' },
-  'shahbaz-ahmed': { first: '2022-10-09', source: WIKI('Shahbaz_Ahmed_(cricketer)') + ' (ODI v South Africa)' },
-  'kuldeep-sen': { first: '2022-12-04', source: WIKI('Kuldeep_Sen') + ' (ODI v Bangladesh)' },
-  'rahul-tripathi': { first: '2023-01-05', source: WIKI('Rahul_Tripathi') + ' (T20I v Sri Lanka)' },
-  'yashasvi-jaiswal': { first: '2023-07-12', source: WIKI('Yashasvi_Jaiswal') + ' (Test v West Indies)' },
-  'mukesh-kumar': { first: '2023-07-20', source: WIKI('Mukesh_Kumar_(cricketer)') + ' (Test v West Indies)' },
-  'tilak-varma': { first: '2023-08-03', source: WIKI('Tilak_Varma') + ' (T20I v West Indies)' },
-  'rinku-singh': { first: '2023-08-18', source: WIKI('Rinku_Singh_(cricketer)') + ' (T20I v Ireland)' },
-  'jitesh-sharma': { first: '2023-10-03', source: WIKI('Jitesh_Sharma') + ' (T20I v Nepal)' },
-  'sai-kishore': { first: '2023-10-03', source: WIKI('Ravisrinivasan_Sai_Kishore') + ' (T20I v Nepal)' },
-  'sai-sudharsan': { first: '2023-12-17', source: WIKI('Sai_Sudharsan') + ' (ODI v South Africa)' },
-  // capped, but Cricsheet has no match of his before the auction (Thomas), or he was listed with no record (O'Keefe)
-  'alfonso-thomas': { first: '2007-02-02', source: WIKI('Alfonso_Thomas') + ' (only T20I, v Pakistan)' },
-  'stephen-o-keefe': { first: '2010-07-06', source: WIKI("Steve_O'Keefe") + ' (T20I v Pakistan)' },
-  // overseas players, whom squads.json took for capped whenever they were in no auction
-  'moises-henriques': { first: '2009-02-15', source: WIKI('Moises_Henriques') + ' (T20I v New Zealand)' },
-  'dirk-nannes': { first: '2009-08-28', source: WIKI('Dirk_Nannes') + ' (ODI for Australia v Scotland; the Netherlands, for whom he played in June 2009, are an Associate)' },
-  'ryan-mclaren': { first: '2009-11-08', source: WIKI('Ryan_McLaren') + ' (ODI v Zimbabwe)' },
-  'george-bailey': { first: '2012-02-01', source: WIKI('George_Bailey_(cricketer,_born_1982)') + ' (T20I v India)' },
-  'chris-lynn': { first: '2014-01-29', source: WIKI('Chris_Lynn') + ' (T20I v England)' },
-  'rilee-rossouw': { first: '2014-08-21', source: WIKI('Rilee_Rossouw') + ' (ODI v Zimbabwe)' },
-  'phillip-hughes': { first: '2009-02-26', source: WIKI('Phillip_Hughes') + ' (Test v South Africa)' },
-  'asela-gunaratne': { first: '2016-02-14', source: WIKI('Asela_Gunaratne') + ' (T20I v India)' },
-  'robert-frylinck': { first: '2017-10-26', source: WIKI('Robert_Frylinck') + ' (T20I v Bangladesh)' },
-  'noor-ahmad': { first: '2022-06-14', source: WIKI('Noor_Ahmad') + ' (T20I v Zimbabwe)' },
-  'jofra-archer': { first: '2019-05-03', source: WIKI('Jofra_Archer') + ' (ODI v Ireland)' },
-  'josh-philippe': { first: '2021-02-22', source: WIKI('Josh_Philippe') + ' (T20I v New Zealand)' },
-  'ben-dwarshuis': { first: '2022-04-05', source: WIKI('Ben_Dwarshuis') + ' (T20I v Pakistan)' },
-  'dewald-brevis': { first: '2023-08-30', source: WIKI('Dewald_Brevis') + ' (T20I v Australia)' },
-  'cameron-delport': { first: null, source: WIKI('Cameron_Delport') },
-  'jonathan-vandiar': { first: null, source: WIKI('Jonathan_Vandiar') },
-  'graham-napier': { first: null, source: WIKI('Graham_Napier') },
-  'dominic-thornely': { first: null, source: WIKI('Dominic_Thornely') },
-  'dillon-du-preez': { first: null, source: WIKI('Dillon_du_Preez') },
-  'aiden-blizzard': { first: null, source: WIKI('Aiden_Blizzard') },
-  'davy-jacobs': { first: null, source: WIKI('Davy_Jacobs') },
-  'nathan-rimmington': { first: null, source: WIKI('Nathan_Rimmington') },
-  'daniel-harris': { first: null, source: WIKI('Daniel_Harris_(cricketer)') },
-  'kevon-cooper': { first: null, source: WIKI('Kevon_Cooper') },
-  'unmukt-chand': { first: null, source: WIKI('Unmukt_Chand') + ' (India Under-19s; later the United States, an Associate)' },
+export const SQUAD_STATUS: Record<number, { capped?: string[]; uncapped?: string[] }> = {
+  2009: {
+    capped: ['laxmi-ratan-shukla', 'sachin-tendulkar', 'virat-kohli', 'ashish-nehra', 'lakshmipathy-balaji', 'manpreet-gony', 'subramaniam-badrinath', 'pragyan-ojha', 'venugopal-rao', 'sanjay-bangar', 'amit-mishra', 'vrv-singh', 'aakash-chopra', 'praveen-kumar', 'sunil-joshi', 'pankaj-dharmani'],
+    uncapped: ['dirk-nannes', 'moises-henriques', 'graham-napier', 'ryan-mclaren', 'dominic-thornely', 'dillon-du-preez'],
+  },
+  2010: {
+    capped: ['laxmi-ratan-shukla', 'sachin-tendulkar', 'virat-kohli', 'ravindra-jadeja', 'ashish-nehra', 'lakshmipathy-balaji', 'manpreet-gony', 'subramaniam-badrinath', 'pragyan-ojha', 'venugopal-rao', 'amit-mishra', 'vrv-singh', 'aakash-chopra', 'praveen-kumar', 'murali-vijay', 'sudeep-tyagi', 'ashok-dinda', 'abhishek-nayar'],
+    uncapped: ['george-bailey', 'graham-napier', 'dillon-du-preez'],
+  },
+  2011: {
+    capped: ['laxmi-ratan-shukla', 'vrv-singh'],
+    uncapped: ['george-bailey'],
+  },
+  2012: {
+    capped: ['laxmi-ratan-shukla', 'alfonso-thomas', 'varun-aaron', 'rahul-sharma', 'ajinkya-rahane', 'nuwan-pradeep'],
+    uncapped: ['chris-lynn', 'unmukt-chand', 'nathan-rimmington', 'davy-jacobs', 'aiden-blizzard', 'rilee-rossouw'],
+  },
+  2013: {
+    capped: ['laxmi-ratan-shukla', 'alfonso-thomas', 'varun-aaron', 'parvinder-awana', 'bhuvneshwar-kumar', 'rahul-sharma', 'ajinkya-rahane', 'abhinav-mukund'],
+    uncapped: ['unmukt-chand', 'davy-jacobs', 'aiden-blizzard', 'kevon-cooper', 'rilee-rossouw', 'daniel-harris'],
+  },
+  2014: {
+    capped: ['laxmi-ratan-shukla', 'praveen-kumar', 'parvinder-awana', 'ambati-rayudu', 'cheteshwar-pujara', 'jaydev-unadkat', 'abhimanyu-mithun', 'abhinav-mukund'],
+    uncapped: ['shahbaz-nadeem', 'unmukt-chand', 'debabrata-das', 'manvinder-bisla', 'rajat-bhatia', 'mandeep-singh', 'dhawal-kulkarni', 'kevon-cooper', 'karn-sharma'],
+  },
+  2015: {
+    capped: ['laxmi-ratan-shukla', 'kedar-jadhav', 'mohammed-shami', 'axar-patel', 'cheteshwar-pujara', 'parvinder-awana', 'amit-mishra', 'varun-aaron', 'kl-rahul', 'parvez-rasool'],
+    uncapped: ['mithun-manhas', 'shahbaz-nadeem', 'manish-pandey', 'manvinder-bisla', 'debabrata-das', 'manan-vohra', 'mandeep-singh', 'unmukt-chand', 'chidhambaram-muralidharen-gautam', 'sanju-samson', 'rajat-bhatia', 'kevon-cooper', 'shadab-jakati'],
+  },
+  2016: {
+    capped: ['laxmi-ratan-shukla', 'amit-mishra', 'kedar-jadhav', 'rishi-dhawan', 'gurkeerat-singh-mann', 'sandeep-sharma', 'axar-patel', 'jasprit-bumrah', 'hardik-pandya', 'varun-aaron', 'kl-rahul', 'parvez-rasool', 'sreenath-aravind'],
+    uncapped: ['shahbaz-nadeem', 'chidhambaram-muralidharen-gautam', 'manan-vohra', 'unmukt-chand', 'aditya-tare', 'aiden-blizzard', 'mandeep-singh', 'manvinder-bisla'],
+  },
+  2017: {
+    capped: ['mohammed-shami', 'karun-nair', 'rishabh-pant', 'amit-mishra', 'jayant-yadav', 'gurkeerat-singh-mann', 'sandeep-sharma', 'axar-patel', 'jasprit-bumrah', 'hardik-pandya', 'kedar-jadhav', 'kl-rahul', 'sreenath-aravind', 'yuzvendra-chahal', 'parvez-rasool'],
+    uncapped: ['shahbaz-nadeem', 'pradeep-sangwan', 'shadab-jakati', 'eklavya-dwivedi', 'jaydev-shah', 'rajagopal-sathish', 'manan-vohra', 'nathu-singh', 'unmukt-chand', 'rajat-bhatia', 'ishwar-pandey', 'vikramjeet-malik', 'aditya-tare'],
+  },
+  2018: {
+    capped: ['jayant-yadav', 'kuldeep-yadav', 'barinder-sran', 'sreenath-aravind', 'mohammed-siraj'],
+    uncapped: ['ishwar-pandey', 'eklavya-dwivedi', 'shahbaz-nadeem', 'aditya-tare', 'suryakumar-yadav', 'manan-vohra', 'krunal-pandya', 'rajat-bhatia', 'harshal-patel', 'deepak-hooda', 'bipul-sharma'],
+  },
+  2019: {
+    capped: ['shardul-thakur', 'deepak-chahar', 'prithvi-shaw', 'jayant-yadav', 'vijay-shankar', 'kuldeep-yadav', 'mohammed-siraj', 'siddarth-kaul', 'khaleel-ahmed'],
+    uncapped: ['kshitiz-sharma', 'harshal-patel', 'shahbaz-nadeem', 'cameron-delport', 'mayank-agarwal', 'ben-dwarshuis', 'suryakumar-yadav', 'aditya-tare', 'pradeep-sangwan', 'jofra-archer', 'deepak-hooda', 'bipul-sharma', 'syed-mehdi-hasan'],
+  },
+  2020: {
+    capped: ['shardul-thakur', 'deepak-chahar', 'mayank-markande', 'prithvi-shaw', 'jayant-yadav', 'kuldeep-yadav', 'shubman-gill', 'rahul-chahar', 'shivam-dube', 'navdeep-saini', 'mohammed-siraj', 'siddarth-kaul', 'vijay-shankar', 'khaleel-ahmed'],
+    uncapped: ['harshal-patel', 'varun-chakaravarthy', 'suryakumar-yadav', 'aditya-tare', 'deepak-hooda'],
+  },
+  2021: {
+    capped: ['shardul-thakur', 'deepak-chahar', 'prithvi-shaw', 'mayank-markande', 'kuldeep-yadav', 'shubman-gill', 'rahul-chahar', 'jayant-yadav', 'navdeep-saini', 'mohammed-siraj', 'siddarth-kaul', 'vijay-shankar', 'khaleel-ahmed', 't-natarajan'],
+    uncapped: ['harshal-patel', 'varun-chakaravarthy', 'chris-green', 'deepak-hooda', 'ishan-kishan', 'suryakumar-yadav', 'aditya-tare', 'ankit-rajpoot', 'josh-philippe'],
+  },
+  2022: {
+    capped: ['shubman-gill'],
+    uncapped: ['kamlesh-nagarkoti', 'shivam-mavi', 'rahul-tripathi', 'sheldon-jackson', 'shahrukh-khan', 'jalaj-saxena', 'rahul-tewatia', 'mahipal-lomror', 'riyan-parag', 'shahbaz-ahmed', 'basil-thampi'],
+  },
+  2023: {
+    capped: ['matheesha-pathirana', 'venkatesh-iyer', 'avesh-khan', 'ravi-bishnoi', 'arshdeep-singh', 'kuldeep-sen', 'umran-malik'],
+    uncapped: ['rajvardhan-hangargekar', 'km-asif', 'kamlesh-nagarkoti', 'rahul-tewatia', 'shivam-mavi', 'dewald-brevis', 'shahrukh-khan', 'benny-howell', 'riyan-parag', 'mahipal-lomror', 'rahul-tripathi'],
+  },
+  2024: {
+    capped: ['mukesh-kumar', 'sai-kishore', 'sai-sudharsan', 'rinku-singh', 'ravi-bishnoi', 'avesh-khan', 'tilak-varma', 'arshdeep-singh', 'jitesh-sharma', 'yashasvi-jaiswal', 'kuldeep-sen', 'umran-malik'],
+    uncapped: ['rajvardhan-hangargekar', 'kamlesh-nagarkoti', 'rahul-tewatia', 'duan-jansen', 'shahrukh-khan', 'riyan-parag', 'mahipal-lomror'],
+  },
+  2025: {
+    capped: ['nitish-kumar-reddy'], // debut 6 Oct 2024, before the 31 October deadline; Harshit Rana's and Ramandeep Singh's came after it
+    uncapped: ['amit-mishra'],
+  },
+  2026: {
+    capped: ['anshul-kamboj', 'nitish-rana', 'karun-nair', 'ishant-sharma', 'ramandeep-singh'],
+    uncapped: ['ms-dhoni', 'rahul-tewatia', 'sandeep-sharma'],
+  },
+  2027: {
+    capped: ['anshul-kamboj', 'auqib-nabi', 'gurnoor-brar', 'ashok-sharma', 'manav-suthar', 'ramandeep-singh', 'prince-yadav', 'naman-dhir', 'yash-thakur', 'suryansh-shedge', 'vaibhav-suryavanshi'],
+    uncapped: ['ms-dhoni', 'rahul-chahar', 'prithvi-shaw', 't-natarajan', 'rahul-tewatia', 'manish-pandey', 'sandeep-sharma', 'krunal-pandya'],
+  },
 };
 
-/** From 2025 the lists carry the status, and count Indians five years out of international cricket as uncapped. */
-export const LISTED_FROM = 2025;
-/** Capped or uncapped on the auction date, for the players in CAPS; undefined for everyone else. */
-export function capStatus(id: string, season: number, auctionDate: string): Status | undefined {
-  const c = CAPS[id];
-  if (!c || season >= LISTED_FROM) return undefined;
-  return c.first !== null && c.first < auctionDate ? 'capped' : 'uncapped';
+const ROLE_NOTE = 'Roles missing or wrong in our sources were corrected from how much the player bats and bowls in T20s (Cricsheet) or his Wikipedia page (scripts/data/roles.ts).';
+const SQUAD_NOTE = 'Capped status in last season’s squads was checked against international scorecards from before the auction (Cricsheet; Wikipedia for caps before 2001).';
+const FIVE_YEARS = ' An Indian with no international in the five calendar years before the season counts as uncapped again.';
+/** build-squads.ts notes how many statuses it guessed; once the squads are checked that no longer holds. */
+function dropGuessNote(outDir: string, y: number): void {
+  const file = join(outDir, String(y), 'season.json'), s = load<{ sources: { notes: string[] } }>(file);
+  const notes = s.sources.notes.filter(n => n !== SQUAD_NOTE || y < 2025).flatMap(n => {
+    const kept = n.replace(/(; )?\d+ capped\/uncapped statuses are guessed from salary\.$/, (_, more) => (more ? '.' : ''));
+    return kept === 'Retention round gaps: ' ? [] : [kept];
+  });
+  if (notes.join('\n') === s.sources.notes.join('\n')) return;
+  s.sources.notes = notes;
+  writeFileSync(file, JSON.stringify(s, null, 2) + '\n');
 }
 
-/** Moves a player to the end of the smallest set of a kind (AL, UFA, …), or to a new last set. */
-export function toSet(pool: PoolPlayer[], p: PoolPlayer, code: string): PoolPlayer[] {
+/** A player whose status or role changed goes to the end of the smallest set of his kind. Returns the pool in its new order. */
+function reset(pool: PoolPlayer[], p: PoolPlayer, kind = { WK: 'WK', BAT: 'BA', AR: 'AL', PACE: 'FA', SPIN: 'SP' }[p.role]): PoolPlayer[] {
   const rest = pool.filter(q => q !== p);
-  const sizes = new Map<string, number>();
-  for (const q of rest) if (q.set.replace(/\d+$/, '') === code) sizes.set(q.set, (sizes.get(q.set) ?? 0) + 1);
-  const set = [...sizes].sort((a, b) => a[1] - b[1])[0]?.[0];
-  p.set = set ?? `${code}1`;
-  rest.splice((set ? rest.map(q => q.set).lastIndexOf(set) : rest.length - 1) + 1, 0, p);
+  const smallest = (code: string) => {
+    const sizes = new Map<string, number>();
+    for (const q of rest) if (q.set.replace(/\d+$/, '') === code) sizes.set(q.set, (sizes.get(q.set) ?? 0) + 1);
+    return [...sizes].sort((a, b) => a[1] - b[1])[0]?.[0];
+  };
+  const u = p.status === 'uncapped' ? 'U' : '';
+  // most seasons have no spin set: spinners go under the hammer with the fast bowlers
+  const set = smallest(u + kind) ?? (kind === 'SP' ? smallest(`${u}FA`) : undefined);
+  p.set = set ?? `${u}${kind}1`;
+  rest.splice(set ? rest.map(q => q.set).lastIndexOf(set) + 1 : rest.length, 0, p);
   return rest;
 }
-/** Set letters by role. */
-export const SET_KIND: Record<Role, string> = { WK: 'WK', BAT: 'BA', AR: 'AL', PACE: 'FA', SPIN: 'SP' };
 
-const NOTE = 'Guessed capped/uncapped statuses were then corrected from the official 2022 list (2022) or from Cricsheet scorecards of matches before the auction; Afghan and Associate players are left as guessed.';
-const CAP_NOTE = 'Some statuses come from the date of the player’s first international (Wikipedia, or Cricsheet scorecards), each with its source in scripts/data/status.ts.';
-
-/** Applies STATUS_FIX and CAPS to the built seasons in place: status, set and lot numbers. Then run `npm run data:ratings`, because standing is part of a rating. */
-export function fixStatuses(outDir: string, seasons: number[]): string[] {
+/** Moves players whose set says capped when they aren't, or the reverse: a nation filled in later changes the status. Lists from 2025 have the real sets. */
+export function fixSets(outDir: string, seasons: number[]): string[] {
   const log: string[] = [];
-  for (const y of seasons) {
-    const fix = STATUS_FIX[y] ?? {};
+  for (const y of seasons.filter(s => s < 2025)) {
     const file = join(outDir, String(y), 'pool.json');
-    const meta = join(outDir, String(y), 'season.json'), season = JSON.parse(readFileSync(meta, 'utf8')) as { auctionDate: string; sources: { notes: string[] } };
-    let pool = JSON.parse(readFileSync(file, 'utf8')) as PoolPlayer[];
-    const want = new Map<string, Status>([...(fix.capped ?? []).map(id => [id, 'capped'] as const), ...(fix.uncapped ?? []).map(id => [id, 'uncapped'] as const)]);
-    for (const p of pool) { const s = capStatus(p.id, y, season.auctionDate); if (s) want.set(p.id, s); }
-    const wrong = pool.filter(p => want.has(p.id) && p.status !== want.get(p.id));
-    for (const p of wrong) {
-      p.status = want.get(p.id)!;
-      const kind = /^M\d/.test(p.set) ? SET_KIND[p.role] : p.set.replace(/^U|\d+$/g, '');
-      pool = toSet(pool, p, (p.status === 'uncapped' ? 'U' : '') + kind);
-    }
-    if (!wrong.length) continue;
+    let pool = load<PoolPlayer[]>(file);
+    const off = pool.filter(p => !/^M\d/.test(p.set) && p.set.startsWith('U') !== (p.status === 'uncapped'));
+    if (!off.length) continue;
+    for (const p of off) pool = reset(pool, p, p.set.replace(/^U|\d+$/g, ''));
     pool.forEach((p, i) => { p.lot = i + 1; });
     writeFileSync(file, JSON.stringify(pool, null, 2) + '\n');
-    const notes = [...(wrong.some(p => !CAPS[p.id]) ? [NOTE] : []), ...(wrong.some(p => CAPS[p.id]) ? [CAP_NOTE] : [])].filter(n => !season.sources.notes.includes(n));
-    if (notes.length) { season.sources.notes.push(...notes); writeFileSync(meta, JSON.stringify(season, null, 2) + '\n'); }
-    log.push(`${y}: ${wrong.length} statuses corrected`);
+    log.push(`${y}: ${off.length} moved to the right set`);
   }
   return log;
 }
 
-/** Applies CAPS and the nations of countries.ts to squads.json in place, so it can't go stale between runs of `npm run data:squads`. */
+const load = <T,>(file: string) => JSON.parse(readFileSync(file, 'utf8')) as T;
+function note(outDir: string, y: number, text: string) {
+  const file = join(outDir, String(y), 'season.json'), s = load<{ sources: { notes: string[] } }>(file);
+  if (!s.sources.notes.includes(text)) { s.sources.notes.push(text); writeFileSync(file, JSON.stringify(s, null, 2) + '\n'); }
+}
+
+/** Applies roles.ts to pools and retained squads in place. */
+export function fixRoles(outDir: string, seasons: number[]): string[] {
+  const log: string[] = [];
+  for (const y of seasons) {
+    const poolFile = join(outDir, String(y), 'pool.json'), teamFile = join(outDir, String(y), 'teams.json');
+    let pool = load<PoolPlayer[]>(poolFile);
+    const teams = load<TeamSeason[]>(teamFile), off = (p: { id: string; role: Role }) => { const r = roleFix(p.id, y); return !!r && r !== p.role; };
+    const inPool = pool.filter(off), kept = teams.flatMap(t => t.retained).filter(off);
+    for (const p of inPool) { p.role = roleFix(p.id, y)!; if (!/^M\d/.test(p.set)) pool = reset(pool, p); }
+    for (const p of kept) p.role = roleFix(p.id, y)!;
+    if (inPool.length) { pool.forEach((p, i) => { p.lot = i + 1; }); writeFileSync(poolFile, JSON.stringify(pool, null, 2) + '\n'); }
+    if (kept.length) writeFileSync(teamFile, JSON.stringify(teams, null, 2) + '\n');
+    if (!inPool.length && !kept.length) continue;
+    note(outDir, y, ROLE_NOTE);
+    log.push(`${y}: ${inPool.length + kept.length} roles corrected`);
+  }
+  return log;
+}
+
+/** Applies SQUAD_STATUS, roles.ts and the nations of countries.ts to squads.json in place. Then run `npm run data:ratings`. */
 export function fixSquads(outDir: string, seasons: number[]): string[] {
   const log: string[] = [];
   for (const y of seasons) {
-    const read = <T,>(f: string) => JSON.parse(readFileSync(join(outDir, String(y), f), 'utf8')) as T;
-    const { auctionDate } = read<{ auctionDate: string }>('season.json'), squads = read<{ teams: Record<string, { players: SquadPlayer[] }> }>('squads.json');
+    const file = join(outDir, String(y), 'squads.json'), squads = load<{ teams: Record<string, { players: SquadPlayer[] }> }>(file);
     let n = 0;
     for (const p of Object.values(squads.teams).flatMap(t => t.players)) {
-      const nation = nationFix(p.id, y), country = nation?.country ?? p.country, overseas = nation ? country !== 'India' : p.overseas;
-      const status = capStatus(p.id, y, auctionDate) ?? p.status;
-      if (p.country === country && p.overseas === overseas && p.status === status) continue;
-      Object.assign(p, { country, overseas, status }); n++;
+      const nation = nationFix(p.id, y)?.country;
+      const want = {
+        status: SQUAD_STATUS[y]?.capped?.includes(p.id) ? 'capped' as const : SQUAD_STATUS[y]?.uncapped?.includes(p.id) ? 'uncapped' as const : p.status,
+        role: roleFix(p.id, y) ?? p.role, ...(nation ? { country: nation, overseas: nation !== 'India' } : {}),
+      };
+      if (Object.entries(want).some(([k, v]) => p[k as keyof SquadPlayer] !== v)) { Object.assign(p, want); n++; }
+    }
+    if (SQUAD_STATUS[y]) {
+      dropGuessNote(outDir, y);
+      note(outDir, y, SQUAD_NOTE + (y >= 2025 ? FIVE_YEARS : ''));
     }
     if (!n) continue;
-    writeFileSync(join(outDir, String(y), 'squads.json'), JSON.stringify(squads, null, 1) + '\n');
+    writeFileSync(file, JSON.stringify(squads, null, 1) + '\n');
     log.push(`${y}: ${n} squad players corrected`);
+  }
+  return log;
+}
+
+const NOTE = 'Guessed capped/uncapped statuses were then corrected from the official 2022 list (2022) or from Cricsheet scorecards of matches before the auction; Afghan and Associate players are left as guessed.';
+
+/** Applies STATUS_FIX to the built seasons in place: status, set and lot numbers. Then run `npm run data:ratings`, because standing is part of a rating. */
+export function fixStatuses(outDir: string, seasons: number[]): string[] {
+  const log: string[] = [];
+  for (const y of seasons) {
+    const fix = STATUS_FIX[y];
+    if (!fix) continue;
+    const file = join(outDir, String(y), 'pool.json');
+    let pool = JSON.parse(readFileSync(file, 'utf8')) as PoolPlayer[];
+    const want = new Map<string, Status>([...(fix.capped ?? []).map(id => [id, 'capped'] as const), ...(fix.uncapped ?? []).map(id => [id, 'uncapped'] as const)]);
+    const wrong = pool.filter(p => want.has(p.id) && p.status !== want.get(p.id));
+    for (const p of wrong) {
+      p.status = want.get(p.id)!;
+      pool = reset(pool, p, /^M\d/.test(p.set) ? undefined : p.set.replace(/^U|\d+$/g, ''));
+    }
+    if (!wrong.length) continue;
+    pool.forEach((p, i) => { p.lot = i + 1; });
+    writeFileSync(file, JSON.stringify(pool, null, 2) + '\n');
+    const meta = join(outDir, String(y), 'season.json'), season = JSON.parse(readFileSync(meta, 'utf8')) as { sources: { notes: string[] } };
+    if (!season.sources.notes.includes(NOTE)) { season.sources.notes.push(NOTE); writeFileSync(meta, JSON.stringify(season, null, 2) + '\n'); }
+    log.push(`${y}: ${wrong.length} statuses corrected`);
   }
   return log;
 }

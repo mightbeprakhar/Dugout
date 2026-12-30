@@ -16,10 +16,11 @@ import { type IntlRecord, combinedValue, PEAK_CURVE, priorRating, ratingFromSkil
 import { REPLACEMENTS_FROM_UNSOLD, UNSOLD, unsoldSources } from './unsold';
 import { FULL_NAMES } from './names';
 import { fillCountries, nationFix } from './countries';
-import { CANON, roleFor, unifyPlayers } from './identity';
+import { CANON, unifyPlayers } from './identity';
 import { readBorn } from './ages';
 import { clash, pinned, readNames } from './people';
-import { fixStatuses } from './status';
+import { roleFix } from './roles';
+import { fixRoles, fixSets, fixStatuses } from './status';
 
 const SRC = process.argv[2];
 if (!SRC) { console.error('usage: tsx scripts/data/build-seasons.ts <sources-dir>'); process.exit(1); }
@@ -369,6 +370,7 @@ const RETAINED: Record<number, Record<string, string[]>> = {
 
 // Full names for players our older lists spell differently, and Cricsheet names the matcher can't find alone.
 const DISPLAY: Record<string, string> = {
+  'carlos brath15000000e': 'Carlos Brathwaite', // a price typed over his name in the 2022 list
   'benjamin stokes': 'Ben Stokes', 'christopher gayle': 'Chris Gayle', 'christopher lynn': 'Chris Lynn', 'christopher morris': 'Chris Morris',
   'christopher jordan': 'Chris Jordan', 'christopher woakes': 'Chris Woakes', 'mitchell starc': 'Mitchell Starc', 'kevin pietersen': 'Kevin Pietersen',
   'r ashwin': 'Ravichandran Ashwin', 'r. ashwin': 'Ravichandran Ashwin', 'mohammad shami': 'Mohammed Shami', 'mohammed siraj': 'Mohammed Siraj',
@@ -510,14 +512,12 @@ const ledger: LedgerRow[] = readCsv(P('Akshitha133_ipl-moneyball/data/ipl_auctio
   }
 }
 // Fix roles our lists get wrong for bowlers listed as all-rounders, using the style when it's clear.
-/** The season being built: a nation can be right from some season on (countries.ts). */
+/** The season being built: some roles and nations are corrected for certain seasons (roles.ts, countries.ts). */
 let building = Infinity;
 const info = (raw: string): Known => {
-  const k = known.get(norm(display(raw))) ?? { name: display(raw) }, id = slug(k.name), country = nationFix(CANON.get(id)?.id ?? id, building)?.country;
-  return country ? { ...k, country, overseas: country !== 'India' } : k; // the nation decides who he can be in the T20 records
+  const k = known.get(norm(display(raw))) ?? { name: display(raw) }, id = slug(k.name), role = roleFix(id, building), nation = nationFix(id, building)?.country;
+  return role || nation ? { ...k, ...(role ? { role } : {}), ...(nation ? { country: nation, overseas: nation !== 'India' } : {}) } : k;
 };
-/** His role by hand (identity.ts ROLE): it comes before our lists, and before roleFromCs() and its BAT fallback for a player with no IPL match. */
-const fixedRole = (name: string, S: number): Role | undefined => { const id = slug(name); return roleFor(CANON.get(id)?.id ?? id, S)?.role as Role | undefined; };
 
 // ---------- Cricsheet ----------
 
@@ -557,7 +557,6 @@ const T20_ID: Record<string, string> = {
   'gus atkinson': '70d57519', 'kusal mendis': '5d1e7582', 'kamindu mendis': '08548b13', 'charith asalanka': '732c038e',
   'dushan hemantha': '58431ca0', 'wiaan mulder': 'c96f6ac5', 'lahiru kumara': '4751caa3', 'junior dala': '1cb14aa4',
   'allah ghazanfar': '9ca68676', 'leus du plooy': '6e6fb538', 'matthew fisher': '8f2dfebf', 'akila dhananjaya': '5b16a806', 'zahir khan pakteen': '786b7fe8', 'zahir khan': '786b7fe8',
-  'asela gunaratne': '770494eb',
 };
 const t20Unmatched: string[] = [];
 
@@ -792,8 +791,8 @@ function finishSeason(cfg: Config, drafts: { p: Draft; set: string }[], retained
       const pid = uniq(k.name);
       const cp = claim(person(k.name, S, id, id));
       const st = k.styleType ?? (cp && csBio.get(cp.id)?.styleType) ?? phaseBowlType(cp, S);
-      let role = fixedRole(k.name, S) ?? k.role ?? roleFromCs(cp, S) ?? 'BAT';
-      if (!fixedRole(k.name, S) && (role === 'PACE' || role === 'SPIN') && st) role = st === 'spin' ? 'SPIN' : 'PACE';
+      let role = k.role ?? roleFromCs(cp, S) ?? 'BAT';
+      if ((role === 'PACE' || role === 'SPIN') && st) role = st === 'spin' ? 'SPIN' : 'PACE';
       // Hand-listed retentions (2014, 2018) are in order of importance; dataset lists are in no order.
       const ordered = !!RETAINED[S];
       const tier = ordered ? [88, 84, 80, 76, 72, 70][Math.min(r.order, 5)]! : 62;
@@ -812,13 +811,14 @@ function finishSeason(cfg: Config, drafts: { p: Draft; set: string }[], retained
     };
   });
 
-  const pool: PoolPlayer[] = drafts.map(({ p, set }, i) => {
-    const id = uniq(p.name);
+  const pool: PoolPlayer[] = drafts.map(({ p: listed, set }, i) => {
+    const id = uniq(listed.name), known = CANON.get(id)?.id ?? id, nation = nationFix(known, S)?.country;
+    const p = { ...listed, role: roleFix(known, S) ?? listed.role, ...(nation ? { country: nation, overseas: nation !== 'India' } : {}) };
     const real = resultsByName.get(norm(p.name));
     const cp = claim(person(p.name, S, real?.team, p.prevTeam));
     const st = info(p.name).styleType ?? phaseBowlType(cp, S);
     let role = p.role;
-    if (!fixedRole(p.name, S) && (role === 'PACE' || role === 'SPIN') && st) role = st === 'spin' ? 'SPIN' : 'PACE';
+    if ((role === 'PACE' || role === 'SPIN') && st && !roleFix(known, S)) role = st === 'spin' ? 'SPIN' : 'PACE';
     // The stats prior: pre-auction facts only (results.json must never reach a rating).
     const rating = priorRating({ basePriceLakh: p.base, status: p.status, role, set }, cfg.rules.minPlayerPriceLakh);
     const sk = withTeams(rate(p.name, p.country, p.overseas, cp, S, role, rating, st, p.status), cp, S, cfg.teams);
@@ -874,7 +874,7 @@ function fromSoldList(cfg: Config): Built {
   const drafts: Draft[] = results.map(r => {
     const k = info(r.name);
     const cp = person(r.name, S, r.team);
-    const role = fixedRole(k.name, S) ?? k.role ?? 'BAT';
+    const role = k.role ?? 'BAT';
     const pre = preAuction(k.name, S, role, !!k.overseas, cfg.slabs, cp);
     // RTM eligibility: the franchise he played for in its last season before this auction
     let prevTeam: string | undefined;
@@ -1018,7 +1018,7 @@ function noteUnsold(cfg: Config, fromLedger: number, extra: number, total: numbe
 function unsoldDraft(name: string, S: number, slabs: number[], baseLakh?: number, prevTeams: string[] = [], prevYear?: (t: string) => number): Draft {
   const k = info(name);
   const cp = person(k.name, S);
-  const role = fixedRole(k.name, S) ?? k.role ?? roleFromCs(cp, S) ?? 'BAT';
+  const role = k.role ?? roleFromCs(cp, S) ?? 'BAT';
   const overseas = k.overseas ?? csOverseas(cp) ?? false;
   const pre = preAuction(k.name, S, role, overseas, slabs, cp, baseLakh);
   let prevTeam: string | undefined;
@@ -1070,7 +1070,7 @@ function buildLedger(cfg: Config): Built {
     const team = sold ? ledgerTeam(r.team, S) : undefined;
     const priceLakh = sold ? money(r, r.price) : 0;
     const cp = person(k.name, S, team);
-    const role = fixedRole(k.name, S) ?? k.role ?? roleFromCs(cp, S) ?? 'BAT';
+    const role = k.role ?? roleFromCs(cp, S) ?? 'BAT';
     const overseas = k.overseas ?? csOverseas(cp) ?? false;
     const pre = preAuction(k.name, S, role, overseas, cfg.slabs, cp, r.base ? money(r, r.base) : undefined);
     drafts.push({
@@ -1485,7 +1485,9 @@ building = Infinity;
 fullNames2027();
 for (const line of unifyPlayers(OUT, ALL.map(c => c.season))) console.log(`  ${line}`);
 for (const line of fixStatuses(OUT, ALL.map(c => c.season))) console.log(`  ${line}`); // then npm run data:ratings
+for (const line of fixRoles(OUT, ALL.map(c => c.season))) console.log(`  ${line}`);
 reportCountries(fillCountries(OUT, ALL.map(c => c.season)));
+for (const line of fixSets(OUT, ALL.map(c => c.season))) console.log(`  ${line}`);
 stats2027();
 splitT20([...ALL.map(c => c.season), 2027]);
 writeFactors([...ALL.map(c => c.season), 2027]);
