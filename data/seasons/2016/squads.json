@@ -71,7 +71,7 @@
      "country": "India",
      "role": "SPIN",
      "overseas": false,
-     "status": "capped",
+     "status": "uncapped",
      "salaryLakh": 85,
      "real": "kept"
     },
@@ -142,7 +142,7 @@
      "country": "India",
      "role": "AR",
      "overseas": false,
-     "status": "uncapped",
+     "status": "capped",
      "salaryLakh": 200,
      "real": "traded",
      "to": "RCB"
@@ -204,7 +204,7 @@
      "country": "India",
      "role": "WK",
      "overseas": false,
-     "status": "capped",
+     "status": "uncapped",
      "salaryLakh": 20,
      "real": "left"
     },
@@ -386,7 +386,7 @@
     },
     {
      "id": "jimmy-neesham",
-     "name": "James Neesham",
+     "name": "Jimmy Neesham",
      "country": "New Zealand",
      "role": "AR",
      "overseas": true,
@@ -438,7 +438,7 @@
   },
   "KXIP": {
    "fromSeason": 2015,
-   "capLakh": 5535,
+   "capLakh": 5600,
    "players": [
     {
      "id": "david-miller",
@@ -476,7 +476,7 @@
      "country": "India",
      "role": "BAT",
      "overseas": false,
-     "status": "capped",
+     "status": "uncapped",
      "salaryLakh": 400,
      "real": "kept"
     },
@@ -496,7 +496,7 @@
      "country": "India",
      "role": "AR",
      "overseas": false,
-     "status": "uncapped",
+     "status": "capped",
      "salaryLakh": 300,
      "real": "kept"
     },
@@ -526,7 +526,7 @@
      "country": "India",
      "role": "BAT",
      "overseas": false,
-     "status": "uncapped",
+     "status": "capped",
      "salaryLakh": 130,
      "real": "kept"
     },
@@ -536,8 +536,18 @@
      "country": "India",
      "role": "PACE",
      "overseas": false,
-     "status": "uncapped",
+     "status": "capped",
      "salaryLakh": 85,
+     "real": "kept"
+    },
+    {
+     "id": "axar-patel",
+     "name": "Axar Patel",
+     "country": "India",
+     "role": "AR",
+     "overseas": false,
+     "status": "capped",
+     "salaryLakh": 75,
      "real": "kept"
     },
     {
@@ -548,17 +558,6 @@
      "overseas": false,
      "status": "uncapped",
      "salaryLakh": 20,
-     "real": "kept"
-    },
-    {
-     "id": "axar-patel",
-     "name": "Axar Patel",
-     "country": "India",
-     "role": "AR",
-     "overseas": false,
-     "status": "uncapped",
-     "salaryLakh": 10,
-     "est": true,
      "real": "kept"
     },
     {
@@ -703,16 +702,16 @@
      "country": "India",
      "role": "PACE",
      "overseas": false,
-     "status": "uncapped",
+     "status": "capped",
      "salaryLakh": 120,
      "real": "kept"
     },
     {
      "id": "unmukt-chand",
      "name": "Unmukt Chand",
-     "country": "USA",
+     "country": "India",
      "role": "BAT",
-     "overseas": true,
+     "overseas": false,
      "status": "uncapped",
      "salaryLakh": 65,
      "real": "kept"
@@ -733,7 +732,7 @@
      "country": "India",
      "role": "AR",
      "overseas": false,
-     "status": "uncapped",
+     "status": "capped",
      "salaryLakh": 10,
      "real": "kept"
     },
@@ -784,7 +783,7 @@
      "country": "India",
      "role": "WK",
      "overseas": false,
-     "status": "capped",
+     "status": "uncapped",
      "salaryLakh": 160,
      "real": "released"
     },
@@ -950,7 +949,7 @@
      "country": "India",
      "role": "AR",
      "overseas": false,
-     "status": "uncapped",
+     "status": "capped",
      "salaryLakh": 200,
      "real": "kept"
     },
@@ -970,7 +969,7 @@
      "country": "India",
      "role": "BAT",
      "overseas": false,
-     "status": "uncapped",
+     "status": "capped",
      "salaryLakh": 100,
      "real": "kept"
     },
@@ -980,7 +979,7 @@
      "country": "India",
      "role": "AR",
      "overseas": false,
-     "status": "uncapped",
+     "status": "capped",
      "salaryLakh": 95,
      "real": "kept"
     },
@@ -990,7 +989,7 @@
      "country": "India",
      "role": "AR",
      "overseas": false,
-     "status": "capped",
+     "status": "uncapped",
      "salaryLakh": 80,
      "real": "kept"
     },
@@ -1040,7 +1039,7 @@
      "country": "India",
      "role": "PACE",
      "overseas": false,
-     "status": "uncapped",
+     "status": "capped",
      "salaryLakh": 19,
      "real": "kept"
     },
@@ -1110,7 +1109,7 @@
      "country": "India",
      "role": "WK",
      "overseas": false,
-     "status": "capped",
+     "status": "uncapped",
      "salaryLakh": 60,
      "real": "left"
     },
@@ -1366,7 +1365,7 @@
      "country": "India",
      "role": "BAT",
      "overseas": false,
-     "status": "uncapped",
+     "status": "capped",
      "salaryLakh": 100,
      "real": "traded",
      "to": "RCB"
@@ -1377,7 +1376,7 @@
      "country": "India",
      "role": "AR",
      "overseas": false,
-     "status": "uncapped",
+     "status": "capped",
      "salaryLakh": 95,
      "real": "traded",
      "to": "RCB"

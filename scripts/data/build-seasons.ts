@@ -15,7 +15,7 @@ import { internationalAt, peakWindows, rateAt, type RateFields } from './rate';
 import { type IntlRecord, combinedValue, PEAK_CURVE, priorRating, ratingFromSkills, ratingFromValue } from '../../src/engine/rating';
 import { REPLACEMENTS_FROM_UNSOLD, UNSOLD, unsoldSources } from './unsold';
 import { FULL_NAMES } from './names';
-import { fillCountries, WRONG_NATION } from './countries';
+import { fillCountries, nationFix } from './countries';
 import { CANON, roleFor, unifyPlayers } from './identity';
 import { readBorn } from './ages';
 import { clash, pinned, readNames } from './people';
@@ -510,8 +510,10 @@ const ledger: LedgerRow[] = readCsv(P('Akshitha133_ipl-moneyball/data/ipl_auctio
   }
 }
 // Fix roles our lists get wrong for bowlers listed as all-rounders, using the style when it's clear.
+/** The season being built: a nation can be right from some season on (countries.ts). */
+let building = Infinity;
 const info = (raw: string): Known => {
-  const k = known.get(norm(display(raw))) ?? { name: display(raw) }, country = WRONG_NATION[CANON.get(slug(k.name))?.id ?? slug(k.name)]?.country;
+  const k = known.get(norm(display(raw))) ?? { name: display(raw) }, id = slug(k.name), country = nationFix(CANON.get(id)?.id ?? id, building)?.country;
   return country ? { ...k, country, overseas: country !== 'India' } : k; // the nation decides who he can be in the T20 records
 };
 /** His role by hand (identity.ts ROLE): it comes before our lists, and before roleFromCs() and its BAT fallback for a player with no IPL match. */
@@ -555,6 +557,7 @@ const T20_ID: Record<string, string> = {
   'gus atkinson': '70d57519', 'kusal mendis': '5d1e7582', 'kamindu mendis': '08548b13', 'charith asalanka': '732c038e',
   'dushan hemantha': '58431ca0', 'wiaan mulder': 'c96f6ac5', 'lahiru kumara': '4751caa3', 'junior dala': '1cb14aa4',
   'allah ghazanfar': '9ca68676', 'leus du plooy': '6e6fb538', 'matthew fisher': '8f2dfebf', 'akila dhananjaya': '5b16a806', 'zahir khan pakteen': '786b7fe8', 'zahir khan': '786b7fe8',
+  'asela gunaratne': '770494eb',
 };
 const t20Unmatched: string[] = [];
 
@@ -1473,10 +1476,12 @@ const ALL = [...CONFIGS, ...LEDGER_CONFIGS].sort((a, b) => a.season - b.season);
 const ONLY = process.argv[3] ? process.argv[3].split(',').map(Number) : null;
 for (const cfg of ALL) {
   if (ONLY && !ONLY.includes(cfg.season)) continue;
+  building = cfg.season;
   const b = cfg.season === 2026 ? build2026(cfg) : cfg.ledger ? buildLedger(cfg) : cfg.season === 2022 ? build2022(cfg) : cfg.season === 2025 ? build2025(cfg) : fromSoldList(cfg);
   settle(b);
   write(b);
 }
+building = Infinity;
 fullNames2027();
 for (const line of unifyPlayers(OUT, ALL.map(c => c.season))) console.log(`  ${line}`);
 for (const line of fixStatuses(OUT, ALL.map(c => c.season))) console.log(`  ${line}`); // then npm run data:ratings

@@ -99,7 +99,7 @@
      "country": "India",
      "role": "AR",
      "overseas": false,
-     "status": "capped",
+     "status": "uncapped",
      "salaryLakh": 150,
      "real": "kept",
      "retainLakh": 150
@@ -249,7 +249,7 @@
      "country": "India",
      "role": "PACE",
      "overseas": false,
-     "status": "capped",
+     "status": "uncapped",
      "salaryLakh": 20,
      "real": "released"
     },
@@ -415,7 +415,7 @@
      "country": "India",
      "role": "AR",
      "overseas": false,
-     "status": "capped",
+     "status": "uncapped",
      "salaryLakh": 110,
      "real": "kept",
      "retainLakh": 110
@@ -593,7 +593,7 @@
      "country": "India",
      "role": "BAT",
      "overseas": false,
-     "status": "capped",
+     "status": "uncapped",
      "salaryLakh": 900,
      "real": "kept",
      "retainLakh": 900
@@ -891,7 +891,7 @@
      "country": "India",
      "role": "BAT",
      "overseas": false,
-     "status": "uncapped",
+     "status": "capped",
      "salaryLakh": 800,
      "real": "kept",
      "retainLakh": 800
@@ -979,7 +979,7 @@
      "country": "India",
      "role": "PACE",
      "overseas": false,
-     "status": "capped",
+     "status": "uncapped",
      "salaryLakh": 725,
      "real": "released"
     },
@@ -1147,7 +1147,7 @@
      "country": "India",
      "role": "PACE",
      "overseas": false,
-     "status": "uncapped",
+     "status": "capped",
      "salaryLakh": 1000,
      "real": "kept",
      "retainLakh": 1000
@@ -1213,7 +1213,7 @@
      "country": "India",
      "role": "SPIN",
      "overseas": false,
-     "status": "uncapped",
+     "status": "capped",
      "salaryLakh": 400,
      "real": "kept",
      "retainLakh": 400
@@ -1444,7 +1444,7 @@
      "country": "South Africa",
      "role": "BAT",
      "overseas": true,
-     "status": "capped",
+     "status": "uncapped",
      "salaryLakh": 300,
      "real": "kept",
      "retainLakh": 300
@@ -1712,7 +1712,7 @@
      "country": "India",
      "role": "BAT",
      "overseas": false,
-     "status": "capped",
+     "status": "uncapped",
      "salaryLakh": 900,
      "real": "kept",
      "retainLakh": 900
@@ -1756,7 +1756,7 @@
      "country": "India",
      "role": "PACE",
      "overseas": false,
-     "status": "uncapped",
+     "status": "capped",
      "salaryLakh": 400,
      "real": "kept",
      "retainLakh": 400
@@ -1906,7 +1906,7 @@
      "country": "England",
      "role": "AR",
      "overseas": true,
-     "status": "capped",
+     "status": "uncapped",
      "salaryLakh": 40,
      "real": "released"
     },
@@ -2061,7 +2061,7 @@
      "country": "India",
      "role": "AR",
      "overseas": false,
-     "status": "capped",
+     "status": "uncapped",
      "salaryLakh": 380,
      "real": "kept",
      "retainLakh": 380
@@ -2115,7 +2115,7 @@
      "country": "India",
      "role": "PACE",
      "overseas": false,
-     "status": "uncapped",
+     "status": "capped",
      "salaryLakh": 20,
      "real": "kept",
      "retainLakh": 20
@@ -2139,6 +2139,16 @@
      "overseas": true,
      "status": "capped",
      "salaryLakh": 200,
+     "real": "released"
+    },
+    {
+     "id": "jimmy-neesham",
+     "name": "Jimmy Neesham",
+     "country": "New Zealand",
+     "role": "AR",
+     "overseas": true,
+     "status": "capped",
+     "salaryLakh": 150,
      "real": "released"
     },
     {
@@ -2200,16 +2210,6 @@
      "status": "uncapped",
      "salaryLakh": 20,
      "real": "released"
-    },
-    {
-     "id": "jimmy-neesham",
-     "name": "James Neesham",
-     "country": "New Zealand",
-     "role": "AR",
-     "overseas": true,
-     "status": "capped",
-     "salaryLakh": 150,
-     "real": "left"
     }
    ]
   },
@@ -2343,7 +2343,7 @@
      "country": "India",
      "role": "BAT",
      "overseas": false,
-     "status": "capped",
+     "status": "uncapped",
      "salaryLakh": 95,
      "real": "kept",
      "retainLakh": 95
@@ -2487,7 +2487,7 @@
      "country": "India",
      "role": "BAT",
      "overseas": false,
-     "status": "capped",
+     "status": "uncapped",
      "salaryLakh": 850,
      "real": "kept",
      "retainLakh": 850
@@ -2564,7 +2564,7 @@
      "country": "India",
      "role": "PACE",
      "overseas": false,
-     "status": "uncapped",
+     "status": "capped",
      "salaryLakh": 400,
      "real": "kept",
      "retainLakh": 400

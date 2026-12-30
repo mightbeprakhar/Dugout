@@ -44,19 +44,8 @@
     "basePriceLakh": 50
   },
   {
-    "id": "asela-gunaratne",
-    "lot": 5,
-    "set": "BA1",
-    "name": "Asela Gunaratne",
-    "country": "India",
-    "overseas": false,
-    "role": "BAT",
-    "status": "capped",
-    "basePriceLakh": 30
-  },
-  {
     "id": "corey-anderson",
-    "lot": 6,
+    "lot": 5,
     "set": "BA1",
     "name": "Corey Anderson",
     "country": "New Zealand",
@@ -67,7 +56,7 @@
   },
   {
     "id": "darren-bravo",
-    "lot": 7,
+    "lot": 6,
     "set": "BA1",
     "name": "Darren Bravo",
     "country": "West Indies",
@@ -78,7 +67,7 @@
   },
   {
     "id": "saurabh-tiwary",
-    "lot": 8,
+    "lot": 7,
     "set": "BA1",
     "name": "Saurabh Tiwary",
     "country": "India",
@@ -89,7 +78,7 @@
   },
   {
     "id": "chris-woakes",
-    "lot": 9,
+    "lot": 8,
     "set": "AL1",
     "name": "Chris Woakes",
     "country": "England",
@@ -100,7 +89,7 @@
   },
   {
     "id": "mohammad-nabi",
-    "lot": 10,
+    "lot": 9,
     "set": "AL1",
     "name": "Mohammad Nabi",
     "country": "Afghanistan",
@@ -111,7 +100,7 @@
   },
   {
     "id": "ben-stokes",
-    "lot": 11,
+    "lot": 10,
     "set": "AL1",
     "name": "Ben Stokes",
     "country": "England",
@@ -122,7 +111,7 @@
   },
   {
     "id": "manoj-tiwary",
-    "lot": 12,
+    "lot": 11,
     "set": "AL1",
     "name": "Manoj Tiwary",
     "country": "India",
@@ -133,7 +122,7 @@
   },
   {
     "id": "dan-christian",
-    "lot": 13,
+    "lot": 12,
     "set": "AL1",
     "name": "Dan Christian",
     "country": "Australia",
@@ -144,7 +133,7 @@
   },
   {
     "id": "rishi-dhawan",
-    "lot": 14,
+    "lot": 13,
     "set": "AL1",
     "name": "Rishi Dhawan",
     "country": "India",
@@ -155,7 +144,7 @@
   },
   {
     "id": "angelo-mathews",
-    "lot": 15,
+    "lot": 14,
     "set": "AL1",
     "name": "Angelo Mathews",
     "country": "Sri Lanka",
@@ -166,7 +155,7 @@
   },
   {
     "id": "pawan-negi",
-    "lot": 16,
+    "lot": 15,
     "set": "AL1",
     "name": "Pawan Negi",
     "country": "India",
@@ -177,7 +166,7 @@
   },
   {
     "id": "nicholas-pooran",
-    "lot": 17,
+    "lot": 16,
     "set": "WK1",
     "name": "Nicholas Pooran",
     "country": "West Indies",
@@ -188,7 +177,7 @@
   },
   {
     "id": "kagiso-rabada",
-    "lot": 18,
+    "lot": 17,
     "set": "FA1",
     "name": "Kagiso Rabada",
     "country": "South Africa",
@@ -199,7 +188,7 @@
   },
   {
     "id": "pat-cummins",
-    "lot": 19,
+    "lot": 18,
     "set": "FA1",
     "name": "Pat Cummins",
     "country": "Australia",
@@ -210,7 +199,7 @@
   },
   {
     "id": "nathan-coulter-nile",
-    "lot": 20,
+    "lot": 19,
     "set": "FA1",
     "name": "Nathan Coulter-Nile",
     "country": "Australia",
@@ -221,7 +210,7 @@
   },
   {
     "id": "lockie-ferguson",
-    "lot": 21,
+    "lot": 20,
     "set": "FA1",
     "name": "Lockie Ferguson",
     "country": "New Zealand",
@@ -232,7 +221,7 @@
   },
   {
     "id": "mitchell-johnson",
-    "lot": 22,
+    "lot": 21,
     "set": "FA1",
     "name": "Mitchell Johnson",
     "country": "Australia",
@@ -243,7 +232,7 @@
   },
   {
     "id": "trent-boult",
-    "lot": 23,
+    "lot": 22,
     "set": "FA1",
     "name": "Trent Boult",
     "country": "New Zealand",
@@ -254,7 +243,7 @@
   },
   {
     "id": "rashid-khan",
-    "lot": 24,
+    "lot": 23,
     "set": "FA1",
     "name": "Rashid Khan",
     "country": "Afghanistan",
@@ -265,7 +254,7 @@
   },
   {
     "id": "matt-henry",
-    "lot": 25,
+    "lot": 24,
     "set": "FA1",
     "name": "Matt Henry",
     "country": "New Zealand",
@@ -276,10 +265,21 @@
   },
   {
     "id": "darren-sammy",
-    "lot": 26,
+    "lot": 25,
     "set": "AL2",
     "name": "Darren Sammy",
     "country": "West Indies",
+    "overseas": true,
+    "role": "AR",
+    "status": "capped",
+    "basePriceLakh": 30
+  },
+  {
+    "id": "asela-gunaratne",
+    "lot": 26,
+    "set": "AL2",
+    "name": "Asela Gunaratne",
+    "country": "Sri Lanka",
     "overseas": true,
     "role": "AR",
     "status": "capped",

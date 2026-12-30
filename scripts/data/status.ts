@@ -15,7 +15,7 @@
 import { readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import type { PoolPlayer, Role, SquadPlayer, Status } from '../../src/engine/types';
-import { WRONG_NATION } from './countries';
+import { nationFix } from './countries';
 
 export const STATUS_FIX: Record<number, { capped?: string[]; uncapped?: string[] }> = {
   2008: {
@@ -111,6 +111,58 @@ export const CAPS: Record<string, { first: string | null; source: string }> = {
   'rahul-sharma': { first: '2011-12-08', source: WIKI('Rahul_Sharma_(cricketer,_born_1986)') + ' (ODI v West Indies)' },
   'parvinder-awana': { first: '2012-12-20', source: WIKI('Parvinder_Awana') + ' (T20I v England)' },
   'bhuvneshwar-kumar': { first: '2012-12-25', source: WIKI('Bhuvneshwar_Kumar') + ' (T20I v Pakistan)' },
+  // squads of 2014-2024: a later cap was missed when his last auction list had him uncapped, or guessed too early from his pay
+  'ambati-rayudu': { first: '2013-07-24', source: WIKI('Ambati_Rayudu') + ' (ODI v Zimbabwe)' },
+  'axar-patel': { first: '2014-06-15', source: WIKI('Axar_Patel') + ' (ODI v Bangladesh)' },
+  'parvez-rasool': { first: '2014-06-15', source: WIKI('Parvez_Rasool') + ' (ODI v Bangladesh)' },
+  'dhawal-kulkarni': { first: '2014-09-02', source: WIKI('Dhawal_Kulkarni') + ' (ODI v England)' },
+  'karn-sharma': { first: '2014-09-07', source: WIKI('Karn_Sharma') + ' (T20I v England)' },
+  'kedar-jadhav': { first: '2014-11-16', source: WIKI('Kedar_Jadhav') + ' (ODI v Sri Lanka)' },
+  'kl-rahul': { first: '2014-12-26', source: WIKI('KL_Rahul') + ' (Test v Australia)' },
+  'manish-pandey': { first: '2015-07-14', source: WIKI('Manish_Pandey') + ' (ODI v Zimbabwe)' },
+  'sandeep-sharma': { first: '2015-07-17', source: WIKI('Sandeep_Sharma') + ' (T20I v Zimbabwe)' },
+  'sanju-samson': { first: '2015-07-19', source: WIKI('Sanju_Samson') + ' (T20I v Zimbabwe)' },
+  'sreenath-aravind': { first: '2015-10-02', source: WIKI('Sreenath_Aravind') + ' (T20I v South Africa)' },
+  'gurkeerat-singh-mann': { first: '2016-01-17', source: WIKI('Gurkeerat_Singh') + ' (ODI v Australia)' },
+  'rishi-dhawan': { first: '2016-01-17', source: WIKI('Rishi_Dhawan') + ' (ODI v Australia)' },
+  'jasprit-bumrah': { first: '2016-01-23', source: WIKI('Jasprit_Bumrah') + ' (ODI v Australia)' },
+  'hardik-pandya': { first: '2016-01-26', source: WIKI('Hardik_Pandya') + ' (T20I v Australia)' },
+  'karun-nair': { first: '2016-06-11', source: WIKI('Karun_Nair') + ' (ODI v Zimbabwe)' },
+  'yuzvendra-chahal': { first: '2016-06-11', source: WIKI('Yuzvendra_Chahal') + ' (ODI v Zimbabwe)' },
+  'mandeep-singh': { first: '2016-06-18', source: WIKI('Mandeep_Singh') + ' (T20I v Zimbabwe)' },
+  'jayant-yadav': { first: '2016-10-29', source: WIKI('Jayant_Yadav') + ' (ODI v New Zealand)' },
+  'rishabh-pant': { first: '2017-02-01', source: WIKI('Rishabh_Pant') + ' (T20I v England)' },
+  'vijay-shankar': { first: '2018-03-06', source: WIKI('Vijay_Shankar') + ' (T20I v Sri Lanka)' },
+  'siddarth-kaul': { first: '2018-06-29', source: WIKI('Siddarth_Kaul') + ' (T20I v Ireland)' },
+  'deepak-chahar': { first: '2018-07-08', source: WIKI('Deepak_Chahar') + ' (T20I v England)' },
+  'khaleel-ahmed': { first: '2018-09-18', source: WIKI('Khaleel_Ahmed') + ' (ODI v Hong Kong)' },
+  'prithvi-shaw': { first: '2018-10-04', source: WIKI('Prithvi_Shaw') + ' (Test v West Indies)' },
+  'krunal-pandya': { first: '2018-11-04', source: WIKI('Krunal_Pandya') + ' (T20I v West Indies)' },
+  'mayank-agarwal': { first: '2018-12-26', source: WIKI('Mayank_Agarwal') + ' (Test v Australia)' },
+  'shubman-gill': { first: '2019-01-31', source: WIKI('Shubman_Gill') + ' (ODI v New Zealand)' },
+  'mayank-markande': { first: '2019-02-24', source: WIKI('Mayank_Markande') + ' (T20I v Australia)' },
+  'navdeep-saini': { first: '2019-08-03', source: WIKI('Navdeep_Saini') + ' (T20I v West Indies)' },
+  'rahul-chahar': { first: '2019-08-06', source: WIKI('Rahul_Chahar') + ' (T20I v West Indies)' },
+  'shahbaz-nadeem': { first: '2019-10-19', source: WIKI('Shahbaz_Nadeem') + ' (Test v South Africa)' },
+  'shivam-dube': { first: '2019-11-03', source: WIKI('Shivam_Dube') + ' (T20I v Bangladesh)' },
+  't-natarajan': { first: '2020-12-02', source: WIKI('T._Natarajan') + ' (ODI v Australia)' },
+  'ishan-kishan': { first: '2021-03-14', source: WIKI('Ishan_Kishan') + ' (T20I v England)' },
+  'varun-chakaravarthy': { first: '2021-07-25', source: WIKI('Varun_Chakravarthy') + ' (T20I v Sri Lanka)' },
+  'venkatesh-iyer': { first: '2021-11-17', source: WIKI('Venkatesh_Iyer') + ' (T20I v New Zealand)' },
+  'ravi-bishnoi': { first: '2022-02-16', source: WIKI('Ravi_Bishnoi') + ' (T20I v West Indies)' },
+  'avesh-khan': { first: '2022-02-20', source: WIKI('Avesh_Khan') + ' (T20I v West Indies)' },
+  'umran-malik': { first: '2022-06-26', source: WIKI('Umran_Malik') + ' (T20I v Ireland)' },
+  'arshdeep-singh': { first: '2022-07-07', source: WIKI('Arshdeep_Singh') + ' (T20I v England)' },
+  'shahbaz-ahmed': { first: '2022-10-09', source: WIKI('Shahbaz_Ahmed_(cricketer)') + ' (ODI v South Africa)' },
+  'kuldeep-sen': { first: '2022-12-04', source: WIKI('Kuldeep_Sen') + ' (ODI v Bangladesh)' },
+  'rahul-tripathi': { first: '2023-01-05', source: WIKI('Rahul_Tripathi') + ' (T20I v Sri Lanka)' },
+  'yashasvi-jaiswal': { first: '2023-07-12', source: WIKI('Yashasvi_Jaiswal') + ' (Test v West Indies)' },
+  'mukesh-kumar': { first: '2023-07-20', source: WIKI('Mukesh_Kumar_(cricketer)') + ' (Test v West Indies)' },
+  'tilak-varma': { first: '2023-08-03', source: WIKI('Tilak_Varma') + ' (T20I v West Indies)' },
+  'rinku-singh': { first: '2023-08-18', source: WIKI('Rinku_Singh_(cricketer)') + ' (T20I v Ireland)' },
+  'jitesh-sharma': { first: '2023-10-03', source: WIKI('Jitesh_Sharma') + ' (T20I v Nepal)' },
+  'sai-kishore': { first: '2023-10-03', source: WIKI('Ravisrinivasan_Sai_Kishore') + ' (T20I v Nepal)' },
+  'sai-sudharsan': { first: '2023-12-17', source: WIKI('Sai_Sudharsan') + ' (ODI v South Africa)' },
   // capped, but Cricsheet has no match of his before the auction (Thomas), or he was listed with no record (O'Keefe)
   'alfonso-thomas': { first: '2007-02-02', source: WIKI('Alfonso_Thomas') + ' (only T20I, v Pakistan)' },
   'stephen-o-keefe': { first: '2010-07-06', source: WIKI("Steve_O'Keefe") + ' (T20I v Pakistan)' },
@@ -121,6 +173,16 @@ export const CAPS: Record<string, { first: string | null; source: string }> = {
   'george-bailey': { first: '2012-02-01', source: WIKI('George_Bailey_(cricketer,_born_1982)') + ' (T20I v India)' },
   'chris-lynn': { first: '2014-01-29', source: WIKI('Chris_Lynn') + ' (T20I v England)' },
   'rilee-rossouw': { first: '2014-08-21', source: WIKI('Rilee_Rossouw') + ' (ODI v Zimbabwe)' },
+  'phillip-hughes': { first: '2009-02-26', source: WIKI('Phillip_Hughes') + ' (Test v South Africa)' },
+  'asela-gunaratne': { first: '2016-02-14', source: WIKI('Asela_Gunaratne') + ' (T20I v India)' },
+  'robert-frylinck': { first: '2017-10-26', source: WIKI('Robert_Frylinck') + ' (T20I v Bangladesh)' },
+  'noor-ahmad': { first: '2022-06-14', source: WIKI('Noor_Ahmad') + ' (T20I v Zimbabwe)' },
+  'jofra-archer': { first: '2019-05-03', source: WIKI('Jofra_Archer') + ' (ODI v Ireland)' },
+  'josh-philippe': { first: '2021-02-22', source: WIKI('Josh_Philippe') + ' (T20I v New Zealand)' },
+  'ben-dwarshuis': { first: '2022-04-05', source: WIKI('Ben_Dwarshuis') + ' (T20I v Pakistan)' },
+  'dewald-brevis': { first: '2023-08-30', source: WIKI('Dewald_Brevis') + ' (T20I v Australia)' },
+  'cameron-delport': { first: null, source: WIKI('Cameron_Delport') },
+  'jonathan-vandiar': { first: null, source: WIKI('Jonathan_Vandiar') },
   'graham-napier': { first: null, source: WIKI('Graham_Napier') },
   'dominic-thornely': { first: null, source: WIKI('Dominic_Thornely') },
   'dillon-du-preez': { first: null, source: WIKI('Dillon_du_Preez') },
@@ -191,7 +253,7 @@ export function fixSquads(outDir: string, seasons: number[]): string[] {
     const { auctionDate } = read<{ auctionDate: string }>('season.json'), squads = read<{ teams: Record<string, { players: SquadPlayer[] }> }>('squads.json');
     let n = 0;
     for (const p of Object.values(squads.teams).flatMap(t => t.players)) {
-      const country = WRONG_NATION[p.id]?.country ?? p.country, overseas = WRONG_NATION[p.id] ? country !== 'India' : p.overseas;
+      const nation = nationFix(p.id, y), country = nation?.country ?? p.country, overseas = nation ? country !== 'India' : p.overseas;
       const status = capStatus(p.id, y, auctionDate) ?? p.status;
       if (p.country === country && p.overseas === overseas && p.status === status) continue;
       Object.assign(p, { country, overseas, status }); n++;

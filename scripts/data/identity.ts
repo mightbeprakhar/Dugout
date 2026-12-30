@@ -203,8 +203,8 @@ const NOT_HIM: { id: string; season: number; why: string }[] = [
   { id: 'sumit-kumar-beniwal', season: 2025, why: 'name-matched to Sumit Kumar (DC), who is in the 2025 list too' },
 ];
 
-/** A role a source got wrong, in one season or (no season) every season. PACE and SPIN also set the stat line's bowling type. */
-const ROLE: { id: string; season?: number; seasons?: number[]; role: string; why: string }[] = [
+/** A role a source got wrong, in one season or (no season) every season. PACE and SPIN also set the stat line's bowling type, as does `bowls` for an all-rounder. */
+const ROLE: { id: string; season?: number; seasons?: number[]; role: string; bowls?: 'pace' | 'spin'; why: string }[] = [
   { id: 'allah-ghazanfar', season: 2023, role: 'SPIN', why: 'off-spinner (2023 list has him as a pace bowler)' },
   // 2008: bowlers with no IPL record yet defaulted to pace
   ...['harbhajan-singh', 'muttiah-muralitharan', 'anil-kumble', 'shane-warne', 'murali-kartik', 'ramesh-powar'].map(id => ({ id, season: 2008, role: 'SPIN', why: 'spinner; 2008 had no IPL record to read the bowling style from' })),
@@ -222,8 +222,9 @@ const ROLE: { id: string; season?: number; seasons?: number[]; role: string; why
   { id: 'james-pattinson', role: 'PACE', why: 'right-arm fast-medium, bowler (en.wikipedia.org/wiki/James_Pattinson)' },
   { id: 'nuwan-pradeep', role: 'PACE', why: 'right-arm fast, bowler (en.wikipedia.org/wiki/Nuwan_Pradeep)' },
   { id: 'rusty-theron', role: 'PACE', why: 'right-arm fast-medium, bowler (en.wikipedia.org/wiki/Rusty_Theron)' },
-  { id: 'stephen-o-keefe', season: 2011, role: 'AR', why: 'all-rounder, slow left-arm orthodox (en.wikipedia.org/wiki/Steve_O\'Keefe)' },
+  { id: 'stephen-o-keefe', season: 2011, role: 'AR', bowls: 'spin', why: 'all-rounder, slow left-arm orthodox (en.wikipedia.org/wiki/Steve_O\'Keefe)' },
   { id: 'robert-frylinck', season: 2011, role: 'AR', why: 'all-rounder, right-arm medium (en.wikipedia.org/wiki/Robert_Frylinck)' },
+  { id: 'asela-gunaratne', role: 'AR', bowls: 'pace', why: 'all-rounder, right-arm medium (en.wikipedia.org/wiki/Asela_Gunaratne)' },
   { id: 'imtiyaz-ahmed', role: 'PACE', why: 'right-arm fast-medium, bowler (en.wikipedia.org/wiki/Imtiyaz_Ahmed)' },
   { id: 'abu-nechim', role: 'PACE', why: 'right-arm fast-medium, bowler (en.wikipedia.org/wiki/Abu_Nechim); PACE in 2011-2014' },
   // 2008-2010 only: later seasons' lists were not checked for these
@@ -294,7 +295,8 @@ export function unifyPlayers(outDir: string, seasons: number[]): string[] {
       const role = roleFor(p.id, y);
       if (role) {
         p.role = role.role;
-        if (role.role === 'PACE' || role.role === 'SPIN') bowlType.set(p.id, role.role === 'SPIN' ? 'spin' : 'pace');
+        const bowls = role.bowls ?? (role.role === 'SPIN' ? 'spin' : role.role === 'PACE' ? 'pace' : undefined);
+        if (bowls) bowlType.set(p.id, bowls);
       }
     };
 

@@ -167,15 +167,7 @@ function source(y: number, team: string): { season: number; team: string } | nul
   return null;
 }
 
-/** Capped status our sources get wrong or can't tell, with the reason. */
-const STATUS: { id: string; season: number; status: Status; why: string }[] = [
-  { id: 'rishabh-pant', season: 2018, status: 'capped', why: 'T20I debut for India on 1 Feb 2017' },
-  { id: 'venkatesh-iyer', season: 2022, status: 'capped', why: 'T20I debut for India on 17 Nov 2021, before the retention deadline; KKR’s 34 Cr deduction (12 + 8 + 8 + 6) fits four capped players' },
-];
-
 function statusOf(id: string, y: number, f: Facts | undefined, retainLakh: number | undefined, salaryLakh: number | undefined, rules?: RetentionRules): { status: Status; guessed: boolean } {
-  const fixed = STATUS.find(x => x.id === id && x.season === y);
-  if (fixed) return { status: fixed.status, guessed: false };
   const known = capStatus(id, y, seasons.get(y)!.seasonFile.auctionDate);
   if (known) return { status: known, guessed: false };
   const m = facts.get(id);

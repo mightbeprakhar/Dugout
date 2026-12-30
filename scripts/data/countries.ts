@@ -208,10 +208,11 @@ export const COUNTRIES: Record<string, { country: string; source: string }> = {
  * Players a season source gives the wrong nation, which also gets their overseas flag
  * wrong (and so the overseas-slot rule). The ledger lists these overseas players as
  * Indian in the seasons named (plus Chirag Suri of the UAE and Gulam Bodi), and Bavanaka Sandeep, an uncapped Indian all-rounder,
- * as overseas in 2021. Applied in every season the player appears in.
+ * as overseas in 2021. Applied in every season the player appears in, or in those before `before`.
+ * status is his status in the wrongly listed season, where it isn't the usual one (capped if overseas, uncapped if Indian).
  */
 const T20WC = 'T20 World Cup squads 2007-2024 (Shamsvi/Streamlit_Mens_T-20_Cricket_WorldCup_2007-2024)';
-export const WRONG_NATION: Record<string, { country: string; source: string; status?: 'capped' | 'uncapped' }> = {
+export const WRONG_NATION: Record<string, { country: string; source: string; status?: 'capped' | 'uncapped'; before?: number }> = {
   'chirag-suri': { country: 'UAE', status: 'uncapped', source: 'ESPNcricinfo "UAE\'s IPL boy" (2017): first UAE player with an IPL contract, Gujarat Lions' },
   'gulam-bodi': { country: 'South Africa', source: 'en.wikipedia.org/wiki/Gulam_Bodi (Delhi Daredevils replacement, 2012)' },
   'bavanaka-sandeep': { country: 'India', source: 'Wikidata Q21622705; 2020 and 2022 auction lists' },
@@ -225,8 +226,20 @@ export const WRONG_NATION: Record<string, { country: string; source: string; sta
   'owais-shah': { country: 'England', source: T20WC },
   'stuart-broad': { country: 'England', source: T20WC },
   'tamim-iqbal': { country: 'Bangladesh', source: T20WC },
+  'stephen-o-keefe': { country: 'Australia', source: 'en.wikipedia.org/wiki/Steve_O\'Keefe' },
+  'jonathan-vandiar': { country: 'South Africa', status: 'uncapped', source: 'en.wikipedia.org/wiki/Jonathan_Vandiar' },
+  'nuwan-pradeep': { country: 'Sri Lanka', status: 'uncapped', source: 'en.wikipedia.org/wiki/Nuwan_Pradeep' },
+  'robert-frylinck': { country: 'South Africa', status: 'uncapped', source: 'en.wikipedia.org/wiki/Robert_Frylinck' },
+  'james-pattinson': { country: 'Australia', status: 'uncapped', source: 'en.wikipedia.org/wiki/James_Pattinson' },
+  'phillip-hughes': { country: 'Australia', source: 'en.wikipedia.org/wiki/Phillip_Hughes' },
+  'asela-gunaratne': { country: 'Sri Lanka', source: 'en.wikipedia.org/wiki/Asela_Gunaratne' },
+  // an Indian player in every IPL season he had (2011-2016); the 2025 list has him under the United States
+  'unmukt-chand': { country: 'India', before: 2022, source: 'en.wikipedia.org/wiki/Unmukt_Chand (India Under-19 captain, Delhi; left Indian cricket for the United States in August 2021)' },
   'yusuf-abdulla': { country: 'South Africa', source: 'Cricsheet: T20I for South Africa v Australia, 29 Mar 2009' },
 };
+
+/** The right nation for a player our sources get wrong, in a season. */
+export const nationFix = (id: string, season: number) => { const n = WRONG_NATION[id]; return n && season < (n.before ?? Infinity) ? n : undefined; };
 
 /** Island names some sources use: the team is West Indies. */
 const WEST_INDIES = new Set(['Jamaica', 'Barbados', 'Trinidad and Tobago', 'Guyana', 'Saint Lucia', 'Antigua', 'Antigua and Barbuda', 'St Kitts', 'Grenada']);
@@ -259,7 +272,7 @@ export function fillCountries(outDir: string, seasons: number[]): Record<number,
     const pool = JSON.parse(before) as Pooled[];
     for (const p of pool) {
       if (WEST_INDIES.has(p.country ?? '')) p.country = 'West Indies';
-      const fix = WRONG_NATION[p.id];
+      const fix = nationFix(p.id, y);
       if (fix && p.country !== fix.country) {
         const overseas = fix.country !== 'India';
         Object.assign(p, { country: fix.country, overseas, status: fix.status ?? (overseas ? 'capped' : 'uncapped') });
@@ -279,7 +292,7 @@ export function fillCountries(outDir: string, seasons: number[]): Record<number,
     const teams = JSON.parse(tBefore) as { retained: (Pooled & { name: string })[] }[];
     for (const t of teams) t.retained = t.retained.map(p => {
       // a nation the player has in any pool or the tables beats a source's overseas flag
-      const sure = WRONG_NATION[p.id]?.country ?? known.get(p.id);
+      const sure = nationFix(p.id, y)?.country ?? known.get(p.id);
       const overseas = sure ? sure !== 'India' : p.overseas;
       const country = sure ?? (overseas ? countryOf(p.id) : 'India');
       if (!country) (left[y] ??= []).push(p.id);

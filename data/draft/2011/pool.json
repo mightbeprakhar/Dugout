@@ -1705,24 +1705,8 @@
     }
   },
   {
-    "id": "ryan-ten-doeschate",
-    "lot": 107,
-    "set": "AL3",
-    "name": "Ryan Ten Doeschate",
-    "country": "Netherlands",
-    "overseas": true,
-    "role": "AR",
-    "status": "capped",
-    "basePriceLakh": 75,
-    "ver": {
-      "from": 2011,
-      "to": 2011,
-      "asOf": true
-    }
-  },
-  {
     "id": "moises-henriques",
-    "lot": 108,
+    "lot": 107,
     "set": "AL3",
     "name": "Moises Henriques",
     "country": "Australia",
@@ -1739,7 +1723,7 @@
   },
   {
     "id": "joginder-sharma",
-    "lot": 109,
+    "lot": 108,
     "set": "AL3",
     "name": "Joginder Sharma",
     "country": "India",
@@ -1755,7 +1739,7 @@
   },
   {
     "id": "andrew-mcdonald",
-    "lot": 110,
+    "lot": 109,
     "set": "AL3",
     "name": "Andrew McDonald",
     "country": "Australia",
@@ -1771,7 +1755,7 @@
   },
   {
     "id": "dan-christian",
-    "lot": 111,
+    "lot": 110,
     "set": "AL3",
     "name": "Dan Christian",
     "country": "Australia",
@@ -1787,7 +1771,7 @@
   },
   {
     "id": "ajit-agarkar",
-    "lot": 112,
+    "lot": 111,
     "set": "AL3",
     "name": "Ajit Agarkar",
     "country": "India",
@@ -1799,6 +1783,23 @@
       "from": 2011,
       "to": 2011,
       "asOf": true
+    }
+  },
+  {
+    "id": "stephen-o-keefe",
+    "lot": 112,
+    "set": "AL3",
+    "name": "Stephen O'Keefe",
+    "country": "Australia",
+    "overseas": true,
+    "role": "AR",
+    "status": "capped",
+    "basePriceLakh": 75,
+    "ver": {
+      "from": 2011,
+      "to": 2011,
+      "asOf": true,
+      "pre": true
     }
   },
   {
@@ -2044,25 +2045,8 @@
     }
   },
   {
-    "id": "stephen-o-keefe",
-    "lot": 128,
-    "set": "AL4",
-    "name": "Stephen O'Keefe",
-    "country": "India",
-    "overseas": false,
-    "role": "AR",
-    "status": "capped",
-    "basePriceLakh": 30,
-    "ver": {
-      "from": 2011,
-      "to": 2011,
-      "asOf": true,
-      "pre": true
-    }
-  },
-  {
     "id": "mitchell-marsh",
-    "lot": 129,
+    "lot": 128,
     "set": "AL4",
     "name": "Mitchell Marsh",
     "country": "Australia",
@@ -2070,6 +2054,22 @@
     "role": "AR",
     "status": "capped",
     "basePriceLakh": 30,
+    "ver": {
+      "from": 2011,
+      "to": 2011,
+      "asOf": true
+    }
+  },
+  {
+    "id": "ryan-ten-doeschate",
+    "lot": 129,
+    "set": "AL4",
+    "name": "Ryan Ten Doeschate",
+    "country": "Netherlands",
+    "overseas": true,
+    "role": "AR",
+    "status": "capped",
+    "basePriceLakh": 75,
     "ver": {
       "from": 2011,
       "to": 2011,
@@ -2435,8 +2435,8 @@
     "lot": 152,
     "set": "UAL1",
     "name": "Robert Frylinck",
-    "country": "India",
-    "overseas": false,
+    "country": "South Africa",
+    "overseas": true,
     "role": "AR",
     "status": "uncapped",
     "basePriceLakh": 30,
@@ -2854,8 +2854,8 @@
     "lot": 178,
     "set": "UFA1",
     "name": "Nuwan Pradeep",
-    "country": "India",
-    "overseas": false,
+    "country": "Sri Lanka",
+    "overseas": true,
     "role": "PACE",
     "status": "uncapped",
     "basePriceLakh": 30,
@@ -2903,8 +2903,8 @@
     "lot": 181,
     "set": "UFA1",
     "name": "James Pattinson",
-    "country": "India",
-    "overseas": false,
+    "country": "Australia",
+    "overseas": true,
     "role": "PACE",
     "status": "uncapped",
     "basePriceLakh": 30,
@@ -3113,8 +3113,8 @@
     "lot": 194,
     "set": "UBA2",
     "name": "Jonathan Vandiar",
-    "country": "India",
-    "overseas": false,
+    "country": "South Africa",
+    "overseas": true,
     "role": "BAT",
     "status": "uncapped",
     "basePriceLakh": 30,
@@ -3146,8 +3146,8 @@
     "lot": 196,
     "set": "UBA2",
     "name": "Unmukt Chand",
-    "country": "USA",
-    "overseas": true,
+    "country": "India",
+    "overseas": false,
     "role": "BAT",
     "status": "uncapped",
     "basePriceLakh": 30,
