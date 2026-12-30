@@ -99,7 +99,9 @@ export const ROLE_FIX: [id: string, role: Role, from: number, to: number, why: s
   ['mithun-manhas', 'BAT', 2012, 2015, 'bb 1.4 in 30 before 2012'],
   ['konganda-charamanna-cariappa', 'SPIN', 2016, 2016, 'leg-spinner, as in the 2016 list'],
   ['iqbal-abdulla', 'SPIN', 2016, 2016, 'slow left-arm, as in the 2016 list'],
-  ['akash-singh', 'PACE', 2021, 2022, 'left-arm seamer, as in the lists; a namesake is a spinner'],
+  ['akash-singh', 'PACE', 2021, 2026, 'left-arm seamer, as in the lists; a namesake is a spinner'],
+  ['digvesh-rathi', 'SPIN', 2026, 2026, 'leg-spinner, as in the 2026 and 2027 lists'],
+  ['raghu-sharma', 'SPIN', 2026, 2026, 'leg-spinner, as in the 2026 and 2027 lists'],
 ];
 
 export const roleFix = (id: string, season: number): Role | undefined => ROLE_FIX.find(([p, , from, to]) => p === id && season >= from && season <= to)?.[1];

@@ -206,9 +206,10 @@ A broadcast-graphics look in the style of mid-2010s TV cricket graphics: dark, t
 
 `D0`, the ball weights and the phase multipliers in `src/sim/match.ts` set the shape of an innings (tuned to ~186/6 with top batters around 550–650 runs). On top of that each season has an era shift (`sim.json` `scoring.shift`, added to batter-minus-bowler on every ball) fitted by `npm run data:calibrate` to that season's real average first innings: from ~150 in 2009 to ~196 in 2026 (2027 uses 2026's). `FORM` adds day-to-day variance so favourites win ~60% of games, not more. Change them only with `npm run season` before and after, and keep `tests/sim.test.ts` green.
 
+Capped status in last season's squads (`squads.json`) is checked against international scorecards up to the auction (`SQUAD_STATUS` in `scripts/data/status.ts`), not guessed. From 2025 an Indian with no international in the five calendar years before the season counts as uncapped again. When a season is added, check its squads the same way.
+
 ## Known gaps
 
-- Capped status in last season's squads was checked against international scorecards for 2009–2024. In the 2025–2027 squads the ones no auction list gives are still guessed (Anshul Kamboj is uncapped in 2026): from 2025 an Indian without an international for five years counts as uncapped again, so a cap alone doesn't settle it.
 - Career mode: salary caps our sources don't state (2009, 2010, 2012, 2013, 2023, 2027) are estimates in `src/career/rules.ts`. A player with no known birth date is aged from an assumed one. AI teams can leave part of the purse unspent, as in other auctions at realism 0.
 - All-time draft: only players our season data has under an IPL contract (about 740 who played); pre-IPL legends aren't in, and the setup screen says so. A handful of players Cricsheet's T20 files can't be matched to (Midhun Sudhesan, Dilshan Madushanka) fall back to their best season-folder line. Players who only ever signed in 2008 and never played (Justin Langer) are in "as of 2008" only.
 - `bidSteps` in 2027 `season.json` are approximate — verify against official rules.

@@ -167,6 +167,18 @@ describe('caps and roles to 2024', () => {
     for (const [y, id] of <[number, string][]>[[2012, 'rilee-rossouw'], [2015, 'sanju-samson'], [2019, 'jofra-archer'], [2020, 'suryakumar-yadav'], [2024, 'rahul-tewatia']]) expect(squad(y, id), `${y} ${id}`).toEqual(['uncapped']);
   });
 
+  it('from 2025, five calendar years without playing for India make a player uncapped again', () => {
+    const squad = (y: number, id: string) => [...new Set(Object.values(getSeason(y).retention!.teams).flatMap(t => t.players).filter(p => p.id === id).map(p => p.status))];
+    // first caps before each deadline (Harshit Rana's came after the 2025 one), and men last capped long ago
+    for (const [y, id] of <[number, string][]>[[2025, 'nitish-kumar-reddy'], [2026, 'anshul-kamboj'], [2026, 'karun-nair'], [2026, 'nitish-rana'], [2027, 'vaibhav-suryavanshi'], [2027, 'auqib-nabi']]) expect(squad(y, id), `${y} ${id}`).toEqual(['capped']);
+    for (const [y, id] of <[number, string][]>[[2025, 'harshit-rana'], [2025, 'ms-dhoni'], [2026, 'ms-dhoni'], [2026, 'rahul-tewatia'], [2027, 'ms-dhoni'], [2027, 'nitish-rana'], [2027, 't-natarajan'], [2027, 'krunal-pandya']]) expect(squad(y, id), `${y} ${id}`).toEqual(['uncapped']);
+    // a squad player who goes into the auction has the status of the official list
+    for (const y of [2025, 2026, 2027]) {
+      const d = getSeason(y), listed = new Map(d.pool.map(p => [p.id, p.status === 'uncapped']));
+      for (const p of Object.values(d.retention!.teams).flatMap(t => t.players)) if (listed.has(p.id)) expect(p.status === 'uncapped', `${y} ${p.id}`).toBe(listed.get(p.id));
+    }
+  });
+
   it('nobody loses a cap from one year to the next, or has two statuses in one', () => {
     const capped = new Set<string>();
     for (const y of years) {

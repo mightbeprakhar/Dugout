@@ -77,8 +77,10 @@ export const STATUS_FIX: Record<number, { capped?: string[]; uncapped?: string[]
  * the next auction's list: that made Sachin Tendulkar uncapped in 2009. From Cricsheet's scorecards (any international
  * for a full member before the auction date). Two caps are older than Cricsheet's coverage: Sunil Joshi (Tests and ODIs
  * 1996-2001) and Pankaj Dharmani (one ODI, 23 Oct 1996), both from their Wikipedia and ESPNcricinfo pages.
- * Afghans and Associate internationals stay capped, as in the lists. The 2025-2027 squads still hold a few guesses: from
- * 2025 a player with no cap for five years counts as uncapped again, which scorecards alone don't settle.
+ * Afghans and Associate internationals stay capped, as in the lists. From 2025 an Indian who hasn't played for India in
+ * the five calendar years before the season is uncapped again (ESPNcricinfo, "IPL mega auction: Six retentions, RTM
+ * back, Impact Player to stay", 28 Sep 2024): the rule gives every Indian in the official 2025-2027 lists the status
+ * he has there. A 2025 retention went by caps won before 31 October 2024.
  */
 export const SQUAD_STATUS: Record<number, { capped?: string[]; uncapped?: string[] }> = {
   2009: {
@@ -145,10 +147,34 @@ export const SQUAD_STATUS: Record<number, { capped?: string[]; uncapped?: string
     capped: ['mukesh-kumar', 'sai-kishore', 'sai-sudharsan', 'rinku-singh', 'ravi-bishnoi', 'avesh-khan', 'tilak-varma', 'arshdeep-singh', 'jitesh-sharma', 'yashasvi-jaiswal', 'kuldeep-sen', 'umran-malik'],
     uncapped: ['rajvardhan-hangargekar', 'kamlesh-nagarkoti', 'rahul-tewatia', 'duan-jansen', 'shahrukh-khan', 'riyan-parag', 'mahipal-lomror'],
   },
+  2025: {
+    capped: ['nitish-kumar-reddy'], // debut 6 Oct 2024, before the 31 October deadline; Harshit Rana's and Ramandeep Singh's came after it
+    uncapped: ['amit-mishra'],
+  },
+  2026: {
+    capped: ['anshul-kamboj', 'nitish-rana', 'karun-nair', 'ishant-sharma', 'ramandeep-singh'],
+    uncapped: ['ms-dhoni', 'rahul-tewatia', 'sandeep-sharma'],
+  },
+  2027: {
+    capped: ['anshul-kamboj', 'auqib-nabi', 'gurnoor-brar', 'ashok-sharma', 'manav-suthar', 'ramandeep-singh', 'prince-yadav', 'naman-dhir', 'yash-thakur', 'suryansh-shedge', 'vaibhav-suryavanshi'],
+    uncapped: ['ms-dhoni', 'rahul-chahar', 'prithvi-shaw', 't-natarajan', 'rahul-tewatia', 'manish-pandey', 'sandeep-sharma', 'krunal-pandya'],
+  },
 };
 
 const ROLE_NOTE = 'Roles missing or wrong in our sources were corrected from how much the player bats and bowls in T20s (Cricsheet) or his Wikipedia page (scripts/data/roles.ts).';
 const SQUAD_NOTE = 'Capped status in last season’s squads was checked against international scorecards from before the auction (Cricsheet; Wikipedia for caps before 2001).';
+const FIVE_YEARS = ' An Indian with no international in the five calendar years before the season counts as uncapped again.';
+/** build-squads.ts notes how many statuses it guessed; once the squads are checked that no longer holds. */
+function dropGuessNote(outDir: string, y: number): void {
+  const file = join(outDir, String(y), 'season.json'), s = load<{ sources: { notes: string[] } }>(file);
+  const notes = s.sources.notes.filter(n => n !== SQUAD_NOTE || y < 2025).flatMap(n => {
+    const kept = n.replace(/(; )?\d+ capped\/uncapped statuses are guessed from salary\.$/, (_, more) => (more ? '.' : ''));
+    return kept === 'Retention round gaps: ' ? [] : [kept];
+  });
+  if (notes.join('\n') === s.sources.notes.join('\n')) return;
+  s.sources.notes = notes;
+  writeFileSync(file, JSON.stringify(s, null, 2) + '\n');
+}
 
 /** A player whose status or role changed goes to the end of the smallest set of his kind. Returns the pool in its new order. */
 function reset(pool: PoolPlayer[], p: PoolPlayer, kind = { WK: 'WK', BAT: 'BA', AR: 'AL', PACE: 'FA', SPIN: 'SP' }[p.role]): PoolPlayer[] {
@@ -221,9 +247,12 @@ export function fixSquads(outDir: string, seasons: number[]): string[] {
       };
       if (Object.entries(want).some(([k, v]) => p[k as keyof SquadPlayer] !== v)) { Object.assign(p, want); n++; }
     }
+    if (SQUAD_STATUS[y]) {
+      dropGuessNote(outDir, y);
+      note(outDir, y, SQUAD_NOTE + (y >= 2025 ? FIVE_YEARS : ''));
+    }
     if (!n) continue;
     writeFileSync(file, JSON.stringify(squads, null, 1) + '\n');
-    if (SQUAD_STATUS[y]) note(outDir, y, SQUAD_NOTE);
     log.push(`${y}: ${n} squad players corrected`);
   }
   return log;
