@@ -223,7 +223,7 @@ describe('the feed', () => {
       const k = f.kept(`m${x.no}`)!, want = fromCricsheet(x.m, `m${x.no}`, who, 0);
       expect(k.card.status, x.label).toBe('final');
       expect(k.card.players, x.label).toEqual(want.players);
-      if (k.fixed) { fixed++; expect(k.was!.source).toBe('live'); }
+      if (k.fixed) { fixed++; expect(k.was!.source).toBe('live'); expect(k.changes!.every(c => c.was !== c.now)).toBe(true); expect(k.changes!.length).toBeGreaterThan(0); }
     }
     expect(fixed).toBeGreaterThan(5);
     expect(new Set([...seen.values()].flatMap(s => [...s]))).toEqual(new Set(['toss', 'live', 'done', 'final']));

@@ -55,7 +55,7 @@ export class Feed extends DurableObject<FantasyEnv> {
   now(): number { return gameNow(this.clock, Date.now()); }
 
   private changed(w: { match?: string }): void {
-    if (w.match) { const k = this.core.kept(w.match)!; this.toAll({ t: 'match', id: w.match, line: lineOf(k), card: k.card }); }
+    if (w.match) { const k = this.core.kept(w.match)!; this.toAll({ t: 'match', id: w.match, line: lineOf(k), card: k.card, ...(k.changes ? { changes: k.changes } : {}) }); }
     else this.toAll({ t: 'state', state: this.state(), cards: this.running() });
   }
   private toAll(m: FeedMsg): void {
@@ -73,7 +73,7 @@ export class Feed extends DurableObject<FantasyEnv> {
   /** The cards of matches being played: whoever joins now needs them at once. */
   private running() { return Object.values(this.core.cards()).map(k => k.card).filter(c => c.status === 'toss' || c.status === 'live' || (c.status === 'done' && this.now() - c.at < 3 * 3600_000)); }
 
-  card(id: string) { const k = this.core.kept(id); return k ? { line: lineOf(k), card: k.card } : null; }
+  card(id: string) { const k = this.core.kept(id); return k ? { line: lineOf(k), card: k.card, ...(k.changes ? { changes: k.changes } : {}) } : null; }
 
   // ---------- the clock ----------
 

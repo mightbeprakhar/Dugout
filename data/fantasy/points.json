@@ -1,0 +1,53 @@
+{
+  "version": 1,
+  "name": "Dugout points",
+  "batting": {
+    "run": 1,
+    "four": 2,
+    "six": 3,
+    "milestones": [
+      { "runs": 25, "points": 4 },
+      { "runs": 50, "points": 10 },
+      { "runs": 75, "points": 16 },
+      { "runs": 100, "points": 25 }
+    ],
+    "duck": -5,
+    "duckRoles": ["BAT", "WK", "AR"],
+    "strikeRate": {
+      "minBalls": 10,
+      "bands": [
+        { "from": 200, "points": 8 },
+        { "from": 170, "points": 5 },
+        { "from": 150, "points": 2 },
+        { "from": 110, "points": 0 },
+        { "from": 90, "points": -3 },
+        { "from": 0, "points": -6 }
+      ]
+    }
+  },
+  "bowling": {
+    "wicket": 25,
+    "bowledLbw": 5,
+    "hauls": [
+      { "wickets": 3, "points": 8 },
+      { "wickets": 4, "points": 16 },
+      { "wickets": 5, "points": 25 }
+    ],
+    "maiden": 15,
+    "economy": {
+      "minBalls": 12,
+      "bands": [
+        { "below": 5, "points": 12 },
+        { "below": 6.5, "points": 8 },
+        { "below": 8, "points": 4 },
+        { "below": 10, "points": 0 },
+        { "below": 12, "points": -4 },
+        { "below": null, "points": -8 }
+      ]
+    }
+  },
+  "fielding": { "catch": 8, "catches3": 5, "stumping": 12, "runOutDirect": 10, "runOutShared": 5 },
+  "appearance": 5,
+  "captain": 2,
+  "vice": 1.5
+}

@@ -2,7 +2,7 @@
 // and the same state is there to fetch, cached, when a socket won't open.
 
 import type { ClockState } from './clock';
-import type { Kept } from './feed';
+import type { Kept, PointsChange } from './feed';
 import type { Card, CardStatus, FantasyPlayer, Fixture, InningsLine, Mode, Source } from './types';
 
 /** One match in the list. */
@@ -30,7 +30,7 @@ export interface FeedState {
 
 export type FeedMsg =
   | { t: 'state'; state: FeedState; cards: Card[] }
-  | { t: 'match'; id: string; line: MatchLine; card: Card }
+  | { t: 'match'; id: string; line: MatchLine; card: Card; changes?: PointsChange[] }
   | { t: 'clock'; clock: ClockState };
 
 export const lineOf = (k: Kept): MatchLine => ({

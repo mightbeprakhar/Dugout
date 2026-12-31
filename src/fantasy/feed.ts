@@ -6,6 +6,8 @@ import { LIMITS, PLANS, affords, believe, due, failed, newDay, pollGap, spend, t
 import { dataOf, labelOf, parseSchedule, parseScorecard, parseXI, type LiveSource, type Scheduled } from './cricketdata';
 import { fromCricsheet, type CricsheetMatch } from './cricsheet';
 import type { FinalSource } from './finals';
+import { cardPoints } from './points';
+import type { Role } from '../engine/types';
 import { Register } from './names';
 import type { Store } from './store';
 import { teamId } from './teams';
@@ -21,8 +23,12 @@ export interface FeedSettings {
   series: string;
 }
 
-/** A match's card, and the one it replaced when Cricsheet or an admin corrected it. */
-export interface Kept { card: Card; was?: Card; /** When it was corrected. */ fixed?: number }
+/**
+ * A match's card, and the one it replaced when Cricsheet or an admin corrected it. `fixed` and `changes` are there
+ * only when that changed someone's points: the match then says "Points corrected after the match".
+ */
+export interface Kept { card: Card; was?: Card; fixed?: number; changes?: PointsChange[] }
+export interface PointsChange { id: string; was: number; now: number }
 
 export interface CallLog { at: number; kind: CallKind | 'cricsheet'; match?: string; cost: number; ok: boolean; retry?: true; note?: string }
 export interface EditLog { at: number; what: string; match?: string; before?: unknown; after?: unknown }
@@ -191,12 +197,24 @@ export class FeedCore {
     const had = this.kept(card.match);
     if (card.source === 'live' && had && had.card.source !== 'live') return false;
     const over = had && ['done', 'final', 'void'].includes(had.card.status);
-    const next: Kept = { card, ...(had?.was ? { was: had.was, fixed: had.fixed } : {}) };
-    if (over && card.source !== 'live' && !same(had.card, card)) { next.was = had.was ?? had.card; next.fixed = this.o.now(); }
+    const next: Kept = { ...had, card };
+    if (over && card.source !== 'live' && !same(had.card, card)) {
+      // measured from the first result people saw, however many corrections it takes
+      next.was = had.was ?? had.card;
+      const changes = this.compare(next.was, card);
+      delete next.fixed; delete next.changes;
+      if (changes.length) { next.fixed = this.o.now(); next.changes = changes; }
+    }
     this.s.set(`card:${card.match}`, next);
     this.o.onChange?.({ match: card.match });
     return true;
   }
+
+  private compare(was: Card, now: Card): PointsChange[] {
+    const a = cardPoints(was, this.role), b = cardPoints(now, this.role);
+    return [...new Set([...Object.keys(a), ...Object.keys(b)])].map(id => ({ id, was: a[id] ?? 0, now: b[id] ?? 0 })).filter(x => x.was !== x.now);
+  }
+  readonly role = (id: string): Role => this.reg.players.find(p => p.id === id)?.role ?? 'BAT';
 
   // ---------- fixtures ----------
 
