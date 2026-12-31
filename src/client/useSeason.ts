@@ -4,8 +4,9 @@
 import { useEffect, useState } from 'react';
 import { getSeason, isSeasonLoaded, loadSeason } from '../data/load';
 import type { SeasonData } from '../engine/types';
-import { withRoomRules, type DraftRules } from '../data/draft';
+import type { DraftRules } from '../data/draft';
 import type { LeagueRules } from '../data/league';
+import { withRoomRules } from '../data/leagueAuction';
 
 /** The season a room runs: its season, with the draft's rules applied for the all-time draft, or its league's. */
 export function useRoomSeason(s: { season: number; draft?: DraftRules; league?: LeagueRules } | null | undefined): SeasonData | null {

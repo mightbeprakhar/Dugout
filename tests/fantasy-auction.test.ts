@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import '../src/data/all';
 import { getSeason, getSeasonMeta } from '../src/data/load';
-import { CLUBS, leagueRules, leagueSeason, withLeagueRules } from '../src/data/league';
+import { CLUBS, leagueSeason } from '../src/data/league';
 import { createAuction, estimateRating, simulateUntil } from '../src/engine/auction';
 import { VETO, nextWaiver, type RoomResult, type RoomSetup } from '../src/fantasy/auction';
 import { GameCore } from '../src/fantasy/game';
@@ -13,6 +13,7 @@ import { DAY, HOUR, istTime } from '../src/fantasy/time';
 import type { Card, Fixture } from '../src/fantasy/types';
 import { RoomCore, type Scheduler } from '../src/room/core';
 import { players2026, players2027 } from './helpers/replay';
+import { leagueRules, withLeagueRules } from '../src/data/leagueAuction';
 
 const T0 = istTime('2027-03-27', '19:30');
 const fx = (no: number, day: number, home: string, away: string): Fixture => ({ id: `m${no}`, no, label: `Match ${no}`, start: T0 + day * DAY, home, away, venue: '' });

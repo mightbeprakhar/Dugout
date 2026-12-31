@@ -13,10 +13,12 @@ import { seasonYear } from '../data/draft';
 import type { PlayerId, Role, SeasonData } from '../engine/types';
 import type { CareerLine } from '../sim/model';
 import { ROLE_LABEL, money } from '../lib/format';
+import { keptWord } from '../lib/kept';
 import { basisNote, cardFor, t20Rows, type CardData, type Stat } from '../lib/playerCard';
 import { dressOf, type Dress } from '../lib/kit';
 import { photoUrl } from '../lib/photos';
 import { teamMeta } from '../lib/squads';
+import { Motion } from './Motion';
 import { Portrait } from './Portrait';
 import { BRow, BTable, FadeRule, IconButton, PhotoFrame, cx } from './ui';
 import { teamInk } from '../lib/teamInk';
@@ -52,10 +54,12 @@ export function PlayerSheetProvider({ data, children }: { data: SeasonData; chil
     opener.current?.focus?.();
   }, []);
   return (
-    <Ctx.Provider value={open}>
-      {children}
-      <AnimatePresence>{id && <Sheet key={id} data={data} id={id} onClose={close} />}</AnimatePresence>
-    </Ctx.Provider>
+    <Motion>
+      <Ctx.Provider value={open}>
+        {children}
+        <AnimatePresence>{id && <Sheet key={id} data={data} id={id} onClose={close} />}</AnimatePresence>
+      </Ctx.Provider>
+    </Motion>
   );
 }
 
@@ -170,7 +174,7 @@ function CareerSeasons({ lines, role }: { lines: CareerLine[]; role: Role }) {
           <span className="font-bold">{team}</span>
           <span className="tabular font-semibold">{m}</span>
           <span className="tabular truncate font-semibold">{[!bowls || r >= 50 ? `${r} r${b ? ` · ${Math.round((100 * r) / b)}` : ''}` : '', bb ? `${w} w · ${((6 * rc) / bb).toFixed(1)}` : ''].filter(Boolean).join(' · ')}</span>
-          <span className="tabular text-right font-semibold">{price === null ? 'Kept' : money(price)}</span>
+          <span className="tabular text-right font-semibold">{price === null ? keptWord(y, team) : money(price)}</span>
         </BRow>
       ))}
     </BTable>

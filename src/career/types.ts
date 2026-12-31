@@ -132,6 +132,8 @@ export interface Career {
   gone: PlayerId[];
   /** Era scoring for this year's sim: the last real season before it (never its own). */
   shift: number;
+  /** Which ball model `shift` was fitted for. Missing in careers saved before the second one: save.ts converts them. */
+  scale?: 2;
   /** What the league is held to: the average rating in its squads, and of its 30 best, when ratings were last real; and how far squads fell short of the best it could field, by kind of auction. */
   level?: { mean: number; top: number; short?: { mega?: number; first?: number; later?: number } };
   /** Everyone's retentions this year, once the user has locked in. */

@@ -1,12 +1,16 @@
 'use client';
 // Career mode: /career lists the saves, ?slot=1 plays one, ?slot=1&new=1 starts one, ?slot=1&view=history is its Career page.
 
+import dynamic from 'next/dynamic';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { Suspense } from 'react';
-import { CareerHub } from '../../components/career/Hub';
-import { NewCareer } from '../../components/career/NewCareer';
+import { Loading } from '../../components/Loading';
 import { Slots } from '../../components/career/Slots';
 import { slotOf, writeSlot } from '../../career/save';
+
+// the front page only lists the saves; the game itself loads when one is opened
+const CareerHub = dynamic(() => import('../../components/career/Hub').then(m => m.CareerHub), { ssr: false, loading: () => <Loading /> });
+const NewCareer = dynamic(() => import('../../components/career/NewCareer').then(m => m.NewCareer), { ssr: false, loading: () => <Loading /> });
 
 export default function CareerPage() {
   return <Suspense><Career /></Suspense>;

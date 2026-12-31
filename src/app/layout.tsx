@@ -3,7 +3,6 @@ import '@fontsource/rajdhani/500.css';
 import '@fontsource/rajdhani/600.css';
 import '@fontsource/rajdhani/700.css';
 import './globals.css';
-import { Providers } from '../components/Providers';
 
 export const metadata: Metadata = {
   title: 'Dugout · IPL auction night',
@@ -20,7 +19,7 @@ export const viewport: Viewport = {
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="en">
-      <body><Providers>{children}</Providers></body>
+      <body>{children}</body>
     </html>
   );
 }

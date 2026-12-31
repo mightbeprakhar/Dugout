@@ -7,6 +7,7 @@ import { checkRetention, realKeep, squadOf as lastSquad } from '../engine/retent
 import type { PlayerId, Retentions, Role, SeasonData, SquadEntry, TeamId } from '../engine/types';
 import type { SampleSeason, TeamOdds } from '../sim/season';
 import { money, ordinal, pct } from './format';
+import { keptWord } from './kept';
 import { teamMeta } from './squads';
 
 export const SITE = 'dugout-eleven.vercel.app';
@@ -32,6 +33,8 @@ export interface SquadCardModel {
   bench: CardPlayer[];
   /** The figures under the header, ranking first. */
   stats: { label: string; value: string }[];
+  /** What the kept players are called: "Signed" in a franchise's first season. */
+  keptWord: string;
   /** How the season went, if one was played. */
   result: string | null;
 }
@@ -100,7 +103,8 @@ export function auctionCard(o: {
       { label: 'Spent', value: o.spentLakh ? money(o.spentLakh) : '₹0' },
       { label: 'Purse left', value: o.leftLakh ? money(o.leftLakh) : '₹0' },
     ],
-    result: o.sample ? `One season played out: ${sampleResult(o.sample, o.team)}` : null,
+    keptWord: keptWord(data.season, o.team),
+    result: o.sample ? `In one simulated season: ${sampleResult(o.sample, o.team)}` : null,
   };
 }
 
@@ -117,7 +121,7 @@ export function cardText(m: SquadCardModel): string {
       `${m.owner ? `${m.owner} · ` : ''}${rank!.label} ${rank!.value}${odds ? ` · title odds ${odds.value}` : ''}`,
       ...(m.result ? [m.result] : []),
       '',
-      ...m.xi.map((p, i) => `${i + 1}. ${name(p.name)} ${p.priceLakh === null ? 'kept' : money(p.priceLakh)}`),
+      ...m.xi.map((p, i) => `${i + 1}. ${name(p.name)} ${p.priceLakh === null ? m.keptWord.toLowerCase() : money(p.priceLakh)}`),
       '',
       sums.map(s => `${s.label} ${s.value}`).join(' · '),
       SITE,

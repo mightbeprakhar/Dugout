@@ -100,7 +100,7 @@ export function layoutCard(m: SquadCardModel, shape: CardShape, measure: Measure
     text(s.value, cx + 16, cx + cw - 10, cy + h * 0.68, value);
   });
 
-  const price = (p: CardPlayer) => (p.priceLakh === null ? 'Kept' : money(p.priceLakh));
+  const price = (p: CardPlayer) => (p.priceLakh === null ? m.keptWord : money(p.priceLakh));
   /** The broadcast table: blue header, rows between amber brackets. */
   const table = (x: number, y: number, w: number, k: number, headH: number, rowH: number) => {
     const r = x + w, h = headH + (m.xi.length ? rowH * m.xi.length : 88 * k), size = Math.min(36 * k, rowH * 0.68), small = 20 * k;
@@ -116,7 +116,7 @@ export function layoutCard(m: SquadCardModel, shape: CardShape, measure: Measure
       const end = text(p.name, x + 112 * k, r - (p.overseas ? 372 : 336) * k, cy, size, { short: shortName(p.name) });
       if (p.overseas) ops.push({ k: 'icon', icon: 'plane', x: end + 10 * k, y: cy - 12 * k, size: 24 * k, color: C.cyan });
       text(p.role, r - 322 * k, r - 252 * k, cy, small, { color: C.muted, weight: 600 });
-      if (p.kept && p.priceLakh !== null) text('Kept', r - 244 * k, r - 184 * k, cy, small, { color: C.amber, weight: 600 });
+      if (p.kept && p.priceLakh !== null) text(m.keptWord, r - 244 * k, r - 184 * k, cy, small, { color: C.amber, weight: 600 });
       text(price(p), r - 176 * k, r - 20 * k, cy, size, { right: true, ...(p.priceLakh === null ? { color: C.amber } : {}) });
     });
     if (!m.xi.length) text('Nobody signed', x + 20 * k, r - 20 * k, y + headH + 44 * k, 30 * k, { color: C.muted, weight: 600 });

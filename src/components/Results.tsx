@@ -8,6 +8,7 @@ import { grade, type Grade } from '../engine/grade';
 import type { PlayerId, Retentions, SeasonData, SquadEntry, TeamId } from '../engine/types';
 import type { Control, RoomClient } from '../client/types';
 import { money, ordinal, pct, ROLE_LABEL } from '../lib/format';
+import { firstSeason } from '../lib/kept';
 import { auctionCard } from '../lib/squadCard';
 import { ShareSquad } from './ShareSquad';
 import { teamMeta, teamState } from '../lib/squads';
@@ -309,7 +310,7 @@ function verdict(data: SeasonData, p: SquadEntry, team: TeamId, base: SeasonData
   const real = data.results.find(r => r.playerId === p.playerId);
   if (!real && data.fresh?.includes(p.playerId)) {
     const by = base.teams.find(t => t.retained.some(x => x.id === p.playerId));
-    return { text: `Retained${by ? ` by ${by.id}` : ''} in reality`, tone: 'plain' };
+    return { text: `${by && firstSeason(data.season, by.id) ? 'Signed' : 'Retained'}${by ? ` by ${by.id}` : ''} in reality`, tone: 'plain' };
   }
   if (!real) return { text: 'Unsold in reality', tone: 'plain' };
   const diff = p.priceLakh! - real.priceLakh;

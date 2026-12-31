@@ -6,8 +6,9 @@
 // of its purse, and no franchise ends up with more than four of the top thirty players.
 import { getSeason } from '../src/data/all';
 import { DRAFT_DEFAULTS, draftId, withDraftRules } from '../src/data/draft';
-import { CLUBS, LEAGUE_DEFAULTS, LEAGUE_SQUAD_MIN, leagueSeason, withLeagueRules } from '../src/data/league';
+import { CLUBS, LEAGUE_DEFAULTS, LEAGUE_SQUAD_MIN, leagueSeason } from '../src/data/league';
 import { createAuction, estimateRating, simulateUntil } from '../src/engine/auction';
+import { withLeagueRules } from '../src/data/leagueAuction';
 
 if (process.argv[2] === 'league') {
   const [, , , n = '12', crore = String(LEAGUE_DEFAULTS.purseLakh / 100), year = '2027'] = process.argv;

@@ -1,27 +1,29 @@
 'use client';
 // Solo and shared-screen play. The room runs in this browser tab and saves itself as you go.
 
-import Link from 'next/link';
+import dynamic from 'next/dynamic';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { Suspense, useEffect, useMemo, useState } from 'react';
+import { Suspense, useEffect, useState } from 'react';
 import { Backdrop } from '../../components/Backdrop';
-import { Game, Loading } from '../../components/Game';
+import { Loading } from '../../components/Loading';
+import { QuietLink } from '../../components/QuietLink';
 import { LiveRooms } from '../../components/LiveRooms';
 import { TeamTile } from '../../components/TeamTile';
 import { BottomBar, Button, FramePanel, HeaderBar, SectionTitle, Wordmark } from '../../components/ui';
 import { CantBidChoice, DraftOptions, RealismSlider, RetentionChoice, SpeedChoice } from '../../components/SettingsFields';
 import { DRAFT_DEFAULTS, draftSeasons, draftYear, isDraft, type DraftRules } from '../../data/draft';
-import { clearLocalSave, hasLocalSave, localSaveSeason, useLocalRoom, type LocalSetup } from '../../client/useLocalRoom';
-import type { Control } from '../../client/types';
+import { clearLocalSave, hasLocalSave, type LocalSetup } from '../../client/localSave';
 import { useSeason } from '../../client/useSeason';
-import { availableSeasons, getSeasonMeta, latestSeason } from '../../data/load';
+import { availableSeasons, getSeasonMeta, latestSeason } from '../../data/catalog';
 import { SeasonPicker } from '../../components/SeasonPicker';
 import type { TeamId } from '../../engine/types';
 import type { CantBidMode, RetentionMode, Speed } from '../../room/protocol';
 import { savedCantBid, saveCantBid, savedName } from '../../lib/identity';
 import { unlockAudio } from '../../lib/sound';
 
-const KEYS = ['1', '2', '3'];
+/** The hall itself: engine, room, motion. It starts loading when the first franchise is picked. */
+const hall = () => import('../../components/LocalGame');
+const LocalGame = dynamic(() => hall().then(m => m.LocalGame), { ssr: false, loading: () => <Loading /> });
 
 export default function PlayPage() {
   return <Suspense><Play /></Suspense>;
@@ -43,23 +45,6 @@ function Play() {
   return <Setup key={season} initialSeason={season} shared={!!params.get('shared')} onStart={s => { clearLocalSave(); unlockAudio(); setSetup(s); }} />;
 }
 
-/** The room runs in this tab, so the season's data must be here before it starts or resumes. */
-function LocalGame({ setup, onExit }: { setup: LocalSetup | null; onExit: () => void }) {
-  const data = useSeason(setup ? setup.settings.season : localSaveSeason());
-  if (!data) return <Loading />;
-  return <LocalRoom setup={setup} onExit={onExit} />;
-}
-
-function LocalRoom({ setup, onExit }: { setup: LocalSetup | null; onExit: () => void }) {
-  const client = useLocalRoom(setup);
-  const controls: Control[] = useMemo(() => {
-    const members = client.view?.members ?? [];
-    const withTeams = members.filter(m => m.team);
-    return withTeams.map((m, i) => ({ team: m.team!, memberId: m.id, key: withTeams.length > 1 ? KEYS[i] : undefined }));
-  }, [client.view?.members]);
-  return <Game client={client} controls={controls} onExit={onExit} />;
-}
-
 function Setup({ shared, initialSeason, onStart }: { shared: boolean; initialSeason: number; onStart: (s: LocalSetup) => void }) {
   const [season, setSeason] = useState(initialSeason);
   const data = useSeason(season);
@@ -77,6 +62,7 @@ function Setup({ shared, initialSeason, onStart }: { shared: boolean; initialSea
   useEffect(() => { const n = savedName(); if (n) setNames(x => [n, x[1]!, x[2]!]); setCantBid(savedCantBid()); }, []);
 
   const toggle = (id: TeamId) => {
+    hall().catch(() => {}); // tried again when the auction starts
     setPicked(p => p.includes(id) ? p.filter(x => x !== id) : max === 1 ? [id] : p.length < max ? [...p, id] : p);
   };
 
@@ -105,6 +91,8 @@ function Setup({ shared, initialSeason, onStart }: { shared: boolean; initialSea
               ? `The other ${meta.teams.length - 1} are run by the AI.`
               : retentions === 'pick' && season > 2008
               ? `First you choose who to keep from its ${meta.season - 1} squad. The other ${meta.teams.length - 1} are run by the AI.`
+              : season === 2008
+              ? `You start with the players it really signed before the auction, and its purse. The other ${meta.teams.length - 1} are run by the AI.`
               : `You start with its real ${meta.season} retained squad and purse. The other ${meta.teams.length - 1} are run by the AI.`}
           {meta.rtm && ' Right to Match cards are in play.'}
           {meta.soldOnly && ' Our sources only list the players who were sold that year, so the pool is those players.'}
@@ -116,7 +104,7 @@ function Setup({ shared, initialSeason, onStart }: { shared: boolean; initialSea
             const i = picked.indexOf(t.id);
             return (
               <TeamTile key={t.id} data={data} team={t} selected={i >= 0} onClick={() => toggle(t.id)}
-                badge={i >= 0 && shared ? `Player ${i + 1} · key ${KEYS[i]}` : undefined}
+                badge={i >= 0 && shared ? `Player ${i + 1} · key ${i + 1}` : undefined}
                 disabled={i < 0 && picked.length >= max && max > 1} />
             );
           })}
@@ -143,10 +131,10 @@ function Setup({ shared, initialSeason, onStart }: { shared: boolean; initialSea
         </FramePanel>
 
         {!shared && (
-          <Link href="/career" className="mt-6 flex min-h-16 items-center justify-between gap-3 border-[1.5px] border-frame px-5 text-lg font-bold hover:bg-[rgb(41_182_255/0.1)]">
+          <QuietLink href="/career" className="mt-6 flex min-h-16 items-center justify-between gap-3 border-[1.5px] border-frame px-5 text-lg font-bold hover:bg-[rgb(41_182_255/0.1)]">
             <span>Career<span className="block text-sm font-semibold text-fg-2">Not just one night: run a franchise season after season</span></span>
             <span aria-hidden="true" className="flex-none text-2xl text-cyan">›</span>
-          </Link>
+          </QuietLink>
         )}
 
         <LiveRooms className="mt-10" />

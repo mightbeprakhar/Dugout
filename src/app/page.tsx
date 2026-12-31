@@ -1,20 +1,23 @@
 'use client';
 
-import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import { Backdrop } from '../components/Backdrop';
 import { Button, Footer, FramePanel, HeaderBar, SectionTitle, Wordmark } from '../components/ui';
 import { teamInk } from '../lib/teamInk';
-import { hasLocalSave } from '../client/useLocalRoom';
+import { hasLocalSave } from '../client/localSave';
+import { QuietLink } from '../components/QuietLink';
 import { SeasonPicker } from '../components/SeasonPicker';
-import { getSeasonMeta, latestSeason } from '../data/load';
+import { getSeasonMeta, latestSeason } from '../data/catalog';
 import { newRoomCode } from '../lib/identity';
 import { LiveRooms } from '../components/LiveRooms';
-import { VisibilityChoice } from '../components/SettingsFields';
+import { VisibilityChoice } from '../components/TwoChoice';
 import type { Visibility } from '../room/protocol';
 import { DRAFT_DEFAULTS, DRAFT_PEAK, isDraft } from '../data/draft';
 import { money } from '../lib/format';
+
+/** Fantasy (/fantasy) is finished but not announced: its card stays off this page until this is true. */
+const SHOW_FANTASY = false;
 
 export default function Home() {
   const router = useRouter();
@@ -38,7 +41,7 @@ export default function Home() {
     <div className="relative flex min-h-dvh flex-col">
       <Backdrop />
       <HeaderBar home={<Wordmark />} sub={['Indian Premier League', 'Auction simulator']}>
-        <Link href="/credits" className="grid min-h-11 place-items-center px-2 text-sm font-semibold text-fg-2 hover:text-white">Photo credits</Link>
+        <QuietLink href="/credits" className="grid min-h-11 place-items-center px-2 text-sm font-semibold text-fg-2 hover:text-white">Photo credits</QuietLink>
       </HeaderBar>
       <main className="mx-auto w-full max-w-[1440px] flex-1 px-4 pb-6 pt-8 lg:px-8 lg:pt-12">
         <section className="max-w-[900px]">
@@ -47,7 +50,7 @@ export default function Home() {
           <p className="copy mt-4 max-w-[60ch] text-lg text-fg-2">
             {all
               ? `${meta.pool} players at their best three years, ${meta.teams.length} franchises with empty squads and ${money(DRAFT_DEFAULTS.purseLakh)} each. Build the all-time XI with your friends, then a season played with today’s scoring decides who got it right.`
-              : <>Run the real auction again with your friends. {meta.soldOnly ? `All ${meta.pool} players who were sold` : `${meta.pool} players`}, {meta.teams.length} franchises with their real {meta.type === 'mega' ? 'retentions' : 'squads'} and purses, and AI war rooms that bid like the real ones did.</>}
+              : <>Run the real auction again with your friends. {meta.soldOnly ? `All ${meta.pool} players who were sold` : `${meta.pool} players`}, {meta.teams.length} franchises with their real {season === 2008 ? 'early signings' : meta.type === 'mega' ? 'retentions' : 'squads'} and purses, and AI war rooms that bid like the real ones did.</>}
           </p>
         </section>
 
@@ -72,21 +75,21 @@ export default function Home() {
           </button>
         )}
 
-        <Link href="/career" className="frame mt-3 flex w-full max-w-[900px] items-center justify-between gap-4 bg-[rgb(41_182_255/0.08)] p-4 hover:bg-[rgb(24_36_96/0.9)] lg:p-5">
+        <QuietLink href="/career" className="frame mt-3 flex w-full max-w-[900px] items-center justify-between gap-4 bg-[rgb(41_182_255/0.08)] p-4 hover:bg-[rgb(24_36_96/0.9)] lg:p-5">
           <span className="min-w-0">
             <span className="block text-[26px] font-bold leading-none lg:text-[32px]">Career</span>
             <span className="copy mt-1.5 block text-[15px] text-fg-2">Run one franchise season after season: retentions, auction, season, repeat. Start in any year since 2008.</span>
           </span>
           <span aria-hidden="true" className="flex-none pr-2 text-3xl font-bold text-cyan">›</span>
-        </Link>
+        </QuietLink>
 
-        <Link href="/fantasy" className="frame mt-3 flex w-full max-w-[900px] items-center justify-between gap-4 bg-[rgb(41_182_255/0.08)] p-4 hover:bg-[rgb(24_36_96/0.9)] lg:p-5">
+        {SHOW_FANTASY && <QuietLink href="/fantasy" className="frame mt-3 flex w-full max-w-[900px] items-center justify-between gap-4 bg-[rgb(41_182_255/0.08)] p-4 hover:bg-[rgb(24_36_96/0.9)] lg:p-5">
           <span className="min-w-0">
             <span className="block text-[26px] font-bold leading-none lg:text-[32px]">Fantasy</span>
             <span className="copy mt-1.5 block text-[15px] text-fg-2">IPL 2027: a team for every match, one squad for the season, or an auction league with friends. Practise now on a replay of IPL 2026. Free to play. No money, no prizes.</span>
           </span>
           <span aria-hidden="true" className="flex-none pr-2 text-3xl font-bold text-cyan">›</span>
-        </Link>
+        </QuietLink>}
 
         <section className="mt-10" aria-label="Pick an auction">
           <SectionTitle title="Replay any auction" sub={all ? 'All-time draft picked' : `IPL ${meta.season} picked`} className="mb-3" />
@@ -96,18 +99,18 @@ export default function Home() {
         <section className="mt-8 grid gap-4 lg:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)] lg:gap-6" aria-label="Start playing">
           <div className="grid content-start gap-3">
             {resume && (
-              <Link href="/play?resume=1" className="flex min-h-14 items-center justify-between border-[1.5px] border-cyan px-5 text-lg font-bold text-cyan hover:bg-[rgb(41_182_255/0.1)]">
+              <QuietLink href="/play?resume=1" className="flex min-h-14 items-center justify-between border-[1.5px] border-cyan px-5 text-lg font-bold text-cyan hover:bg-[rgb(41_182_255/0.1)]">
                 Resume your saved auction <span aria-hidden="true">›</span>
-              </Link>
+              </QuietLink>
             )}
-            <Link href={`/play${q ? `?${q}` : ''}`} className="chamfer flex min-h-[72px] items-center justify-between gap-3 bg-blue px-6 text-[30px] font-bold hover:bg-[#2b82e8]">
+            <QuietLink href={`/play${q ? `?${q}` : ''}`} className="chamfer flex min-h-[72px] items-center justify-between gap-3 bg-blue px-6 text-[30px] font-bold hover:bg-[#2b82e8]">
               {all ? 'Draft solo' : 'Play solo'}
               <span className="text-sm font-semibold text-white">You vs {meta.teams.length - 1} AI teams</span>
-            </Link>
-            <Link href={`/play?shared=1${q ? `&${q}` : ''}`} className="flex min-h-16 items-center justify-between gap-3 border-[1.5px] border-frame px-5 text-lg font-bold hover:bg-[rgb(41_182_255/0.1)]">
+            </QuietLink>
+            <QuietLink href={`/play?shared=1${q ? `&${q}` : ''}`} className="flex min-h-16 items-center justify-between gap-3 border-[1.5px] border-frame px-5 text-lg font-bold hover:bg-[rgb(41_182_255/0.1)]">
               <span>Pass and play<span className="hidden sm:inline"> on one screen</span></span>
               <span className="flex-none text-sm font-semibold text-fg-2"><span className="sm:hidden">One screen · </span>Up to 3 players</span>
-            </Link>
+            </QuietLink>
           </div>
           <FramePanel className="grid content-start gap-3 p-5">
             <SectionTitle title="Play online" size="md" />
@@ -137,7 +140,7 @@ export default function Home() {
 
       <Footer>
         <span className="copy max-w-[90ch] text-[13px] text-muted">
-          A fan-made game, not affiliated with the IPL or BCCI. Player photos are freely licensed (<Link href="/credits" className="underline underline-offset-2 hover:text-white">photo credits</Link>); players without one get our own illustration. Teams appear as colours and short names.
+          A fan-made game, not affiliated with the IPL or BCCI. Player photos are freely licensed (<QuietLink href="/credits" className="underline underline-offset-2 hover:text-white">photo credits</QuietLink>); players without one get our own illustration. Teams appear as colours and short names.
           Player form in the season simulator comes from Cricsheet&apos;s open ball-by-ball data.
         </span>
       </Footer>

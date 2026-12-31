@@ -2,8 +2,7 @@
 // The broadcast kit: frame panels, broadcast tables, buttons, the photo frame, the header bar.
 // Colours and the chamfer and table CSS live in src/app/globals.css.
 
-import { motion } from 'framer-motion';
-import Link from 'next/link';
+import { QuietLink } from './QuietLink';
 import type { ButtonHTMLAttributes, CSSProperties, ElementType, ReactNode, Ref } from 'react';
 import { teamFill, teamInk } from '../lib/teamInk';
 
@@ -47,17 +46,15 @@ export function BTable({ cols, head, className, children, label, role, alignLast
 
 /**
  * A body row. `fill` paints it in a team's colour (the leader, the latest bid): the fill slides
- * from row to row when rows in one table share a `slide` id. `mine` adds the inset left edge.
+ * from row to row when it is `paint`ed by a SlideFill. `mine` adds the inset left edge.
  */
-export function BRow({ fill, slide, mine, onClick, className, style, children, label, pressed, as }: {
-  fill?: Colors | null; slide?: string; mine?: string | null; onClick?: () => void; className?: string; style?: CSSProperties;
+export function BRow({ fill, paint, mine, onClick, className, style, children, label, pressed, as }: {
+  fill?: Colors | null; paint?: ReactNode; mine?: string | null; onClick?: () => void; className?: string; style?: CSSProperties;
   children: ReactNode; label?: string; pressed?: boolean; as?: 'div' | 'li';
 }) {
   const f = fill ? teamFill(fill) : null;
   const s: CSSProperties = { ...(f ? { color: f.fg } : {}), ...(mine ? { boxShadow: `inset 3px 0 0 ${mine}` } : {}), ...style };
-  const bg = f && (slide
-    ? <motion.span layoutId={slide} aria-hidden="true" className="!absolute inset-0" style={{ background: f.bg }} transition={{ type: 'spring', stiffness: 500, damping: 40 }} />
-    : <span aria-hidden="true" className="!absolute inset-0" style={{ background: f.bg }} />);
+  const bg = f && (paint ?? <span aria-hidden="true" className="!absolute inset-0" style={{ background: f.bg }} />);
   if (onClick) {
     return (
       <button type="button" onClick={onClick} aria-label={label} aria-pressed={pressed} className={cx('brow w-full text-left transition-colors hover:bg-[rgb(36_54_130/0.8)]', className)} style={s}>
@@ -124,7 +121,7 @@ export function FadeRule({ className }: { className?: string }) {
 export function Wordmark({ href, onClick, label, compact }: { href?: string; onClick?: () => void; label?: string; compact?: boolean }) {
   const cls = cx('flex-none font-bold leading-none tracking-[0.14em]', compact ? 'text-[26px] lg:text-[34px]' : 'text-[30px] lg:text-[34px]');
   const tap = cx(cls, 'inline-flex min-h-11 items-center'); // a full touch target around the letters
-  if (href) return <Link href={href} className={tap} aria-label={label}>Dugout</Link>;
+  if (href) return <QuietLink href={href} className={tap} aria-label={label}>Dugout</QuietLink>;
   if (onClick) return <button type="button" onClick={onClick} className={tap} aria-label={label}>Dugout</button>;
   return <span className={cls}>Dugout</span>;
 }

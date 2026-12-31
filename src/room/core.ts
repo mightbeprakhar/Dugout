@@ -10,11 +10,12 @@ import { aiRetention, checkRetention, choosable, hasRetentionRound, realKeep, sq
 import { next, seedFrom } from '../engine/rng';
 import { personalityOf, reaction } from '../engine/personality';
 import { availableSeasons, getSeason, getSeasonMeta, latestSeason } from '../data/load';
-import { draftRules, draftSeasons, isDraft, withRoomRules } from '../data/draft';
+import { draftRules, draftSeasons, isDraft } from '../data/draft';
 import { cleanChat } from './chat';
 import { AWAY_LOTS, AWAY_MS, CHAT_GAP_MS, CHAT_KEEP, HAMMER_MS, MAX_PLAYERS, MAX_SPECTATORS, REACTIONS, REACT_GAP_MS, RETENTION_ADD_MS, RETENTION_MAX_MS, RETENTION_MS, QUICK_REVEAL_MS, REVEAL_MS, RTM_MS } from './protocol';
 import { SKIP_AFTER_MS } from './protocol';
 import type { BlockReason, ChatMsg, ClientMsg, GameEvent, Member, Reaction, RoomListing, TakeoverRequest, PublicAuction, PublicLot, RetentionView, RoomSettings, RoomView, Speed, Stage } from './protocol';
+import { withRoomRules } from '../data/leagueAuction';
 
 export interface Scheduler {
   now(): number;

@@ -4,11 +4,12 @@
 import { useEffect, useState } from 'react';
 import type { RoomClient } from '../client/types';
 import { useRoomSeason } from '../client/useSeason';
-import { getSeasonMeta } from '../data/load';
+import { getSeasonMeta } from '../data/catalog';
 import { isDraft, seasonTitle } from '../data/draft';
 import { Backdrop } from './Backdrop';
 import { SeasonPicker } from './SeasonPicker';
-import { CantBidChoice, DraftOptions, RealismSlider, RetentionChoice, SpeedChoice, TakeoverChoice, VisibilityChoice } from './SettingsFields';
+import { CantBidChoice, DraftOptions, RealismSlider, RetentionChoice, SpeedChoice, TakeoverChoice } from './SettingsFields';
+import { VisibilityChoice } from './TwoChoice';
 import { saveCantBid } from '../lib/identity';
 import { TeamTile } from './TeamTile';
 import { ChatPanel } from './Chat';

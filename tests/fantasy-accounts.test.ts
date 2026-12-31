@@ -2,7 +2,6 @@
 import { describe, expect, it } from 'vitest';
 import '../src/data/all';
 import { getSeason } from '../src/data/load';
-import { withLeagueRules } from '../src/data/league';
 import { createAuction, simulateUntil } from '../src/engine/auction';
 import { Accounts, Limiter, netOf } from '../src/fantasy/accounts';
 import { answer, type Door } from '../src/fantasy/api';
@@ -16,6 +15,7 @@ import { MemoryStore } from '../src/fantasy/store';
 import { DAY, HOUR, istTime } from '../src/fantasy/time';
 import type { Fixture } from '../src/fantasy/types';
 import { players2027 } from './helpers/replay';
+import { withLeagueRules } from '../src/data/leagueAuction';
 
 const CLIENT = 'ours.apps.googleusercontent.com', ALG = { name: 'RSASSA-PKCS1-v1_5', modulusLength: 2048, publicExponent: new Uint8Array([1, 0, 1]), hash: 'SHA-256' };
 const b64 = (x: unknown) => Buffer.from(typeof x === 'string' ? x : JSON.stringify(x)).toString('base64url');

@@ -3,35 +3,9 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { RoomCore, type Snapshot } from '../room/core';
-import type { CantBidMode, ClientMsg, PublicAuction, RoomSettings, RoomView } from '../room/protocol';
-import type { TeamId } from '../engine/types';
+import { LOCAL_SAVE_KEY, type LocalSetup } from './localSave';
+import type { ClientMsg, PublicAuction, RoomView } from '../room/protocol';
 import type { RoomClient } from './types';
-
-export const LOCAL_SAVE_KEY = 'dugout:local-save';
-
-export interface LocalSetup {
-  players: { name: string; team: TeamId }[];
-  settings: RoomSettings;
-  /** Lots nobody here can bid on: speed through them (default) or watch them. */
-  cantBid?: CantBidMode;
-}
-
-export function hasLocalSave(): boolean {
-  try {
-    const s = JSON.parse(localStorage.getItem(LOCAL_SAVE_KEY) ?? 'null') as Snapshot | null;
-    return !!s && s.v === 1 && s.stage !== 'lobby';
-  } catch { return false; }
-}
-
-export function clearLocalSave() { localStorage.removeItem(LOCAL_SAVE_KEY); }
-
-/** The season of the saved auction, so its data can load before the room resumes. */
-export function localSaveSeason(): number | null {
-  try {
-    const s = JSON.parse(localStorage.getItem(LOCAL_SAVE_KEY) ?? 'null') as Snapshot | null;
-    return s?.settings.season ?? null;
-  } catch { return null; }
-}
 
 /** setup = start a new auction; null = resume the saved one. */
 export function useLocalRoom(setup: LocalSetup | null): RoomClient {

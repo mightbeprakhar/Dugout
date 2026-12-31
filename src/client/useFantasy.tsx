@@ -21,7 +21,7 @@ export type Ask = { why: string; then?: () => void } | null;
 
 export interface Fan {
   mode: Mode;
-  /** Null until the server has answered. */
+  /** Null until the server has answered and the season's players are here: whoever a team names can then be looked up. */
   state: FeedState | null;
   offline: boolean;
   players: Map<string, FantasyPlayer>;
@@ -51,7 +51,7 @@ export function FantasyProvider({ children }: { children: ReactNode }) {
 
 function Season({ mode, children }: { mode: Mode; children: ReactNode }) {
   const [state, setState] = useState<FeedState | null>(null), [cards, setCards] = useState<Record<string, CardInfo>>({}), [offline, setOffline] = useState(false);
-  const [base, setBase] = useState<FantasyPlayer[]>([]);
+  const [base, setBase] = useState<FantasyPlayer[] | null>(null);
   const [saved, setSaved] = useState<Saved | null>(null), [asking, setAsking] = useState<Ask>(null);
   const clock = useRef(REAL), skew = useRef(0), asked = useRef(new Map<string, number>());
 
@@ -108,7 +108,7 @@ function Season({ mode, children }: { mode: Mode; children: ReactNode }) {
     return () => { over = true; clearTimeout(timer); clearInterval(beat); ws?.close(); document.removeEventListener('visibilitychange', back); window.removeEventListener('online', back); };
   }, [mode, take]);
 
-  const players = useMemo(() => new Map([...base, ...(state?.players ?? [])].map(p => [p.id, p])), [base, state?.players]);
+  const players = useMemo(() => new Map([...(base ?? []), ...(state?.players ?? [])].map(p => [p.id, p])), [base, state?.players]);
   const now = useCallback(() => gameNow(clock.current, Date.now() + skew.current), []);
   const read = useCallback(<T,>(q: string) => ask<T>(fantasyUrl(mode, `read?${q}`)), [mode]);
   const needCard = useCallback((id: string) => {
@@ -135,7 +135,7 @@ function Season({ mode, children }: { mode: Mode; children: ReactNode }) {
     return `/fantasy${path && `/${path}`}${s && `?${s}`}`;
   }, [mode]);
 
-  const value = useMemo<Fan>(() => ({ mode, state, offline, players, cards, needCard, now, me: saved?.me ?? null, api, read, signIn, asking, ask: setAsking, href }), [mode, state, offline, players, cards, needCard, now, saved, api, read, signIn, asking, href]);
+  const value = useMemo<Fan>(() => ({ mode, state: base && state, offline, players, cards, needCard, now, me: saved?.me ?? null, api, read, signIn, asking, ask: setAsking, href }), [mode, base, state, offline, players, cards, needCard, now, saved, api, read, signIn, asking, href]);
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }
 

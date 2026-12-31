@@ -4,7 +4,7 @@
 // until one is picked.
 
 import { useEffect, useRef } from 'react';
-import { getSeasonMeta, seasonMetas, type SeasonMeta } from '../data/load';
+import { getSeasonMeta, seasonMetas, type SeasonMeta } from '../data/catalog';
 import { DRAFT_PEAK, isDraft } from '../data/draft';
 import { money } from '../lib/format';
 import { cx } from './ui';

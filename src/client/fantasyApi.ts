@@ -2,7 +2,7 @@
 // Talking to the fantasy Worker. The browser asks nobody else: scores come from our own server only.
 
 import type { Mode } from '../fantasy/types';
-import { ROOM_HOST } from './useOnlineRoom';
+import { ROOM_HOST } from './host';
 
 /** http and ws for a server on this machine or network, https and wss for the real one. */
 const LOCAL = /^(localhost|127\.0\.0\.1|10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.)/.test(ROOM_HOST);

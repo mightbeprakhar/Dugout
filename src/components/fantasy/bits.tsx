@@ -2,6 +2,7 @@
 // Small pieces the fantasy screens share.
 
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
+import { Motion } from '../Motion';
 import { useEffect, useRef, type ReactNode } from 'react';
 import { POINTS, breakdown } from '../../fantasy/points';
 import { groupOf } from '../../fantasy/squad';
@@ -66,26 +67,28 @@ export function Sheet({ open, onClose, title, sub, children, foot }: { open: boo
     return () => { window.removeEventListener('keydown', key, true); document.body.style.overflow = ''; was?.focus?.(); };
   }, [open]);
   return (
-    <AnimatePresence>
-      {open && (
-        <div className="fixed inset-0 z-50 flex items-end justify-center sm:items-center sm:p-6">
-          <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.15 }} className="absolute inset-0 bg-black/70" onClick={onClose} />
-          <motion.div
-            ref={panel} tabIndex={-1} role="dialog" aria-modal="true" aria-label={typeof title === 'string' ? title : 'Details'}
-            initial={reduce ? { opacity: 0 } : { y: 40, opacity: 0 }} animate={{ y: 0, opacity: 1 }} exit={reduce ? { opacity: 0 } : { y: 40, opacity: 0 }} transition={{ duration: 0.18 }}
-            className="relative flex max-h-[88dvh] w-full max-w-lg flex-col border-t-2 border-cyan bg-[#0a123a] outline-none sm:border-[1.5px] sm:border-frame"
-          >
-            <div className="flex items-start gap-3 px-4 pb-3 pt-4">
-              <div className="min-w-0 flex-1"><h2 className="text-[24px] font-bold leading-none">{title}</h2>{sub && <div className="mt-1.5 text-sm font-semibold text-cyan">{sub}</div>}</div>
-              <IconButton onClick={onClose} aria-label="Close">✕</IconButton>
-            </div>
-            <FadeRule />
-            <div className="scroll-thin min-h-0 flex-1 overflow-y-auto px-4 py-4">{children}</div>
-            {foot && <div className="safe-bottom border-t border-frame px-4 pt-3">{foot}</div>}
-          </motion.div>
-        </div>
-      )}
-    </AnimatePresence>
+    <Motion>
+      <AnimatePresence>
+        {open && (
+          <div className="fixed inset-0 z-50 flex items-end justify-center sm:items-center sm:p-6">
+            <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.15 }} className="absolute inset-0 bg-black/70" onClick={onClose} />
+            <motion.div
+              ref={panel} tabIndex={-1} role="dialog" aria-modal="true" aria-label={typeof title === 'string' ? title : 'Details'}
+              initial={reduce ? { opacity: 0 } : { y: 40, opacity: 0 }} animate={{ y: 0, opacity: 1 }} exit={reduce ? { opacity: 0 } : { y: 40, opacity: 0 }} transition={{ duration: 0.18 }}
+              className="relative flex max-h-[88dvh] w-full max-w-lg flex-col border-t-2 border-cyan bg-[#0a123a] outline-none sm:border-[1.5px] sm:border-frame"
+            >
+              <div className="flex items-start gap-3 px-4 pb-3 pt-4">
+                <div className="min-w-0 flex-1"><h2 className="text-[24px] font-bold leading-none">{title}</h2>{sub && <div className="mt-1.5 text-sm font-semibold text-cyan">{sub}</div>}</div>
+                <IconButton onClick={onClose} aria-label="Close">✕</IconButton>
+              </div>
+              <FadeRule />
+              <div className="scroll-thin min-h-0 flex-1 overflow-y-auto px-4 py-4">{children}</div>
+              {foot && <div className="safe-bottom border-t border-frame px-4 pt-3">{foot}</div>}
+            </motion.div>
+          </div>
+        )}
+      </AnimatePresence>
+    </Motion>
   );
 }
 

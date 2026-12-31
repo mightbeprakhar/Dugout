@@ -4,6 +4,7 @@
 import type { SeasonData, TeamSeason } from '../engine/types';
 import { personalityOf } from '../engine/personality';
 import { money } from '../lib/format';
+import { firstSeason, keptPhrase } from '../lib/kept';
 import { teamFill, teamInk } from '../lib/teamInk';
 import { cx } from './ui';
 
@@ -28,7 +29,7 @@ export function TeamTile({ data, team, selected, takenBy, onClick, disabled, bad
       <span className="grid w-16 flex-none place-items-center text-xl font-bold" style={{ background: f.bg, color: f.fg }}>{team.id}</span>
       <span className="min-w-0 flex-1 px-3 py-2.5">
         <span className="line-clamp-2 block text-base font-bold leading-tight">{team.name}</span>
-        <span className="mt-0.5 block truncate text-[13px] font-semibold text-muted">{slots} slots · {os} OS{data.draft ? '' : ` · ${team.retained.length} retained`}</span>
+        <span className={cx('mt-0.5 block text-[13px] font-semibold text-muted', !firstSeason(data.season, team.id) && 'truncate')}>{slots} slots · {os} OS{data.draft ? '' : ` · ${team.retained.length} ${keptPhrase(data.season, team.id)}`}</span>
         <span className="mt-0.5 block truncate text-[13px] font-semibold text-cyan" title={`As an AI rival: ${style.blurb}`}>AI · {style.label}</span>
         {(takenBy || badge) && <span className="mt-0.5 block truncate text-[13px] font-bold" style={{ color: teamInk(team.colors.primary) }}>{takenBy ?? badge}</span>}
       </span>

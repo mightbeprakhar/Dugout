@@ -88,8 +88,8 @@ export const FORM_CAP = 5;
 /** Most a rating can move in a year, growth or decline included. */
 export const YEAR_CAP = 9;
 export const yearMove = (d: number): number => clamp(d, -YEAR_CAP, YEAR_CAP);
-/** The share of the gap between his season and his rating that a full season closes. */
-const FORM_PULL = 0.3;
+/** The share of the gap between his season and his rating that a full season closes: set so ratings swing from year to year as real ones do (`elsewhere`). */
+const FORM_PULL = 0.22;
 /** How far from his rating a season can read: one hot or cold year isn't his level. */
 const FORM_REACH = 14;
 /** A very high rating holds a little luck: each year it drifts this share of the way back to the middle of the league, as real 80s do at any age. */
@@ -198,12 +198,27 @@ export function strength(players: Pick<CareerPlayer, 'rating' | 'overseas'>[], t
 
 // ---------- generated players ----------
 
-// Names that are plainly made up: cricket words with everyday endings. tests/career.test.ts checks none is a real player's.
-const FIRST = ['Aarvik', 'Bodhan', 'Chirru', 'Devrik', 'Eklav', 'Fenil', 'Girvan', 'Hridin', 'Ivaan', 'Jivesh', 'Kivaan', 'Luvesh', 'Mihaan', 'Nirvik', 'Ojasvi', 'Pranjil', 'Ruvaan', 'Sarvik', 'Tavish', 'Udayan', 'Vihrut', 'Yuvin', 'Zorawin', 'Advik', 'Birju', 'Chetas', 'Darshil', 'Evaan', 'Hemish', 'Kanav'];
-const LAST = ['Sixerkar', 'Googlani', 'Yorkerwala', 'Doosrani', 'Coverkar', 'Slipwala', 'Bouncerjee', 'Midwicketkar', 'Pitchandani', 'Creasewala', 'Boundariya', 'Reversekar', 'Topspinwala', 'Longonkar', 'Maidenwala', 'Flipperani', 'Seamrajan', 'Inningskar', 'Willowkar', 'Paddlewala', 'Stumpnathan', 'Bailwala', 'Overthrowkar', 'Cuttermani', 'Glovewala', 'Sweepkar', 'Hatrickani', 'Turnerjee', 'Helmetkar', 'Popcreasan'];
-const FIRST_AWAY = ['Jaxen', 'Corvin', 'Tobin', 'Reeve', 'Dawsen', 'Kaelo', 'Brannoc', 'Ziven', 'Marlo', 'Quillan', 'Teague', 'Orrin', 'Lachie', 'Demarco', 'Sefton', 'Thabiso', 'Kemar', 'Rilan', 'Wynton', 'Naveeth'];
-const LAST_AWAY = ['Swingwell', 'Legbreaker', 'Fineleg', 'Longstop', 'Outswinger', 'Creaseworth', 'Boundaryman', 'Sweepstone', 'Yorkerton', 'Bailsworth', 'Pitchford-Lane', 'Slipcordon', 'Thirdman', 'Maidenhurst', 'Batterfield', 'Offcutter', 'Seamworth', 'Gullyman', 'Paddlescoop', 'Runchase'];
-const AWAY: [string, number][] = [['Australia', 5], ['England', 5], ['South Africa', 4], ['West Indies', 4], ['New Zealand', 3], ['Afghanistan', 2], ['Sri Lanka', 2]];
+// Ordinary names, made up: no surname here belongs to any player in our data, so nobody generated can be taken for a real
+// one (tests/career.test.ts checks every surname against every season). The screens tag them "Generated player" as well.
+interface Names { weight: number; first: string[]; last: string[] }
+const HOME_NAMES: Names = {
+  weight: 1,
+  first: ['Aditya', 'Akash', 'Aniket', 'Arnav', 'Arvind', 'Chirag', 'Darshan', 'Faizan', 'Gaurav', 'Gurpreet', 'Imran', 'Ishaan', 'Jatin', 'Joel', 'Kartik', 'Kunal', 'Lokesh', 'Manish', 'Nakul', 'Naveen', 'Neeraj', 'Nikhil', 'Omkar', 'Pranav', 'Raghav', 'Rohan', 'Sagar', 'Samarth', 'Sanket', 'Siddharth', 'Sohail', 'Suraj', 'Tanmay', 'Tushar', 'Varun', 'Vikas', 'Vinay', 'Vivek', 'Yash', 'Zubin'],
+  last: ['Ahluwalia', 'Apte', 'Bakshi', 'Barua', 'Bhowmick', 'Bhuyan', 'Chhabra', 'Dasgupta', 'Dholakia', 'Duggal', 'Gokhale', 'Joglekar', 'Kaimal', 'Kapadia', 'Kidwai', 'Krishnamurthy', 'Kulshreshtha', 'Kurian', 'Limaye', 'Mathai', 'Mohapatra', 'Mudaliar', 'Natesan', 'Phadke', 'Raghavan', 'Sachdeva', 'Shanbhag', 'Shenoy', 'Talwar', 'Varadarajan', 'Venkatesan', 'Wadhwa', 'Wagle'],
+};
+const ANGLO = ['Adam', 'Ben', 'Callum', 'Charlie', 'Connor', 'Daniel', 'Dylan', 'Ethan', 'Finley', 'George', 'Harry', 'Isaac', 'Jake', 'Joel', 'Lewis', 'Luke', 'Nathan', 'Oliver', 'Ryan', 'Toby'];
+const AWAY_NAMES: Record<string, Names> = {
+  Australia: { weight: 5, first: ANGLO, last: ['Ashdown', 'Carmody', 'Delaney', 'Dunstan', 'Farrant', 'Halloran', 'Kirkwood', 'Lockhart', 'Merrick', 'Prescott', 'Selwood', 'Whitcombe'] },
+  England: { weight: 5, first: ANGLO, last: ['Ashworth', 'Bramwell', 'Ellwood', 'Farrow', 'Hargrave', 'Haywood', 'Hollis', 'Loxley', 'Mayfield', 'Pemberton', 'Thornbury', 'Whitlock'] },
+  'South Africa': { weight: 4, first: ['Andile', 'Christiaan', 'Dewan', 'Hendrik', 'Johan', 'Lwazi', 'Neil', 'Pieter', 'Ruan', 'Sipho', 'Themba', 'Vusi'], last: ['Bezuidenhout', 'Buthelezi', 'Fourie', 'Govender', 'Jacobsz', 'Lombard', 'Mabaso', 'Mthembu', 'Oosthuizen', 'Rademeyer', 'Sithole', 'Visagie', 'Vorster', 'Zwane'] },
+  'West Indies': { weight: 4, first: ['Akeem', 'Darnell', 'Dwight', 'Jamal', 'Jermaine', 'Kevon', 'Leon', 'Marlon', 'Nigel', 'Rondell', 'Shawn', 'Tyrell'], last: ['Applewhaite', 'Baptiste', 'Beckles', 'Callender', 'Charlery', 'Clairmonte', 'Gittens', 'Hinkson', 'Lashley', 'Marchand', 'Prescod', 'Skeete', 'Trotman', 'Yearwood'] },
+  'New Zealand': { weight: 3, first: ANGLO, last: ['Cavanagh', 'Fairbairn', 'Garrick', 'Kingsley', 'Penrose', 'Rutledge', 'Tilbury', 'Winslow'] },
+  Afghanistan: { weight: 2, first: ['Abdullah', 'Bilal', 'Farid', 'Haroon', 'Idris', 'Jawad', 'Nasir', 'Omid', 'Samim', 'Tariq', 'Waheed', 'Yama'], last: ['Achakzai', 'Alokozay', 'Amarkhel', 'Barakzai', 'Hakimi', 'Hotak', 'Kakar', 'Noorzai', 'Popalzai', 'Sharifi', 'Tokhi', 'Wahidi'] },
+  'Sri Lanka': { weight: 2, first: ['Amila', 'Buddhika', 'Chamara', 'Dilshan', 'Gayan', 'Hasitha', 'Isuru', 'Janith', 'Lahiru', 'Nuwan', 'Ruwan', 'Tharindu'], last: ['Abeysekera', 'Abeywardena', 'Gamage', 'Gunasekara', 'Jayakody', 'Jayatilaka', 'Karunanayake', 'Kumarasinghe', 'Pathmanathan', 'Seneviratne', 'Weerakoon', 'Wijetunga'] },
+};
+/** Every surname a made-up player can have. */
+export const MADE_UP_SURNAMES = [HOME_NAMES, ...Object.values(AWAY_NAMES)].flatMap(n => n.last);
+const AWAY = Object.entries(AWAY_NAMES).map(([c, n]): [string, number] => [c, n.weight]);
 /** Roles of real uncapped players in recent auctions, roughly. */
 const ROLES: [Role, number][] = [['BAT', 22], ['WK', 12], ['AR', 30], ['PACE', 24], ['SPIN', 12]];
 /** The share from abroad: more than in a real uncapped pool, because every overseas star has to come through here. */
@@ -223,15 +238,15 @@ export function youngsters(c: Career, n: number, day: string, late = false): Car
   const one = <T,>(xs: T[]) => xs[Math.floor(next(rng) * xs.length)]!;
   for (let i = 0; i < n; i++) {
     const overseas = next(rng) < AWAY_SHARE && !late;
+    const country = overseas ? pick(rng, AWAY) : 'India', names = overseas ? AWAY_NAMES[country]! : HOME_NAMES;
     let name = '';
     for (let t = 0; t < 60; t++) {
-      name = overseas ? `${one(FIRST_AWAY)} ${one(LAST_AWAY)}` : `${one(FIRST)} ${one(LAST)}`;
+      name = `${one(names.first)} ${one(names.last)}`;
       if (t > 30) name = name.replace(' ', ` ${'ABDGHKMNPRSTV'[Math.floor(next(rng) * 13)]}. `);
       if (!used.has(name)) break;
     }
     used.add(name);
     const age = 18 + Math.floor(next(rng) * 4), role = pick(rng, ROLES);
-    const country = overseas ? pick(rng, AWAY) : 'India';
     const birthday = `${String(1 + Math.floor(next(rng) * 12)).padStart(2, '0')}-${String(1 + Math.floor(next(rng) * 28)).padStart(2, '0')}`;
     const y = Number(day.slice(0, 4)) - age - (day.slice(5) < birthday ? 1 : 0);
     const rating = round1(clamp((overseas ? 59 : 55) + 4 * gauss(rng), 45, 69));

@@ -1,16 +1,23 @@
 'use client';
 // An online room: name → lobby (claim franchises) → live auction → results and vote.
 
+import dynamic from 'next/dynamic';
 import { useRouter } from 'next/navigation';
 import { use, useEffect, useMemo, useState } from 'react';
 import { Backdrop } from '../../../components/Backdrop';
-import { Game } from '../../../components/Game';
+import { Loading } from '../../../components/Loading';
 import { Lobby } from '../../../components/Lobby';
 import { useOnlineRoom } from '../../../client/useOnlineRoom';
 import { Button } from '../../../components/ui';
 import type { Control } from '../../../client/types';
-import { LeagueDone, LeagueLobby } from '../../../components/fantasy/LeagueRoom';
 import { memberId, savedName, savedSeat, saveName } from '../../../lib/identity';
+
+/** The hall (engine, motion, results) downloads while everyone's in the lobby; a fantasy league's screens only for a league. */
+const hall = () => import('../../../components/Game'), league = () => import('../../../components/fantasy/LeagueRoom');
+const loading = () => <Loading />;
+const Game = dynamic(() => hall().then(m => m.Game), { ssr: false, loading });
+const LeagueLobby = dynamic(() => league().then(m => m.LeagueLobby), { ssr: false, loading });
+const LeagueDone = dynamic(() => league().then(m => m.LeagueDone), { ssr: false, loading });
 
 export default function RoomPage({ params }: { params: Promise<{ code: string }> }) {
   const { code: raw } = use(params);
@@ -41,6 +48,9 @@ function Room({ code, secret, name, watch }: { code: string; secret: string; nam
 
   useEffect(() => { const id = setTimeout(() => setSlow(true), 5000); return () => clearTimeout(id); }, []);
 
+  const joined = !!client.view;
+  useEffect(() => { if (joined) hall().catch(() => {}); }, [joined]); // if it fails now, it's tried again at the start
+
   // A room created from the home page carries the season and the visibility picked there. The host sets them
   // once, and the address loses them, so a refresh doesn't undo what was changed in the lobby since.
   const v = client.view;
@@ -70,9 +80,9 @@ function Room({ code, secret, name, watch }: { code: string; secret: string; nam
       </Shell>
     );
   }
-  const league = client.view.settings.league;
-  if (league && client.view.stage === 'lobby') return <LeagueLobby client={client} code={code} />;
-  if (league && client.view.stage === 'results' && client.auction) return <LeagueDone client={client} auction={client.auction} />;
+  const isLeague = !!client.view.settings.league;
+  if (isLeague && client.view.stage === 'lobby') return <LeagueLobby client={client} code={code} />;
+  if (isLeague && client.view.stage === 'results' && client.auction) return <LeagueDone client={client} auction={client.auction} />;
   if (client.view.stage === 'lobby') return <Lobby client={client} code={code} onExit={() => router.push('/')} />;
   return <Game client={client} controls={controls} roomCode={code} wantsTeam={!watch} onExit={() => router.push('/')} />;
 }

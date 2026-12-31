@@ -3,7 +3,6 @@
 import type { Page, WebSocketRoute } from 'playwright';
 import '../../src/data/all';
 import { getSeason } from '../../src/data/load';
-import { withLeagueRules } from '../../src/data/league';
 import { createAuction, simulateUntil } from '../../src/engine/auction';
 import { Accounts, Limiter } from '../../src/fantasy/accounts';
 import { answer, read, type Door } from '../../src/fantasy/api';
@@ -17,6 +16,7 @@ import { MemoryStore } from '../../src/fantasy/store';
 import type { Mode } from '../../src/fantasy/types';
 import { lineOf, type FeedMsg, type FeedState } from '../../src/fantasy/wire';
 import { players2026, replayFile } from './replay';
+import { withLeagueRules } from '../../src/data/leagueAuction';
 
 const modeIn = (url: string): Mode => (url.includes('/fantasy/live/') ? 'live' : 'practice');
 

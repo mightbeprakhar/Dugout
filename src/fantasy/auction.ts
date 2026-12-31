@@ -5,7 +5,7 @@
 // Whoever a club owns when a gameweek locks is who plays for it: a trade or a pickup later in the week counts
 // from the next one.
 
-import { CLUBS, LEAGUE_DEFAULTS, LEAGUE_OVERSEAS, LEAGUE_SQUAD_MIN, MAX_OWNERS, MIN_OWNERS, leagueRules, leagueSeason, type LeagueRules } from '../data/league';
+import { CLUBS, LEAGUE_DEFAULTS, LEAGUE_OVERSEAS, LEAGUE_SQUAD_MIN, MAX_OWNERS, MIN_OWNERS, leagueSeason, type LeagueRules } from '../data/league';
 import { byAward, rank, sum, type Line, type Ranked } from './board';
 import { isOver, type GameCore } from './game';
 import type { League } from './leagues';
@@ -13,6 +13,7 @@ import { GROUPS, LIMITS_XI, countRoles, groupOf } from './squad';
 import { elevenError, pickEleven, scoreSide, squadOf, type Eleven, type LockedSide, type Week } from './season';
 import { DAY, istDate, istTime } from './time';
 import type { FantasyPlayer } from './types';
+import { leagueRules } from '../data/leagueAuction';
 
 /** Claims on unowned players are settled at this time every day, before the first match. */
 export const WAIVER_TIME = '11:00';

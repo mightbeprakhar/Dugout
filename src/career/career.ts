@@ -21,7 +21,7 @@ export type Born = Record<PlayerId, { born: string } | undefined>;
 export interface NewCareer { start: number; team: TeamId; form: FormMode; cycle: Cycle; realism: number; owner?: string; seed: string; id?: string }
 
 /** Scoring for a career that starts in 2008, with no IPL season before it to go by. */
-const FIRST_SHIFT = -0.1;
+const FIRST_SHIFT = -0.12;
 const shiftOf = (real: Real | null): number => real?.model.venues[0]?.shift ?? FIRST_SHIFT;
 
 const enter = (p: Newcomer, year: number, born: Born, day: string): CareerPlayer => {
@@ -41,7 +41,7 @@ export function newCareer(o: NewCareer, real: Real, before: Real | null, born: B
   const type = auctionType(o.cycle, o.start, real.data.type), day = dayOf(o.start, real);
   const c: Career = {
     v: 1, id: o.id ?? o.seed, seed: o.seed, owner: o.owner?.trim().slice(0, 20) || 'You', start: o.start, club: clubOf(o.team), form: o.form, cycle: o.cycle, realism: o.realism,
-    year: o.start, stage: 'auction', type, teams: leagueFor(real.data, real.model.venues, [], clubOf(o.team)), players: {}, gone: [], shift: shiftOf(before),
+    year: o.start, stage: 'auction', type, teams: leagueFor(real.data, real.model.venues, [], clubOf(o.team)), players: {}, gone: [], shift: shiftOf(before), scale: 2,
     history: [], heroes: {}, buys: [],
   };
   for (const p of peopleOf(real).values()) c.players[p.id] = enter(p, o.start, born, day);

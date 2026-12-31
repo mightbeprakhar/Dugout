@@ -14,6 +14,7 @@ import type { AuctionState, SeasonData, TeamId } from '../src/engine/types';
 import { battingOrder } from '../src/lib/battingOrder';
 import { CARD_SIZE, fitText, layoutCard, type CardShape, type Op } from '../src/lib/drawCard';
 import { TEXT_MAX, auctionCard, cardOwner, cardText, sampleResult, shortName, type SquadCardModel } from '../src/lib/squadCard';
+import { keptPhrase } from '../src/lib/kept';
 import { teamState } from '../src/lib/squads';
 import { SeasonSim, type SeasonSummary } from '../src/sim/season';
 import { inFont, measure } from './helpers/font';
@@ -92,6 +93,13 @@ describe('squad card: auctions', () => {
     const no = { ...m, xi: m.xi.map((p, i) => (i ? p : { ...p, kept: true, priceLakh: null })) };
     expect(cardText(no)).toContain(`1. ${m.xi[0]!.name} kept`);
     fits(no);
+  });
+
+  it('says a franchise’s first players were signed, not kept, and that the season was one simulation', () => {
+    const m = card(2008, 'CSK');
+    expect([m.keptWord, card(2009, 'CSK').keptWord, card(2022, 'GT').keptWord, card(2022, 'CSK').keptWord]).toEqual(['Signed', 'Kept', 'Signed', 'Kept']);
+    expect([keptPhrase(2008, 'MI'), keptPhrase(2011, 'PWI'), keptPhrase(2011, 'MI'), keptPhrase(2027, 'MI')]).toEqual(['signed before the auction', 'signed before the auction', 'retained', 'retained']);
+    expect(cardText({ ...m, xi: [{ ...m.xi[0]!, kept: true, priceLakh: null }] })).toContain(`${m.xi[0]!.name} signed`);
   });
 
   it('is as true before the season is simulated, and for a squad with no bench', () => {

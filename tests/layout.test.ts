@@ -6,6 +6,7 @@ import { spawn, type ChildProcess } from 'node:child_process';
 import { existsSync } from 'node:fs';
 import { createServer } from 'node:net';
 import { join } from 'node:path';
+import { gzipSync } from 'node:zlib';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { chromium, type Browser, type Page } from 'playwright';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
@@ -43,6 +44,24 @@ beforeAll(async () => {
   browser = await chromium.launch(); // missing? npx playwright install chromium
 }, 60_000);
 afterAll(async () => { await browser?.close(); server?.kill(); });
+
+describe('what the pages download', () => {
+  // gzipped JS the page fetches by itself; about 130 KB of it is React and Next.js
+  it.each([['/', 150], ['/play', 240], ['/room/TEST1', 185], ['/career', 160]] as const)('%s stays under %i KB', async (path, most) => {
+    const context = await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true, deviceScaleFactor: 2 });
+    try {
+      const page = await context.newPage(), files = new Map<string, Promise<Buffer>>();
+      page.on('response', r => { if (new URL(r.url()).pathname.endsWith('.js')) files.set(r.url(), r.body().catch(() => Buffer.alloc(0))); });
+      await page.goto(`${url}${path}`);
+      await page.waitForTimeout(2500); // anything it goes on to fetch counts too
+      const js = await Promise.all(files.values()), kb = js.reduce((a, b) => a + gzipSync(b).length, 0) / 1024;
+      expect(kb, `${files.size} files`).toBeGreaterThan(100);
+      expect(kb).toBeLessThan(most);
+      // nothing that moves, bids or simulates before it's needed
+      if (path === '/') expect(js.filter(b => /layoutId|partysocket|chepauk/.test(b.toString()))).toHaveLength(0);
+    } finally { await context.close(); }
+  }, 30_000);
+});
 
 describe('auction screen: a solo 2027 auction on laptops', () => {
   it.each(SIZES)('%i × %i: Bid and Pass are on screen and the name is readable', async (width, height) => {
@@ -379,6 +398,30 @@ describe('fantasy', () => {
     } finally { await context.close(); }
   }, 90_000);
 
+  it('waits for the list of players when everything else is quicker', async () => {
+    const context = await browser.newContext({ viewport: { width: 390, height: 844 }, ...phone });
+    try {
+      const page = await context.newPage(), errors: string[] = [];
+      page.on('pageerror', e => errors.push(e.message));
+      await world.serve(page);
+      await enter(page, { token: me.token, me: me.me });
+      const list = (JSON.parse(readFileSync(join(ROOT, 'data/fantasy/players-2026.json'), 'utf8')) as { cs: string }[])[0]!.cs;
+      let held = 0;
+      await page.route(/\.js(\?|$)/, async route => {
+        const r = await route.fetch(), body = await r.text();
+        if (body.includes(list)) { held++; await new Promise(x => setTimeout(x, 2500)); }
+        await route.fulfill({ response: r, body });
+      });
+      for (const path of ['/season', `/league?code=${league}`, `/match?m=${live}`]) {
+        await page.goto(`${url}/fantasy${path}${path.includes('?') ? '&' : '?'}mode=practice`);
+        await page.waitForTimeout(1200);
+        await page.getByRole('tab').first().waitFor();
+      }
+      expect(held).toBeGreaterThan(0);
+      expect(errors).toEqual([]);
+    } finally { await context.close(); }
+  }, 60_000);
+
   it('a match goes from countdown to locked, live, provisional and corrected on an open page', async () => {
     const w = new World(), f = w.replay.matches.find(x => `m${x.no}` === fixed)!; // the same season, so the same match is corrected
     await w.to(f.start - 3 * HOUR);
@@ -404,15 +447,19 @@ describe('fantasy', () => {
     } finally { await context.close(); }
   }, 60_000);
 
-  it('is on the home page, and the practice season is one tap further', async () => {
+  it('isn’t linked from the home page or /play yet, but its own page works, with the practice season one tap further', async () => {
     const context = await browser.newContext({ viewport: { width: 390, height: 844 }, ...phone });
     try {
       const page = await context.newPage();
       page.setDefaultTimeout(10_000);
       await world.serve(page);
-      await page.goto(url);
-      await page.getByRole('link', { name: /^Fantasy/ }).click();
-      await page.waitForURL('**/fantasy');
+      for (const [path, heading] of [['', 'Replay any auction'], ['/play', 'Which auction?']] as const) {
+        await page.goto(`${url}${path}`);
+        await page.getByText(heading).first().waitFor();
+        expect(await page.locator('a[href^="/fantasy"]').count(), path || 'home').toBe(0);
+        expect(await page.getByText(/fantasy/i).count(), path || 'home').toBe(0);
+      }
+      await page.goto(`${url}/fantasy`);
       await page.getByText(PROMISE).waitFor();
       await page.getByRole('link', { name: /^Practice season/ }).click();
       await page.getByRole('complementary', { name: 'Practice season' }).waitFor();

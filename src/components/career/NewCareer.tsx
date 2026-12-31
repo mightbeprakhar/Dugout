@@ -11,7 +11,8 @@ import type { TeamId } from '../../engine/types';
 import { saveName, savedName } from '../../lib/identity';
 import { Backdrop } from '../Backdrop';
 import { SeasonPicker } from '../SeasonPicker';
-import { RealismSlider, TwoChoice } from '../SettingsFields';
+import { RealismSlider } from '../SettingsFields';
+import { TwoChoice } from '../TwoChoice';
 import { TeamTile } from '../TeamTile';
 import { BottomBar, Button, FramePanel, HeaderBar, SectionTitle, Wordmark } from '../ui';
 

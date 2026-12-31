@@ -7,6 +7,8 @@ import { player, ROLE_MIN } from '../engine/auction';
 import { personalityOf } from '../engine/personality';
 import type { PlayerId, Role, SeasonData, TeamId } from '../engine/types';
 import { money, ROLE_LABEL, setLabel } from '../lib/format';
+import { SlideFill } from './Motion';
+import { firstSeason, keptPhrase } from '../lib/kept';
 import { squadOf, summaries, teamCity, teamMeta, type TeamSummary } from '../lib/squads';
 import { teamInk } from '../lib/teamInk';
 import { blockedRuns, runSummary } from '../lib/bidding';
@@ -69,7 +71,7 @@ function PurseRow({ r, data, lot, members, mine, passed, onPick, picked, tall, c
   return (
     <BRow
       fill={leading ? t.colors : null}
-      slide={tall ? 'purse-lead' : 'purse-lead-phone'}
+      paint={leading && <SlideFill id={tall ? 'purse-lead' : 'purse-lead-phone'} colors={t.colors} />}
       mine={me ? ink : null}
       onClick={onPick ? () => onPick(r.id) : undefined}
       pressed={picked === r.id}
@@ -226,9 +228,9 @@ function SquadView({ data, auction, team, mine, setFocus }: { data: SeasonData; 
           {bought.map(p => <PlayerRow key={p.playerId} id={p.playerId} name={p.name} role={p.role} overseas={p.overseas} right={money(p.priceLakh)} />)}
         </BTable>
       )}
-      <BTable cols="minmax(0,1fr) 84px" head={['Retained', 'Role']}>
+      <BTable cols="minmax(0,1fr) 84px" head={[firstSeason(data.season, team) ? 'Signed before the auction' : 'Retained', 'Role']}>
         {kept.map(p => <PlayerRow key={p.playerId} id={p.playerId} name={p.name} role={p.role} overseas={p.overseas} />)}
-        {kept.length === 0 && <BRow className="h-10 !grid-cols-1 text-sm text-muted">Nobody retained</BRow>}
+        {kept.length === 0 && <BRow className="h-10 !grid-cols-1 text-sm text-muted">Nobody {keptPhrase(data.season, team)}</BRow>}
       </BTable>
     </div>
   );

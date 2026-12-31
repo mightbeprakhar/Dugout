@@ -45,6 +45,9 @@ export function isCareerSave(x: unknown): x is Career {
   return x.stage !== 'review' || x.history.length > 0;
 }
 
+/** A career saved before the second ball model has its scoring level on the first one's scale: the line through all 20 seasons' levels on both. */
+const current = (c: Career): Career => (c.scale === 2 ? c : { ...c, shift: Math.max(-1, Math.min(1, Math.round((0.205 + 3.64 * c.shift) * 1000) / 1000)), scale: 2 });
+
 const isRoom = (x: unknown): x is Snapshot => isObj(x) && x.v === 1 && isObj(x.state) && Array.isArray(x.members) && isObj(x.settings);
 
 export function readSlot(store: Store, n: Slot): Save | null {
@@ -52,7 +55,7 @@ export function readSlot(store: Store, n: Slot): Save | null {
     const career: unknown = JSON.parse(store.getItem(slotKey(n)) ?? 'null');
     if (!isCareerSave(career)) return null;
     const room = readRoom(store, n);
-    return { career, ...(career.stage === 'auction' && room ? { room } : {}) };
+    return { career: current(career), ...(career.stage === 'auction' && room ? { room } : {}) };
   } catch { return null; }
 }
 
@@ -86,5 +89,5 @@ export function importSave(text: string): Save | string {
   try { x = JSON.parse(text); } catch { return 'That isn’t a Dugout career file'; }
   if (!isObj(x) || x.app !== 'dugout' || x.kind !== 'career') return 'That isn’t a Dugout career file';
   if (!isCareerSave(x.career)) return 'That career file is damaged or from a newer version';
-  return { career: x.career, ...(x.career.stage === 'auction' && isRoom(x.room) ? { room: x.room } : {}) };
+  return { career: current(x.career), ...(x.career.stage === 'auction' && isRoom(x.room) ? { room: x.room } : {}) };
 }

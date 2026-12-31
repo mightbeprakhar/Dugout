@@ -17,12 +17,14 @@ import { skipWarning, type SkipWarning } from '../lib/skip';
 import { useStars } from '../client/useStars';
 import { setSoundEnabled, sfxBid, sfxGoing, sfxNewLot, sfxSold, sfxUnsold, soundEnabled, unlockAudio } from '../lib/sound';
 import { Backdrop } from './Backdrop';
+import { Loading } from './Loading';
 import { BiddingWar, InfoTabs, PurseBoard, PursePhone, SquadTable } from './Boards';
 import { Results } from './Results';
 import { RetentionScreen, RevealScreen } from './Retention';
 import { applyRetentions } from '../engine/retention';
 import { Chat, ChatPanel, ReactionBar, Reactions, lastId, unreadAfter } from './Chat';
-import { PeopleDialog, TakeoverPanel, TakeoverRequests } from './People';
+import { TakeoverPanel, TakeoverRequests } from './People';
+import { PeopleDialog } from './PeopleDialog';
 import { Stage, type Call } from './Stage';
 import { PlayerSheetProvider, usePlayerCard } from './PlayerSheet';
 import { Button, Footer, FramePanel, HeaderBar, IconButton, Kbd, Wordmark, cx } from './ui';
@@ -52,10 +54,6 @@ export function Game(props: Props) {
     return <PlayerSheetProvider data={base}><Screen client={props.client} controls={props.controls} base={base} isHost={isHost} onExit={props.onExit} /></PlayerSheetProvider>;
   }
   return <PlayerSheetProvider data={data}><GameScreen {...props} data={data} base={base} /></PlayerSheetProvider>;
-}
-
-export function Loading({ text = 'Setting up the hall…' }: { text?: string }) {
-  return <div className="grid min-h-dvh place-items-center text-lg font-bold text-fg-2"><Backdrop />{text}</div>;
 }
 
 /** Whose call a pending Right to Match is: the old team (claim, match) or the winning bidder (raise). */

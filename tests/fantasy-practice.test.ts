@@ -4,7 +4,6 @@
 import { beforeAll, describe, expect, it } from 'vitest';
 import '../src/data/all';
 import { getSeason } from '../src/data/load';
-import { withLeagueRules } from '../src/data/league';
 import { createAuction, simulateUntil } from '../src/engine/auction';
 import { Accounts, Limiter } from '../src/fantasy/accounts';
 import { answer, type Door } from '../src/fantasy/api';
@@ -22,6 +21,7 @@ import { MemoryStore } from '../src/fantasy/store';
 import { DAY, HOUR, MIN } from '../src/fantasy/time';
 import type { Role } from '../src/engine/types';
 import { players2026, replayFile } from './helpers/replay';
+import { withLeagueRules } from '../src/data/leagueAuction';
 
 type Team = Omit<MatchTeam, 'at'>;
 const PEOPLE = 12, roleOf = new Map(players2026.map(p => [p.id, p.role])), csId = new Map(players2026.map(p => [p.cs, p.id]));

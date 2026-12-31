@@ -4,6 +4,7 @@ import { bestXI, grade } from '../engine/grade';
 import type { SeasonData } from '../engine/types';
 import { battingOrder } from '../lib/battingOrder';
 import { money, ordinal } from '../lib/format';
+import { keptWord } from '../lib/kept';
 import { cardOwner, splitSquad, type SquadCardModel } from '../lib/squadCard';
 import type { PlayerStats } from '../sim/model';
 import { squadOf } from './career';
@@ -29,6 +30,7 @@ export function careerCard(c: Career, data: SeasonData, stats: Record<string, Pl
     owner: club === c.club ? cardOwner(c.owner) : 'AI',
     ...splitSquad(squad, xi, p => ({ name: p.name, role: p.role, overseas: p.overseas, priceLakh: c.players[p.playerId]!.pay, kept: p.priceLakh === null })),
     stats: [{ label: s ? 'Expected' : 'Ranked', value: `${ordinal(rank)} of ${c.teams.length}` }, { label: 'Salary bill', value: money(bill) }, { label: 'Cap left', value: money(left) }],
+    keptWord: keptWord(c.year, t.id),
     result,
   };
 }

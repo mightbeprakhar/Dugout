@@ -5,12 +5,10 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import PartySocket from 'partysocket';
 import { CHAT_KEEP, type ChatMsg, type ClientMsg, type PublicAuction, type RoomView, type ServerMsg } from '../room/protocol';
+import { ROOM_HOST } from './host';
 import type { FloatingReaction, RoomClient } from './types';
 import { savedCantBid } from '../lib/identity';
 
-/** The room server's host: the Worker's workers.dev host in production, wrangler dev locally. */
-export const ROOM_HOST = process.env.NEXT_PUBLIC_ROOM_HOST || process.env.NEXT_PUBLIC_PARTYKIT_HOST // old name, still read
-  || (typeof window !== 'undefined' ? `${window.location.hostname}:8787` : 'localhost:8787');
 /** The Durable Object binding AuctionRoom, kebab-cased by routePartykitRequest: /parties/auction-room/<code>. */
 export const ROOM_PARTY = 'auction-room';
 

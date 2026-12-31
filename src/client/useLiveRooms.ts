@@ -3,7 +3,7 @@
 
 import { useEffect, useState } from 'react';
 import type { RoomListing } from '../room/protocol';
-import { ROOM_HOST } from './useOnlineRoom';
+import { ROOM_HOST } from './host';
 
 const EVERY_MS = 5000;
 

@@ -1,7 +1,8 @@
 // Season data: one folder per auction in data/seasons/<year>/ (season, teams, pool, results, sim, stats,
 // squads; t20.json is loaded separately by loadT20).
 //
-// The catalog (what seasons exist, their date, size and type) is tiny and always bundled. The seasons
+// The catalog (what seasons exist, their date, size and type) is src/data/catalog.ts: a page that only lists
+// seasons imports that, not this file, which brings part of the engine with it. The seasons
 // themselves are loaded on demand so the first screen stays light on mobile data:
 //   await loadSeason(2018)   // fetches the chunk once, then getSeason(2018) works synchronously
 // The room server, scripts and tests import src/data/all.ts, which registers every season up front.
@@ -9,32 +10,13 @@
 import type { PoolPlayer, RealResult, RetentionRules, Rules, SeasonData, TeamSeason, TeamSquad } from '../engine/types';
 import type { RatingInput } from '../engine/rating';
 import type { PlayerStats, SeasonModel, SimFile, Venue } from '../sim/model';
-import catalog from '../../data/seasons/index.json';
-import draftCatalog from '../../data/draft/index.json';
 import { estimateRating } from '../engine/auction';
 import { isCareer, isDraft } from './draft';
-import { CLUBS, LEAGUE_DEFAULTS, isLeague, leagueData, leagueSeason, leagueYear } from './league';
+import { getSeasonMeta, leagueMeta, nameSeason, type SeasonMeta } from './catalog';
+import { isLeague, leagueSeason, leagueYear } from './league';
 import type { T20File } from './comps';
 import venuesFile from '../../data/venues.json';
-
-export interface SeasonMeta {
-  season: number;
-  type: 'mini' | 'mega';
-  auctionDate: string;
-  venue: string;
-  teams: { id: string; name: string; colors: { primary: string; onPrimary: string } }[];
-  pool: number;
-  sold: number;
-  /** Money in the room at the start: every franchise's purse. */
-  purseLakh: number;
-  retained: number;
-  rtm: boolean;
-  impactPlayer: boolean;
-  /** True when only the sold players are in the pool (no full register in our sources). */
-  soldOnly: boolean;
-  /** One line about the auction, for the season picker. */
-  blurb: string;
-}
+import { leagueData } from './leagueAuction';
 
 export interface SeasonFiles {
   season: { season: number; type: string; auctionDate: string; venue: string; rules: Rules; retention?: RetentionRules; sources: Record<string, unknown> };
@@ -47,14 +29,9 @@ export interface SeasonFiles {
   squads?: { season: number; teams: Record<string, TeamSquad> };
 }
 
+export { availableSeasons, getSeasonMeta, latestSeason, seasonMetas, type SeasonMeta } from './catalog';
+
 interface Bundle { data: SeasonData; meta: SeasonMeta; model: SeasonModel; sources: Record<string, unknown> }
-
-const metas = (catalog as SeasonMeta[]).slice().sort((a, b) => b.season - a.season);
-export const availableSeasons = metas.map(m => m.season);
-export const latestSeason = availableSeasons[0]!;
-
-/** The all-time draft's pools (src/data/draft.ts): not in the season list, but loaded like a season. */
-const draftMetas = draftCatalog as SeasonMeta[];
 
 /** What a pool player's rating reads from his stats line (src/engine/rating.ts RatingInput). */
 const skillOf = (st: PlayerStats): RatingInput => {
@@ -64,19 +41,6 @@ const skillOf = (st: PlayerStats): RatingInput => {
   if (st.pick) out.pick = true;
   return out;
 };
-
-/** A fantasy league's auction, described from the season its players come from. */
-const leagueMeta = (year: number): SeasonMeta => {
-  const m = getSeasonMeta(leagueYear(year));
-  return { ...m, season: year, type: 'mega', teams: CLUBS, pool: m.retained + m.sold, purseLakh: LEAGUE_DEFAULTS.purseLakh * CLUBS.length, retained: 0, rtm: false, soldOnly: false, blurb: 'A fantasy league’s own auction' };
-};
-export function getSeasonMeta(year: number): SeasonMeta {
-  if (isLeague(year)) return leagueMeta(year);
-  const m = metas.find(x => x.season === year) ?? draftMetas.find(x => x.season === year) ?? cache.get(year)?.meta;
-  if (!m) throw new Error(`No data for season ${year}`);
-  return m;
-}
-export const seasonMetas = (): SeasonMeta[] => metas;
 
 const cache = new Map<number, Bundle>();
 const pending = new Map<number, Promise<Bundle>>();
@@ -240,6 +204,7 @@ const LEAGUES = [2026, 2027];
 /** Career mode: put a season built in the browser (src/career/season.ts) where the auction, cards and simulator look for one. */
 export function registerCareerSeason(b: { data: SeasonData; meta: SeasonMeta; model: SeasonModel }): void {
   if (!isCareer(b.data.season)) throw new Error('Career seasons have ids of their own');
+  nameSeason(b.meta);
   cache.set(b.data.season, { ...b, sources: {} });
 }
 

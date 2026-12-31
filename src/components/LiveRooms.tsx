@@ -1,10 +1,10 @@
 'use client';
 // Public rooms you can join or watch right now.
 
-import Link from 'next/link';
 import { useLiveRooms } from '../client/useLiveRooms';
 import { seasonTitle } from '../data/draft';
 import type { RoomListing } from '../room/protocol';
+import { QuietLink } from './QuietLink';
 import { SectionTitle, cx } from './ui';
 
 const stageText = (r: RoomListing) => r.stage === 'lobby' ? 'In the lobby' : r.stage === 'retention' ? 'Choosing retentions' : `Auction · lot ${r.lot} of ${r.lots}`;
@@ -41,8 +41,8 @@ function Row({ r }: { r: RoomListing }) {
         <span className="block text-fg-2">{r.players} {r.players === 1 ? 'player' : 'players'} · {r.taken}/{r.teams} teams</span>
       </span>
       <span className="flex w-full gap-2 sm:w-auto">
-        <Link href={`/room/${r.code}`} aria-label={`Join ${r.host}’s room`} className={cx(link, 'chamfer bg-blue text-white hover:bg-[#2b82e8]')}>Join</Link>
-        <Link href={`/room/${r.code}?watch=1`} aria-label={`Watch ${r.host}’s room`} className={cx(link, 'border-[1.5px] border-frame hover:bg-[rgb(41_182_255/0.12)]')}>Watch</Link>
+        <QuietLink href={`/room/${r.code}`} aria-label={`Join ${r.host}’s room`} className={cx(link, 'chamfer bg-blue text-white hover:bg-[#2b82e8]')}>Join</QuietLink>
+        <QuietLink href={`/room/${r.code}?watch=1`} aria-label={`Watch ${r.host}’s room`} className={cx(link, 'border-[1.5px] border-frame hover:bg-[rgb(41_182_255/0.12)]')}>Watch</QuietLink>
       </span>
     </li>
   );
