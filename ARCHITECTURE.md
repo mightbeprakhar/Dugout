@@ -84,6 +84,16 @@ Solo only, and entirely in the browser: the room server knows nothing about it. 
 - **Saves** (`save.ts`): three localStorage slots and the exported file, all checked by `isCareerSave` before use. The auction in progress is saved apart, under `dugout:career:N:room`.
 - **Screens**: `/career` (`src/components/career/`), with the retention and auction screens shared with the other modes. The next step is always the one button at the bottom.
 
+## Dugout Fantasy
+
+`src/fantasy/` is pure: no clock, storage or network of its own. `party/fantasy.ts` runs it in Durable Objects, tests and the practice season run it in memory.
+
+- A match is a `Card` (`types.ts`): what a scorecard shows, whichever source it came from. `cricsheet.ts` and `cricketdata.ts` both make one.
+- `feed.ts` is the feed: `tick()` does what is due and says when to call it again. `budget.ts` decides when the live API is called and never passes the day's limit; `finals.ts` reads Cricsheet's download; `names.ts` matches players and never guesses.
+- The live API (CricketData.org) is **off** and stays off until they agree in writing: docs/fantasy-feed.md. It needs both `"CRICKETDATA": "on"` in wrangler.jsonc and the key. Browsers never call a score API.
+- `replay.ts` plays IPL 2026 again from Cricsheet, standing in for both sources in their own formats.
+- `npm run data:fantasy` builds data/fantasy from the season data.
+
 ## Room model
 
 - Clients only send intents (`ClientMsg`). The room validates them (franchise ownership, host-only controls) and broadcasts a `RoomView`.

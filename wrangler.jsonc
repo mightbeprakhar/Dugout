@@ -1,5 +1,5 @@
 // Room server: a Cloudflare Worker with one PartyServer Durable Object per room, and one RoomDirectory
-// (the Live rooms list). Never change a migration that has been deployed: add a new tag.
+// (the Live rooms list); and Dugout Fantasy's Feed. Never change a migration that has been deployed: add a new tag.
 // npm run dev:party (wrangler dev, port 8787) · npm run deploy:party (wrangler deploy)
 {
   "$schema": "node_modules/wrangler/config-schema.json",
@@ -10,12 +10,20 @@
   "durable_objects": {
     "bindings": [
       { "name": "AuctionRoom", "class_name": "AuctionRoom" },
-      { "name": "RoomDirectory", "class_name": "RoomDirectory" }
+      { "name": "RoomDirectory", "class_name": "RoomDirectory" },
+      { "name": "Feed", "class_name": "Feed" }
     ]
   },
   "migrations": [
     { "tag": "v1", "new_sqlite_classes": ["AuctionRoom"] },
-    { "tag": "v2", "new_sqlite_classes": ["RoomDirectory"] }
+    { "tag": "v2", "new_sqlite_classes": ["RoomDirectory"] },
+    { "tag": "v3", "new_sqlite_classes": ["Feed"] }
   ],
+  // Dugout Fantasy's feed runs on its own alarm; this wakes it if one was ever lost.
+  "triggers": { "crons": ["*/10 * * * *"] },
+  "vars": {
+    // The live score API. Keep it "off" until CricketData.org has agreed in writing: docs/fantasy-feed.md.
+    "CRICKETDATA": "off"
+  },
   "observability": { "enabled": true }
 }

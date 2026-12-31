@@ -2,6 +2,7 @@
 // AuctionRoom, one per room code, runs the RoomCore: the engine, the hammer clock and the AI. Clients only
 // send intents. They connect to wss://<worker host>/parties/auction-room/<code> (see useOnlineRoom.ts).
 // RoomDirectory, a single instance, keeps the Live rooms list that GET /rooms serves.
+// Dugout Fantasy's Durable Objects and its /fantasy/ routes are in fantasy.ts.
 
 import '../src/data/all'; // every season, registered up front
 import { createHash } from 'node:crypto';
@@ -10,6 +11,9 @@ import { RoomCore, type Snapshot } from '../src/room/core';
 import { Directory, REPORT_EVERY_MS, type StoredListing } from '../src/room/directory';
 import type { RoomListing, ServerMsg } from '../src/room/protocol';
 import { SECRET, parseClientMsg } from '../src/room/validate';
+import { fantasy, fantasyCron, type FantasyEnv } from './fantasy';
+
+export { Feed } from './fantasy';
 
 const SAVE_EVERY_MS = 1500;
 const MAX_MSGS_PER_SEC = 20;
@@ -20,7 +24,7 @@ const TICK_MS = 10_000;
 /** The list changes with every lot: tell the directory at most this often. */
 const REPORT_GAP_MS = 2000;
 
-export interface Env {
+export interface Env extends FantasyEnv {
   AuctionRoom: DurableObjectNamespace<AuctionRoom>;
   RoomDirectory: DurableObjectNamespace<RoomDirectory>;
 }
@@ -218,8 +222,10 @@ let list: { at: number; body: string } | null = null;
 const CORS = { 'Access-Control-Allow-Origin': '*', 'Cache-Control': 'no-store', 'Content-Type': 'application/json' };
 
 export default {
-  async fetch(request: Request, env: Env): Promise<Response> {
-    if (new URL(request.url).pathname === '/rooms') {
+  async fetch(request: Request, env: Env, ctx: ExecutionContext): Promise<Response> {
+    const { pathname } = new URL(request.url);
+    if (pathname.startsWith('/fantasy/')) return fantasy(request, env, ctx);
+    if (pathname === '/rooms') {
       if (request.method !== 'GET') return new Response(null, { status: 405, headers: CORS });
       if (!list || Date.now() - list.at > LIST_CACHE_MS) {
         list = { at: Date.now(), body: JSON.stringify({ rooms: await (await directory(env)).rooms() }) };
@@ -229,4 +235,5 @@ export default {
     // Only rooms are open to the outside; the directory isn't.
     return (await routePartykitRequest(request, { AuctionRoom: env.AuctionRoom })) ?? new Response('Not found', { status: 404 });
   },
+  async scheduled(_: ScheduledController, env: Env): Promise<void> { await fantasyCron(env); },
 };
