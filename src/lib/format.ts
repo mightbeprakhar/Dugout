@@ -37,3 +37,8 @@ export function hash(s: string): number {
   for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 16777619);
   return h >>> 0;
 }
+
+/** A chance, 0 to 1, as a whole percentage that never rounds to certain or impossible. */
+export const pct = (x: number): string => (x >= 0.995 ? '99%+' : x > 0 && x < 0.005 ? '<1%' : `${Math.round(x * 100)}%`);
+/** 1st, 2nd, 3rd … (league positions, so never past 20). */
+export const ordinal = (n: number): string => `${n}${n === 1 ? 'st' : n === 2 ? 'nd' : n === 3 ? 'rd' : 'th'}`;

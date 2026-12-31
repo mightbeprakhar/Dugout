@@ -135,7 +135,7 @@ function After({ s, c, real, slot, history, onExit, onHistory }: Omit<Props, 'sl
       <CareerPage c={c} step={history ? undefined : STEP[c.stage]} onExit={onExit} onCareer={history ? undefined : () => onHistory(true)} busy={s.busy}
         next={NEXT[c.stage](c)} onNext={history ? () => onHistory(false) : step} hint={hint[c.stage]} warn={<Warn s={s} />}>
         {history ? <History c={c} actions={<><Button onClick={() => download(s.save!)}>Export this career</Button><Button onClick={onExit}>All careers</Button></>} />
-          : c.stage === 'done' ? <SquadStage c={c} /> : c.stage === 'season' ? <SeasonStage key={c.year} c={c} /> : <ReviewStage c={c} />}
+          : c.stage === 'done' ? <SquadStage c={c} data={data} /> : c.stage === 'season' ? <SeasonStage key={c.year} c={c} data={data} /> : <ReviewStage c={c} />}
       </CareerPage>
     </PlayerSheetProvider>
   );

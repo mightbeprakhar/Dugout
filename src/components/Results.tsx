@@ -1,13 +1,15 @@
 'use client';
 // After the hammer: the season simulator plays every squad's season, then title odds, each squad's
-// outlook, cap races, a sample season, a reality check on each buy, the room vote and a share card.
+// outlook, cap races, a sample season, a reality check on each buy, the room vote and the squad card to share.
 
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
 import { useMemo, useState, type ReactNode } from 'react';
 import { grade, type Grade } from '../engine/grade';
 import type { PlayerId, Retentions, SeasonData, SquadEntry, TeamId } from '../engine/types';
 import type { Control, RoomClient } from '../client/types';
-import { money, ROLE_LABEL } from '../lib/format';
+import { money, ordinal, pct, ROLE_LABEL } from '../lib/format';
+import { auctionCard } from '../lib/squadCard';
+import { ShareSquad } from './ShareSquad';
 import { teamMeta, teamState } from '../lib/squads';
 import type { PublicAuction } from '../room/protocol';
 import { Backdrop } from './Backdrop';
@@ -37,10 +39,7 @@ interface Props {
   onExit: () => void;
 }
 
-interface Ranked { id: TeamId; g: Grade; spent: number; left: number; bought: SquadEntry[]; size: number; odds: TeamOdds | null }
-
-const pct = (x: number) => (x >= 0.995 ? '99%+' : x > 0 && x < 0.005 ? '<1%' : `${Math.round(x * 100)}%`);
-const ordinal = (n: number) => `${n}${n === 1 ? 'st' : n === 2 ? 'nd' : n === 3 ? 'rd' : 'th'}`;
+interface Ranked { id: TeamId; g: Grade; spent: number; left: number; bought: SquadEntry[]; squad: SquadEntry[]; size: number; odds: TeamOdds | null }
 
 export function Results({ client, data, base, auction, controls, isHost, onExit }: Props) {
   const view = client.view!;
@@ -56,7 +55,7 @@ export function Results({ client, data, base, auction, controls, isHost, onExit 
 
   const ranked: Ranked[] = useMemo(() => squads.map(st => {
     const bought = st.squad.filter(p => p.priceLakh !== null);
-    return { id: st.id, g: inBattingOrder(grade(st, data.rules), data.season), spent: bought.reduce((a, p) => a + p.priceLakh!, 0), left: st.purseLakh, bought, size: st.squad.length, odds: summary?.teams.find(o => o.id === st.id) ?? null };
+    return { id: st.id, g: inBattingOrder(grade(st, data.rules), data.season), spent: bought.reduce((a, p) => a + p.priceLakh!, 0), left: st.purseLakh, bought, squad: st.squad, size: st.squad.length, odds: summary?.teams.find(o => o.id === st.id) ?? null };
   // Hold the order steady while the odds tick up, then re-sort once when the season sim is done.
   }).sort((a, b) => !running && a.odds && b.odds ? b.odds.title - a.odds.title || b.odds.avgPoints - a.odds.avgPoints : b.g.score - a.g.score), [squads, data.rules, summary, running]);
   const favourite = summary ? ranked.reduce((x, y) => ((y.odds?.title ?? 0) > (x.odds?.title ?? 0) ? y : x)) : ranked[0]!;
@@ -70,6 +69,11 @@ export function Results({ client, data, base, auction, controls, isHost, onExit 
   const myTeamOnline = view.members.find(m => m.id === client.me)?.team ?? null;
   const watching = !!view.members.find(m => m.id === client.me)?.role;
   const canVote = client.local ? controls.length > 1 : !watching;
+  const cardOf = (team: TeamId) => {
+    const r = ranked.find(x => x.id === team)!;
+    return auctionCard({ data, base, team, squad: r.squad, xi: r.g.xi, spentLakh: r.spent, leftLakh: r.left, rank: ranked.indexOf(r) + 1, owner: view.members.find(m => m.team === team)?.name ?? 'AI', odds: r.odds, sample: running ? null : summary?.sample ?? null, retentions: auction.retentions });
+  };
+  const ours = mine.includes(focus) ? focus : mine[0];
   const maxTitle = Math.max(0.01, ...ranked.map(r => r.odds?.title ?? 0));
 
   return (
@@ -98,6 +102,7 @@ export function Results({ client, data, base, auction, controls, isHost, onExit 
             : 'Every franchise’s squad plays the full league and playoffs, ball by ball, a thousand times over.'}
         </p>
         <SimProgress done={sim.done} total={sim.total} />
+        {ours && <ShareSquad key={ours} card={cardOf(ours)} own disabled={running} waiting="Waiting for the season…" className="mt-5 w-full sm:w-auto" />}
       </section>
 
       <section className="mx-auto mt-8 grid max-w-[1440px] gap-6 px-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)] lg:px-8">
@@ -149,7 +154,8 @@ export function Results({ client, data, base, auction, controls, isHost, onExit 
           <ChatPanel client={client} className="mt-5" />
         </div>
 
-        <SquadCard data={data} r={ranked.find(r => r.id === focus)!} rank={ranked.findIndex(r => r.id === focus) + 1} ownerName={view.members.find(m => m.team === focus)?.name ?? 'AI'} summary={summary} running={running} base={base} retentions={auction.retentions} />
+        <SquadCard data={data} r={ranked.find(r => r.id === focus)!} rank={ranked.findIndex(r => r.id === focus) + 1} ownerName={view.members.find(m => m.team === focus)?.name ?? 'AI'} summary={summary} running={running} base={base} retentions={auction.retentions}
+          share={<ShareSquad key={focus} card={cardOf(focus)} own={mine.includes(focus)} disabled={running} waiting="Waiting for the season…" />} />
       </section>
 
       {summary && <SeasonPreview data={data} summary={summary} mine={mine} />}
@@ -313,35 +319,9 @@ function verdict(data: SeasonData, p: SquadEntry, team: TeamId, base: SeasonData
   return { text: `Fair · real ${money(real.priceLakh)}${where}`, tone: 'plain' };
 }
 
-function SquadCard({ data, r, rank, ownerName, summary, running, base, retentions }: { data: SeasonData; r: Ranked; rank: number; ownerName: string; summary: SeasonSummary | null; running: boolean; base: SeasonData; retentions?: Retentions }) {
+function SquadCard({ data, r, rank, ownerName, summary, running, base, retentions, share }: { data: SeasonData; r: Ranked; rank: number; ownerName: string; summary: SeasonSummary | null; running: boolean; base: SeasonData; retentions?: Retentions; share: ReactNode }) {
   const t = teamMeta(data, r.id);
-  const [copied, setCopied] = useState('');
   const keyPlayers = (summary?.players ?? []).filter(p => p.team === r.id).slice(0, 3);
-
-  const shareText = () => [
-    `${t.name} · Dugout ${isDraft(data.season) ? seasonTitle(data.season).toLowerCase() : `${data.season} auction`}`,
-    r.odds ? `Title ${pct(r.odds.title)} · top four ${pct(r.odds.playoffs)} · ${r.odds.avgPoints.toFixed(1)} pts (#${rank} of ${data.teams.length})` : `#${rank} of ${data.teams.length}`,
-    `Bought: ${r.bought.map(p => `${p.name} ${money(p.priceLakh)}`).join(', ') || 'nobody'}`,
-    `Likely XI: ${r.g.xi.map(p => p.name).join(', ')}`,
-  ].join('\n');
-
-  const share = async () => {
-    const text = shareText();
-    try {
-      const blob = await drawCard(data, r, rank, ownerName);
-      const file = new File([blob], `dugout-${t.id.toLowerCase()}.png`, { type: 'image/png' });
-      if (navigator.canShare?.({ files: [file] })) { await navigator.share({ files: [file], text }); return; }
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url; a.download = file.name; a.click();
-      setTimeout(() => URL.revokeObjectURL(url), 2000);
-      setCopied('Card saved');
-    } catch {
-      await navigator.clipboard?.writeText(text);
-      setCopied('Copied');
-    }
-    setTimeout(() => setCopied(''), 2000);
-  };
 
   const f = teamFill(t.colors);
   return (
@@ -413,8 +393,7 @@ function SquadCard({ data, r, rank, ownerName, summary, running, base, retention
       </div>
       {retentions?.[r.id] && squadOfTeam(base, r.id) && <RetentionsVsReality base={base} team={r.id} keep={retentions[r.id]!} />}
       <div className="flex items-center gap-3 border-t border-rule p-4">
-        <Button variant="primary" onClick={share} disabled={running}>{running ? 'Waiting for the season…' : 'Share squad card'}</Button>
-        <span className="text-sm font-semibold text-fg-2" aria-live="polite">{copied}</span>
+        {share}
       </div>
     </FramePanel>
   );
@@ -447,73 +426,4 @@ function RetentionsVsReality({ base, team, keep }: { base: SeasonData; team: Tea
       </BTable>
     </div>
   );
-}
-
-/** Draw a 1080×1350 squad card for sharing. */
-async function drawCard(data: SeasonData, r: Ranked, rank: number, owner: string): Promise<Blob> {
-  const t = teamMeta(data, r.id);
-  await document.fonts?.ready;
-  const W = 1080, H = 1350;
-  const c = document.createElement('canvas');
-  c.width = W; c.height = H;
-  const g = c.getContext('2d')!;
-  const bg = g.createLinearGradient(0, 0, 0, H);
-  bg.addColorStop(0, '#070b26');
-  bg.addColorStop(0.45, '#050819');
-  bg.addColorStop(1, '#020309');
-  g.fillStyle = bg;
-  g.fillRect(0, 0, W, H);
-  g.fillStyle = t.colors.primary;
-  g.fillRect(0, 0, W, 14);
-  g.fillStyle = '#29b6ff';
-  g.fillRect(72, 140, W - 144, 3);
-  const display = (size: number, weight = 700) => `${weight} ${size}px Rajdhani, "Arial Narrow", sans-serif`;
-  const body = (size: number, weight = 600) => `${weight} ${size}px Rajdhani, "Arial Narrow", sans-serif`;
-  g.fillStyle = '#29b6ff';
-  g.font = display(44);
-  g.fillText(`DUGOUT · ${isDraft(data.season) ? seasonTitle(data.season).toUpperCase() : `${data.season} AUCTION`}`, 72, 110);
-  g.font = display(240);
-  g.fillStyle = '#ffffff';
-  g.fillText(r.odds ? pct(r.odds.title) : '–', 64, 350);
-  g.font = body(34, 600);
-  g.fillStyle = '#8fb0e8';
-  g.fillText(r.odds ? `TITLE CHANCE · TOP FOUR ${pct(r.odds.playoffs)} · ${r.odds.avgPoints.toFixed(1)} PTS` : 'TITLE CHANCE', 72, 400);
-  g.fillStyle = teamInk(t.colors.primary);
-  g.font = display(96);
-  const lastY = wrap(g, t.name.toUpperCase(), 72, 520, W - 144, 92);
-  g.fillStyle = '#ffffff';
-  g.font = body(34);
-  g.fillText(`${owner} · #${rank} of ${data.teams.length}`.toUpperCase(), 72, lastY + 70);
-  const top = lastY + 160;
-  g.fillStyle = '#8fb0e8';
-  g.font = body(28, 600);
-  g.fillStyle = '#29b6ff';
-  g.fillText('LIKELY XI', 72, top);
-  g.fillText('BOUGHT', 590, top);
-  g.font = body(30);
-  r.g.xi.forEach((p, i) => { g.fillStyle = '#ffffff'; g.fillText(`${i + 1}. ${p.name}`.toUpperCase(), 72, top + 56 + i * 44, 480); });
-  r.bought.slice(0, 11).forEach((p, i) => {
-    g.fillStyle = '#ffffff';
-    g.fillText(p.name.toUpperCase(), 590, top + 56 + i * 44, 280);
-    g.fillStyle = '#ffffff';
-    g.textAlign = 'right';
-    g.fillText(money(p.priceLakh).toUpperCase(), W - 72, top + 56 + i * 44);
-    g.textAlign = 'left';
-  });
-  g.fillStyle = '#8fb0e8';
-  g.font = body(26);
-  g.fillText(`FROM ${SIM_RUNS.toLocaleString('en-IN')} SIMULATED SEASONS, BALL BY BALL`, 72, H - 60);
-  return new Promise((res, rej) => c.toBlob(b => (b ? res(b) : rej(new Error('Could not draw the card'))), 'image/png'));
-}
-
-function wrap(g: CanvasRenderingContext2D, text: string, x: number, y: number, max: number, lh: number): number {
-  const words = text.split(' ');
-  let line = '';
-  for (const w of words) {
-    const test = line ? `${line} ${w}` : w;
-    if (g.measureText(test).width > max && line) { g.fillText(line, x, y); line = w; y += lh; }
-    else line = test;
-  }
-  g.fillText(line, x, y);
-  return y;
 }

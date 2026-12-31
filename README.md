@@ -18,6 +18,7 @@ To play online rooms with phones on the same Wi‑Fi, open `http://<your-compute
 - **Solo**: you take one franchise, the other nine are AI.
 - **Pass and play**: up to three people on one screen, each with their own bid button and key (1, 2, 3).
 - **Online rooms**: create a room, share the link or the 5-letter code, friends claim franchises from their phones. Unclaimed franchises are AI. The room server runs the hammer clock so everyone sees the same countdown.
+- **Share your squad**: after any auction, draft or career season, "Share squad" makes a picture for WhatsApp or Instagram (or a wide one for link previews), or a short text version to paste.
   - **Private or public**: private rooms need the code; public ones are on the Live rooms list on the home page until the auction ends or every franchise is taken.
   - **Watch or play**: up to 10 players and 30 spectators. Spectators see everything live, and can claim an open franchise in the lobby or ask to take over an AI team mid-auction. The host approves, or lets anyone in without asking; the team changes hands between lots with its purse and squad.
   - **Dropping out**: a refresh or a lost connection comes back to the same seat. After 60 seconds away the AI plays for you until the lot after you return, and if you were the host, the longest-connected player takes over.

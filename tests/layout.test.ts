@@ -1,10 +1,11 @@
 // The auction screen in a real browser at laptop sizes: Bid and Pass on screen without scrolling, and a
-// readable name on the lot card. Then every career screen, on phones too: the next step always in reach. Needs a production build: npm run test:layout builds, then runs this.
+// readable name on the lot card. Then every career screen, on phones too: the next step always in reach.
+// And the squad card, drawn, shared and saved from the results of every kind of game. Needs a production build: npm run test:layout builds, then runs this.
 import { spawn, type ChildProcess } from 'node:child_process';
 import { existsSync } from 'node:fs';
 import { createServer } from 'node:net';
 import { join } from 'node:path';
-import { readFileSync } from 'node:fs';
+import { readFileSync, writeFileSync } from 'node:fs';
 import { chromium, type Browser, type Page } from 'playwright';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import bornFile from '../data/players/born.json';
@@ -187,4 +188,109 @@ describe('career screens', () => {
       expect(await page.evaluate(() => localStorage.getItem('dugout:career:3'))).toBe(saved);
     } finally { await context.close(); }
   }, 60_000);
+});
+
+// ---------- the squad card ----------
+
+describe('squad card', () => {
+  let all: ReturnType<typeof saves>;
+  beforeAll(() => { all = saves(); });
+
+  /** A PNG says its own size in its first bytes. */
+  const sizeOf = (png: Buffer) => { expect(png.subarray(1, 4).toString()).toBe('PNG'); return [png.readUInt32BE(16), png.readUInt32BE(20)]; };
+
+  /** Start a solo auction, skip to its results and wait for the season simulation. */
+  async function results(page: Page, season: number) {
+    await page.goto(`${url}/play?season=${season}`);
+    await page.locator('main button[aria-pressed]:has(span.w-16)').first().click();
+    await page.getByRole('button', { name: /^Start the/ }).click();
+    await page.getByRole('button', { name: /^Bid / }).locator('visible=true').first().waitFor();
+    await page.getByRole('button', { name: /more|menu/i }).first().click();
+    await page.getByText('Skip to the results').click();
+    await page.locator('button.chamfer', { hasText: 'Skip to the results' }).click();
+  }
+
+  /** Open the dialog, check it fits, and take the picture both ways. */
+  async function check(page: Page, what: string, width: number, height: number) {
+    const open = page.getByRole('button', { name: 'Share squad' }).last();
+    await open.waitFor({ timeout: 30_000 });
+    expect((await open.boundingBox())!.height, `${what}: button`).toBeGreaterThanOrEqual(44);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth), `${what}: sideways`).toBeLessThanOrEqual(width);
+    await open.click();
+    const dialog = page.getByRole('dialog', { name: /^Share / }), img = page.getByTestId('squad-card');
+    for (const [label, shape, size] of [['Post', 'post', [1080, 1350]], ['Wide', 'wide', [1200, 630]]] as const) {
+      await dialog.getByRole('button', { name: new RegExp(`^${label}`) }).click();
+      await page.locator(`[data-testid="squad-card"][data-shape="${shape}"]`).waitFor();
+      expect(await img.evaluate((i: HTMLImageElement) => i.decode().then(() => [i.naturalWidth, i.naturalHeight])), `${what}: ${shape}`).toEqual(size);
+      const [file] = await Promise.all([page.waitForEvent('download'), dialog.getByRole('button', { name: 'Download PNG' }).click()]);
+      expect(file.suggestedFilename()).toMatch(/^dugout-[a-z0-9-]+\.png$/);
+      const png = readFileSync(await file.path());
+      expect(sizeOf(png), `${what}: ${shape} file`).toEqual(size);
+      if (process.env.CARD_SHOTS) writeFileSync(join(process.env.CARD_SHOTS, `${what}-${shape}-${width}.png`), png);
+      // the picture keeps its shape and stays in the dialog
+      const b = (await img.boundingBox())!;
+      expect(b.width / b.height, `${what}: ${shape} proportions`).toBeCloseTo(size[0] / size[1], 1);
+    }
+    // the rupee sign is in a file of its own: every one the card draws with must be here
+    expect(await page.evaluate(() => [600, 700].every(w => document.fonts.check(`${w} 40px Rajdhani`, 'Dugout ₹')))).toBe(true);
+    // everything at once, Close included (the frame draws its corners 1.5px outside itself)
+    expect(await dialog.evaluate(d => { const p = d.firstElementChild!; return p.scrollHeight - p.clientHeight; }), `${what}: dialog scrolls`).toBeLessThanOrEqual(2);
+    const box = (await dialog.boundingBox())!;
+    expect(box.x, `${what}: dialog left`).toBeGreaterThanOrEqual(0);
+    expect(box.x + box.width, `${what}: dialog right`).toBeLessThanOrEqual(width);
+    expect(box.y, `${what}: dialog top`).toBeGreaterThanOrEqual(0);
+    for (const b of await dialog.getByRole('button').all()) {
+      const r = (await b.boundingBox())!, label = `${what}: ${await b.textContent()}`;
+      expect(r.height, `${label} height`).toBeGreaterThanOrEqual(44);
+      expect(r.y + r.height, `${label} on screen`).toBeLessThanOrEqual(height);
+    }
+    if (process.env.CARD_SHOTS) await page.screenshot({ path: join(process.env.CARD_SHOTS, `dialog-${what}-${width}.png`) });
+    await dialog.getByRole('button', { name: 'Copy as text' }).click();
+    const text = await page.evaluate(() => navigator.clipboard.readText());
+    expect(text.length, `${what}: message`).toBeLessThan(600);
+    expect(text, what).toMatch(/Ranked|Expected/);
+    return dialog;
+  }
+
+  const phone = { hasTouch: true, isMobile: true, deviceScaleFactor: 2 };
+  it.each([[390, 844, true], [360, 640, true], [1366, 768, false], [1024, 768, false]] as const)('%i × %i: drawn after an auction, a draft and a career season', async (width, height, touch) => {
+    const context = await browser.newContext({ viewport: { width, height }, permissions: ['clipboard-read', 'clipboard-write'], ...(touch ? phone : {}) });
+    try {
+      // a phone's share sheet, noting what it was given
+      if (touch) await context.addInitScript(() => {
+        const w = window as unknown as { shared: unknown[] };
+        w.shared = [];
+        Object.assign(navigator, { canShare: () => true, share: async (d: ShareData) => { w.shared.push(...d.files!.map(f => [f.type, f.size > 20_000, navigator.userActivation.isActive])); } });
+      });
+      const page = await context.newPage(), errors: string[] = [];
+      page.setDefaultTimeout(10_000);
+      page.on('pageerror', e => errors.push(e.message));
+      // one kind of auction a size, so all of them are drawn on a phone or a laptop
+      const season = ({ 390: 2027, 360: 2011, 1366: 9000, 1024: 2018 } as Record<number, number>)[width]!;
+      await results(page, season);
+      // your own squad has its button at the top; skipping everything left it short, so draw the favourites' instead
+      await page.getByRole('button', { name: 'Share squad' }).first().waitFor({ timeout: 30_000 });
+      expect(await page.getByRole('button', { name: 'Share squad' }).count()).toBe(2);
+      await page.getByRole('button', { name: /^Show / }).first().click();
+      const dialog = await check(page, String(season), width, height);
+      if (touch) {
+        await dialog.getByRole('button', { name: 'Share image' }).click();
+        expect(await page.evaluate(() => (window as unknown as { shared: unknown[] }).shared)).toEqual([['image/png', true, true]]);
+      } else {
+        expect(await dialog.getByRole('button', { name: 'Share image' }).count()).toBe(0);
+        await dialog.getByRole('button', { name: 'Copy image' }).click();
+        await page.getByText('Image copied').waitFor();
+        expect(await page.evaluate(() => navigator.clipboard.read().then(x => x[0]!.types))).toContain('image/png');
+      }
+      await page.keyboard.press('Escape');
+      await dialog.waitFor({ state: 'detached' });
+      for (const stage of ['done', 'season'] as const) {
+        await page.goto(`${url}/career`);
+        await put(page, all[stage]);
+        await page.goto(`${url}/career?slot=1`);
+        await check(page, `career-${stage}`, width, height);
+      }
+      expect(errors).toEqual([]);
+    } finally { await context.close(); }
+  }, 90_000);
 });

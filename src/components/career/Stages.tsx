@@ -4,11 +4,14 @@
 import { useState } from 'react';
 import { LAST_REAL, capOf, teamOf } from '../../career/rules';
 import { squadOf } from '../../career/career';
+import { careerCard } from '../../career/card';
 import type { Career, CareerSeason, MatchLine } from '../../career/types';
-import type { PlayerId } from '../../engine/types';
+import { getSeasonModel } from '../../data/load';
+import type { PlayerId, SeasonData } from '../../engine/types';
 import { money } from '../../lib/format';
 import { teamFill } from '../../lib/teamInk';
 import { GeneratedTag, usePlayerCard } from '../PlayerSheet';
+import { ShareSquad } from '../ShareSquad';
 import { BRow, BTable, FramePanel, SectionTitle, cx } from '../ui';
 import { inkOf } from './parts';
 
@@ -23,7 +26,8 @@ function Name({ c, id, name, className }: { c: Career; id: PlayerId; name: strin
 
 // ---------- after the auction ----------
 
-export function SquadStage({ c }: { c: Career }) {
+/** `data`: this year as a season, with everyone's squads (rosterSeason). */
+export function SquadStage({ c, data }: { c: Career; data: SeasonData }) {
   const [pick, setPick] = useState(c.club);
   const team = teamOf(c, pick), squad = squadOf(c, pick);
   const late = new Set((c.late ?? []).filter(x => x.club === pick).map(x => x.id));
@@ -31,6 +35,7 @@ export function SquadStage({ c }: { c: Career }) {
   return (
     <>
       <h1 className="mt-6 text-[36px] font-bold leading-[0.95] lg:text-[54px]">Your squad for {c.year}</h1>
+      <ShareSquad key={pick} card={careerCard(c, data, getSeasonModel(data.season).stats, pick)} own={pick === c.club} className="mt-4 w-full sm:w-auto" />
       <div className="mt-4 flex flex-wrap gap-1.5" role="tablist" aria-label="Franchise">
         {c.teams.map(t => (
           <button key={t.club} role="tab" aria-selected={t.club === pick} onClick={() => setPick(t.club)}
@@ -132,7 +137,7 @@ function Mine({ c, s }: { c: Career; s: CareerSeason }) {
   );
 }
 
-export function SeasonStage({ c }: { c: Career }) {
+export function SeasonStage({ c, data }: { c: Career; data: SeasonData }) {
   const s = c.season!, me = teamOf(c).id;
   const champ = c.teams.find(t => t.id === s.champion)!, f = teamFill(champ.colors);
   const mine = s.matches.filter(m => m.home === me || m.away === me);
@@ -143,6 +148,7 @@ export function SeasonStage({ c }: { c: Career }) {
         <p className="text-sm font-bold lg:text-base">IPL {c.year} champions{s.champion === me ? ' · that’s you' : ''}</p>
         <h1 className="text-[36px] font-bold leading-[0.95] lg:text-[60px]">{champ.name}</h1>
       </FramePanel>
+      <ShareSquad card={careerCard(c, data, getSeasonModel(data.season).stats)} own className="mt-4 w-full sm:w-auto" />
       <section className="mt-6" aria-label="Playoffs"><SectionTitle title="Playoffs" className="mb-3" /><Bracket c={c} playoffs={s.playoffs} /></section>
       <div className="mt-7 grid gap-6 lg:grid-cols-2 lg:items-start">
         <section aria-label="Standings">
