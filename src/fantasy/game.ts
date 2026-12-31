@@ -179,6 +179,12 @@ export class GameCore {
     const no = this.editable(match);
     if (no) return no;
     this.tick(); // the match may have opened this second
+    return this.enter(u, match, t);
+  }
+  /** The save itself, checked again: for many at once, after one tick. */
+  enter(u: string, match: string, t: Omit<MatchTeam, 'at'>): string | null {
+    const no = this.editable(match);
+    if (no) return no;
     const pool = this.pool(match);
     if (!pool) return 'This match isn’t open yet';
     const bad = matchTeamError(t, pool);

@@ -62,13 +62,23 @@ function Season({ mode, children }: { mode: Mode; children: ReactNode }) {
     return () => { on = false; };
   }, [mode]);
 
-  const take = useCallback((s: FeedState) => { clock.current = s.clock; skew.current = s.sent - Date.now(); setState(s); setOffline(false); }, []);
+  const round = useRef<number | undefined>(undefined);
+  const take = useCallback((s: FeedState) => {
+    // the practice season has started over: nothing on this page is true any more
+    if (round.current !== undefined && s.round !== round.current) { window.location.reload(); return; }
+    round.current = s.round;
+    clock.current = s.clock; skew.current = s.sent - Date.now(); setState(s); setOffline(false);
+  }, []);
   useEffect(() => {
     let ws: WebSocket | null = null, over = false, tries = 0, timer: ReturnType<typeof setTimeout> | undefined, heard = 0;
     const got = (m: FeedMsg) => {
       if (m.t === 'state') { take(m.state); setCards(c => ({ ...c, ...Object.fromEntries(m.cards.map(x => [x.match, { ...c[x.match], card: x }])) })); }
       else if (m.t === 'match') { setState(s => s && { ...s, matches: { ...s.matches, [m.id]: m.line } }); setCards(c => ({ ...c, [m.id]: { card: m.card, line: m.line, changes: m.changes } })); }
-      else { clock.current = m.clock; setState(s => s && { ...s, clock: m.clock }); }
+      else {
+        clock.current = m.clock; setState(s => s && { ...s, clock: m.clock });
+        // it stopped for want of company, but somebody is here: coming back in starts it again
+        if (m.clock.paused && document.visibilityState === 'visible') ws?.close();
+      }
     };
     const open = () => {
       if (over) return;
@@ -89,7 +99,10 @@ function Season({ mode, children }: { mode: Mode; children: ReactNode }) {
       if (ws?.readyState !== WebSocket.OPEN || document.visibilityState !== 'visible') return;
       if (Date.now() - heard > 100_000) ws.close(); else ws.send('ping');
     }, 40_000);
-    const back = () => { if (document.visibilityState === 'visible' && ws?.readyState !== WebSocket.OPEN && ws?.readyState !== WebSocket.CONNECTING) { tries = 0; open(); } };
+    const back = () => {
+      if (document.visibilityState === 'visible' && clock.current.paused && ws?.readyState === WebSocket.OPEN) { ws.close(); return; }
+      if (document.visibilityState === 'visible' && ws?.readyState !== WebSocket.OPEN && ws?.readyState !== WebSocket.CONNECTING) { tries = 0; open(); }
+    };
     document.addEventListener('visibilitychange', back);
     window.addEventListener('online', back);
     return () => { over = true; clearTimeout(timer); clearInterval(beat); ws?.close(); document.removeEventListener('visibilitychange', back); window.removeEventListener('online', back); };

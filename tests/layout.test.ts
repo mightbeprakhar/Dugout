@@ -1,6 +1,7 @@
 // The auction screen in a real browser at laptop sizes: Bid and Pass on screen without scrolling, and a
 // readable name on the lot card. Then every career screen, on phones too: the next step always in reach.
-// And the squad card, drawn, shared and saved from the results of every kind of game. Needs a production build: npm run test:layout builds, then runs this.
+// And the squad card, drawn, shared and saved from the results of every kind of game. And fantasy, in a practice
+// season run inside the test. Needs a production build: npm run test:layout builds, then runs this.
 import { spawn, type ChildProcess } from 'node:child_process';
 import { existsSync } from 'node:fs';
 import { createServer } from 'node:net';
@@ -14,6 +15,9 @@ import { finishAuction, newCareer, nextYear, playSeason, retain, review, runAuct
 import { realYear } from '../src/career/rules';
 import { baseSeason, type Real } from '../src/career/season';
 import type { Career } from '../src/career/types';
+import { randomMatchTeam, randomSeasonTeam } from '../src/fantasy/practice';
+import { HOUR, MIN } from '../src/fantasy/time';
+import { World } from './helpers/practice';
 
 const ROOT = join(import.meta.dirname, '..');
 const SIZES = [[1024, 768], [1180, 800], [1280, 720], [1366, 768], [1440, 900]] as const;
@@ -293,4 +297,126 @@ describe('squad card', () => {
       expect(errors).toEqual([]);
     } finally { await context.close(); }
   }, 90_000);
+});
+
+describe('fantasy', () => {
+  const PROMISE = 'Free to play. No money, no prizes.', phone = { hasTouch: true, isMobile: true, deviceScaleFactor: 2 };
+  const enter = (page: Page, who: { token: string; me: unknown }) => page.addInitScript(w => localStorage.setItem('dugout:fantasy', w), JSON.stringify(who));
+  let world: World, me: ReturnType<World['person']>, league: string, waiting: string, live: string, open: string, fixed: string;
+
+  // a dozen days in: matches played, corrected, being played and still to pick for, and an auction league under way
+  beforeAll(async () => {
+    world = new World();
+    const rng = { rngState: 5 };
+    await world.to(world.now + MIN);
+    me = world.person('Layout Tester Name');
+    const say = async (b: Record<string, unknown>) => { const r = await world.ask(b, me.token) as Record<string, unknown>; if (r.error) throw new Error(`${b.op}: ${r.error}`); return r; };
+    await say({ op: 'saveSeason', ...randomSeasonTeam(rng, world.game.season.pool())!, boost: null });
+    league = ((await say({ op: 'leagueNew', kind: 'auction', name: 'The Long League Name', squad: 16 })).league as { code: string }).code;
+    await say({ op: 'auctionOpen', code: league });
+    world.auction(league);
+    waiting = ((await say({ op: 'leagueNew', kind: 'auction', name: 'Not yet', squad: 15 })).league as { code: string }).code;
+    await say({ op: 'leagueNew', kind: 'match', name: 'Match friends' });
+    const saved = new Set<string>(), target = world.game.fixtures.find(f => f.start > world.now + 12 * 24 * HOUR)!;
+    for (;;) {
+      for (const f of world.game.fixtures) if (!saved.has(f.id) && !world.game.editable(f.id) && f.start < target.start + MIN) { await say({ op: 'saveMatch', match: f.id, ...randomMatchTeam(rng, world.game.pool(f.id)!)! }); saved.add(f.id); }
+      const next = world.now + 12 * HOUR;
+      if (next >= target.start + 2 * HOUR) break;
+      await world.to(next);
+    }
+    await world.to(target.start + 2 * HOUR);
+    live = target.id;
+    open = world.game.fixtures.find(f => f.start > world.now && !world.game.editable(f.id))!.id;
+    fixed = world.game.fixtures.find(f => world.game.results.get(f.id)?.fixed)!.id;
+  }, 60_000);
+
+  /** Nothing pushes the page sideways, every control is a full touch target, and the promise is at the foot. */
+  async function fits(page: Page, what: string, width: number) {
+    await page.evaluate(() => document.fonts.ready);
+    await page.waitForTimeout(250);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth), `${what}: sideways`).toBeLessThanOrEqual(width);
+    expect(await page.getByText(PROMISE).count(), `${what}: promise`).toBe(1);
+    if (width < 600) {
+      const small = await page.evaluate(() => [...document.querySelectorAll('main button, header button, nav a, main select, main input, [role=dialog] button')].filter(b => { const x = b.getBoundingClientRect(); return x.width > 0 && x.height > 0 && x.height < 43.5 && !b.closest('p'); }).map(b => b.getAttribute('aria-label') ?? b.textContent));
+      expect(small, `${what}: small controls`).toEqual([]);
+    }
+    if (process.env.FANTASY_SHOTS) await page.screenshot({ path: join(process.env.FANTASY_SHOTS, `${width}-${what}.png`) });
+  }
+
+  it.each([[390, 844], [360, 640], [1024, 768], [1366, 768]] as const)('%i × %i: every page fits, with the next step in reach', async (width, height) => {
+    const context = await browser.newContext({ viewport: { width, height }, ...(width < 600 ? phone : {}) });
+    try {
+      const page = await context.newPage(), errors: string[] = [];
+      page.setDefaultTimeout(10_000);
+      page.on('pageerror', e => errors.push(e.message));
+      await world.serve(page);
+      await enter(page, { token: me.token, me: me.me });
+      const go = (path: string) => page.goto(`${url}/fantasy${path}${path.includes('?') ? '&' : '?'}mode=practice`), tab = (n: string) => page.getByRole('tab', { name: n, exact: true }).click();
+
+      await go(''); await page.getByText(/^Points updated/).first().waitFor(); await page.getByRole('complementary', { name: 'Practice season' }).waitFor(); await fits(page, 'matches', width);
+      await go(`/match?m=${open}`); await page.getByText(/^Teams lock in/).waitFor();
+      await page.getByRole('button', { name: 'Finish it for me' }).or(page.getByRole('button', { name: 'Pick for me' })).first().click();
+      await inReach(page, 'match-eleven', page.getByRole('button', { name: 'Captain ›' }), width, height); await fits(page, 'match-eleven', width);
+      await page.getByRole('button', { name: 'Captain ›' }).click(); await inReach(page, 'match-captain', page.getByRole('button', { name: 'Bench ›' }), width, height); await fits(page, 'match-captain', width);
+      await page.getByRole('button', { name: 'Bench ›' }).click(); await inReach(page, 'match-bench', page.getByRole('button', { name: /^Save/ }).last(), width, height); await fits(page, 'match-bench', width);
+      await go(`/match?m=${live}`); await page.getByText(/^Points updated/).waitFor(); await page.getByText(/^Rank \d/).waitFor(); await fits(page, 'live-team', width);
+      await page.getByRole('button', { name: /how the points|points/i }).first().click(); await page.getByRole('dialog').waitFor(); await fits(page, 'live-breakdown', width); await page.keyboard.press('Escape');
+      await tab('Table'); await page.getByText('Bot Yorker', { exact: true }).waitFor(); await fits(page, 'live-table', width);
+      await tab('Points'); await fits(page, 'live-points', width);
+      await go(`/match?m=${fixed}`); await page.getByText('Points corrected after the match').waitFor(); await fits(page, 'corrected', width);
+
+      await go('/season'); await page.getByRole('button', { name: /^Take .* out$/ }).first().waitFor(); await fits(page, 'season-team', width);
+      await tab('Points'); await page.getByRole('button', { name: 'Previous gameweek' }).waitFor(); await fits(page, 'season-points', width);
+      await tab('Table'); await fits(page, 'season-table', width);
+      await go('/leagues'); await page.getByText('The Long League Name').waitFor(); await fits(page, 'leagues', width);
+      await page.getByRole('button', { name: 'Start a league' }).click(); await fits(page, 'leagues-new', width);
+      await go(`/league?code=${waiting}`); await page.getByRole('button', { name: /auction/i }).first().waitFor(); await fits(page, 'league-waiting', width);
+      await go(`/league?code=${league}`);
+      for (const t of ['Table', 'Trades', 'Players', 'My team']) { await tab(t); await fits(page, `league-${t.toLowerCase().replace(' ', '-')}`, width); }
+      await go('/me'); await page.getByRole('heading').first().waitFor(); await fits(page, 'me', width);
+      await go('/rules'); await fits(page, 'rules', width);
+      expect(errors).toEqual([]);
+    } finally { await context.close(); }
+  }, 90_000);
+
+  it('a match goes from countdown to locked, live, provisional and corrected on an open page', async () => {
+    const w = new World(), f = w.replay.matches.find(x => `m${x.no}` === fixed)!; // the same season, so the same match is corrected
+    await w.to(f.start - 3 * HOUR);
+    const who = w.person('Watcher'), context = await browser.newContext({ viewport: { width: 390, height: 844 }, ...phone });
+    try {
+      const page = await context.newPage();
+      page.setDefaultTimeout(10_000);
+      await w.serve(page);
+      await enter(page, { token: who.token, me: who.me });
+      await page.goto(`${url}/fantasy/match?m=${fixed}&mode=practice`);
+      await page.getByText(/^Teams lock in/).waitFor();
+      await page.getByRole('button', { name: 'Pick for me' }).click();
+      await page.getByRole('button', { name: 'Captain ›' }).click(); await page.getByRole('button', { name: 'Bench ›' }).click();
+      await page.getByRole('button', { name: /^Save/ }).last().click();
+      await page.getByRole('button', { name: 'Change the team' }).waitFor();
+      const team = w.game.matchTeam(who.me.id, fixed);
+      await w.to(f.start + 1); await page.getByText('Teams are locked. Points start with the first scorecard').waitFor();
+      expect(await page.getByRole('button', { name: 'Change the team' }).count()).toBe(0);
+      await w.to(f.start + 90 * MIN); await page.getByText(/^Points updated/).waitFor(); await page.getByText('Live', { exact: true }).waitFor();
+      await w.to(f.end + 30 * MIN); await page.getByText('Provisional', { exact: true }).waitFor();
+      await w.to(f.end + 24 * HOUR); await page.getByText('Points corrected after the match').waitFor(); await page.getByText('Corrected', { exact: true }).waitFor();
+      expect(w.game.locked(fixed).find(t => t.u === who.me.id)).toMatchObject({ p: team!.p, c: team!.c, v: team!.v });
+    } finally { await context.close(); }
+  }, 60_000);
+
+  it('is on the home page, and the practice season is one tap further', async () => {
+    const context = await browser.newContext({ viewport: { width: 390, height: 844 }, ...phone });
+    try {
+      const page = await context.newPage();
+      page.setDefaultTimeout(10_000);
+      await world.serve(page);
+      await page.goto(url);
+      await page.getByRole('link', { name: /^Fantasy/ }).click();
+      await page.waitForURL('**/fantasy');
+      await page.getByText(PROMISE).waitFor();
+      await page.getByRole('link', { name: /^Practice season/ }).click();
+      await page.getByRole('complementary', { name: 'Practice season' }).waitFor();
+      await page.getByText('Live', { exact: true }).first().waitFor();
+    } finally { await context.close(); }
+  }, 30_000);
 });

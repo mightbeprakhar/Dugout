@@ -25,7 +25,9 @@
   "triggers": { "crons": ["*/10 * * * *"] },
   "vars": {
     // The live score API. Keep it "off" until CricketData.org has agreed in writing: docs/fantasy-feed.md.
-    "CRICKETDATA": "off"
+    "CRICKETDATA": "off",
+    // The practice season at /fantasy?mode=practice is open until this day. "off" closes it now.
+    "PRACTICE": "2027-03-27"
   },
   "observability": { "enabled": true }
 }

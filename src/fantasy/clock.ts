@@ -8,3 +8,6 @@ export const gameNow = (c: ClockState, real: number): number => c.at + (c.paused
 /** The real time at which the game's clock says `at`. */
 export const realAt = (c: ClockState, at: number): number => c.real + (at - c.at) / c.speed;
 export const setPaused = (c: ClockState, paused: boolean, real: number): ClockState => ({ at: gameNow(c, real), real, speed: c.speed, paused });
+
+/** The practice season: an hour of it is a minute, a match is over in four, and the season in a day and a bit. */
+export const SPEED = 60;

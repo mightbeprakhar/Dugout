@@ -1,7 +1,7 @@
 'use client';
 // /fantasy/admin: the feed's state, the call budget, players no source could place, fixtures, and scorecards by hand.
 
-import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
+import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { ask, failed, fantasyUrl } from '../../client/fantasyApi';
 import type { FeedCore, Kept } from '../../fantasy/feed';
 import type { Report } from '../../fantasy/accounts';
@@ -9,6 +9,7 @@ import { WHY, type Why } from '../../fantasy/reports';
 import { byName } from '../../fantasy/names';
 import { istDate } from '../../fantasy/time';
 import type { Card, CardPlayer, FantasyPlayer, Fixture, Mode } from '../../fantasy/types';
+import players2026 from '../../../data/fantasy/players-2026.json';
 import players2027 from '../../../data/fantasy/players-2027.json';
 import { Backdrop } from '../Backdrop';
 import { Button, FramePanel, HeaderBar, SectionTitle, Wordmark, cx } from '../ui';
@@ -65,7 +66,7 @@ export function FeedAdmin() {
             <Row k="Matches">{st.fixtures.length} in the list, {Object.values(st.cards).filter(c => c.status === 'final').length} final, {Object.values(st.cards).filter(c => c.fixed).length} corrected</Row>
             <Row k="Watching now">{st.sockets}</Row>
           </dl>
-          <Button className="mt-3" onClick={() => void send({ op: 'recheck' })}>Check Cricsheet now</Button>
+          <div className="mt-3 flex flex-wrap gap-2"><Button onClick={() => void send({ op: 'recheck' })}>Check Cricsheet now</Button>{mode === 'practice' && <Button onClick={() => { if (window.confirm('Start the practice season over? Everybody’s practice teams and leagues go.')) void send({ op: 'restart' }); }}>Start over</Button>}</div>
         </Panel>
 
         <Panel title="Call budget" sub={`${st.day.used} of ${st.plan.limit.toLocaleString('en-IN')} calls used today (UTC)`}>
@@ -97,6 +98,7 @@ export function FeedAdmin() {
 
 function Page({ children, note, mode, onMode }: { children: ReactNode; note: string; mode: Mode; onMode: (m: Mode) => void }) {
   return (
+    <Everyone.Provider value={(mode === 'practice' ? players2026 : players2027) as FantasyPlayer[]}>
     <div className="min-h-dvh pb-10">
       <Backdrop />
       <HeaderBar home={<Wordmark href="/" label="Dugout home" />} sub={['Fantasy', 'Feed and scorecards']} sticky>
@@ -107,6 +109,7 @@ function Page({ children, note, mode, onMode }: { children: ReactNode; note: str
         {children}
       </main>
     </div>
+    </Everyone.Provider>
   );
 }
 const Panel = ({ title, sub, children }: { title: string; sub?: string; children: ReactNode }) => <FramePanel as="section" className="min-w-0 p-4 lg:p-5"><SectionTitle title={title} sub={sub} className="mb-3" />{children}</FramePanel>;
@@ -151,9 +154,11 @@ function Plan({ st, send }: { st: Status; send: Send }) {
   );
 }
 
-const everyone = players2027 as FantasyPlayer[];
+/** The season being looked at has its own players. */
+const Everyone = createContext<FantasyPlayer[]>(players2027 as FantasyPlayer[]);
+const useEveryone = () => useContext(Everyone);
 function PlayerSelect({ team, value, onChange, label }: { team?: string; value: string; onChange: (id: string) => void; label: string }) {
-  const list = useMemo(() => everyone.filter(p => !team || p.team === team).sort((a, b) => a.name.localeCompare(b.name)), [team]);
+  const everyone = useEveryone(), list = useMemo(() => everyone.filter(p => !team || p.team === team).sort((a, b) => a.name.localeCompare(b.name)), [everyone, team]);
   return <select value={value} aria-label={label} onChange={e => onChange(e.target.value)} className={cx(FIELD, 'min-w-0')}><option value="">Pick a player</option>{list.map(p => <option key={p.id} value={p.id}>{p.name} ({p.team})</option>)}</select>;
 }
 function Gap({ gap, send }: { gap: Status['gaps'][number]; send: Send }) {
@@ -167,6 +172,7 @@ function Gap({ gap, send }: { gap: Status['gaps'][number]; send: Send }) {
   );
 }
 function AddPlayer({ send }: { send: Send }) {
+  const everyone = useEveryone();
   const [p, setP] = useState({ id: '', name: '', team: 'CSK', role: 'BAT', os: false, rating: '60', cs: '' });
   const set = (x: Partial<typeof p>) => setP(o => ({ ...o, ...x }));
   return (
@@ -187,6 +193,7 @@ function AddPlayer({ send }: { send: Send }) {
 }
 
 function Fixtures({ st, send }: { st: Status; send: Send }) {
+  const everyone = useEveryone();
   const [text, setText] = useState(''), [edit, setEdit] = useState<Fixture | null>(null), [start, setStart] = useState('');
   const later = st.fixtures.filter(f => f.start > st.now);
   return (
@@ -216,6 +223,7 @@ const EMPTY = { bat: { runs: 0, balls: 0, fours: 0, sixes: 0, out: false }, bowl
 
 /** A whole scorecard by hand: the XIs, then each player's numbers. */
 function Scorecard({ st, send, read }: { st: Status; send: Send; read: (id: string) => Promise<Card | null> }) {
+  const everyone = useEveryone();
   const [card, setCard] = useState<Card | null>(null), [open, setOpen] = useState('');
   const started = st.fixtures.filter(f => f.home && f.away && f.start < st.now + 3600_000).reverse();
   const fx = card && st.fixtures.find(f => f.id === card.match);

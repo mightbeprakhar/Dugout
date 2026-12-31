@@ -91,7 +91,12 @@ Solo only, and entirely in the browser: the room server knows nothing about it. 
 - A match is a `Card` (`types.ts`): what a scorecard shows, whichever source it came from. `cricsheet.ts` and `cricketdata.ts` both make one.
 - `feed.ts` is the feed: `tick()` does what is due and says when to call it again. `budget.ts` decides when the live API is called and never passes the day's limit; `finals.ts` reads Cricsheet's download; `names.ts` matches players and never guesses.
 - The live API (CricketData.org) is **off** and stays off until they agree in writing: docs/fantasy-feed.md. It needs both `"CRICKETDATA": "on"` in wrangler.jsonc and the key. Browsers never call a score API.
-- `replay.ts` plays IPL 2026 again from Cricsheet, standing in for both sources in their own formats.
+- `replay.ts` plays IPL 2026 again from Cricsheet, standing in for both sources in their own formats. `practice.ts` makes a season of it: the ×60 clock (`clock.ts`), stopping when nobody is there, starting over, and the hundred bots.
+- `game.ts` is everything people do: one `GameCore` a season, with match contests in it, `season.ts` (season-long), `auction.ts` (auction leagues, on the room engine) and `leagues.ts`. `api.ts` is every request a browser can make; it checks who, how often, and the time. Every save is validated again in the core, by the same functions the screens use (`squad.ts`, `season.ts`).
+- Locks compare the server's season time with the scheduled start at the moment of the save. Nothing depends on a tick having run.
+- `accounts.ts` keeps people once for both seasons, in the live object; the practice one asks it who a token is.
+- Two Durable Objects a season (`live`, `practice`): `Feed` (scores, sockets) and `Fantasy` (teams, tables). `SqlStore` keeps rows it has read in memory, so nothing else may write to its table.
+- Load, limits and setup: docs/fantasy.md. A page must not poll: 5,000 people a day only just fit the free plan.
 - `npm run data:fantasy` builds data/fantasy from the season data.
 
 ## Room model

@@ -213,6 +213,10 @@ export class SeasonGame {
 
   save(u: string, t: Eleven, boost: Boost | null): string | null {
     this.g.tick(); // a gameweek that has just locked is copied before anything here changes
+    return this.enter(u, t, boost);
+  }
+  /** The save itself: for many at once, after one tick. */
+  enter(u: string, t: Eleven, boost: Boost | null): string | null {
     const w = this.open();
     if (!w) return 'The season is over';
     const had = this.team(u), side = this.error(t, had, boost, w, this.pool());

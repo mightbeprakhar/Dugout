@@ -45,7 +45,8 @@ export function phaseOf(f: Fixture, l: MatchLine | undefined, now: number, opens
   if (l?.fixed) return 'fixed';
   if (s === 'final') return 'final';
   if (s === 'done') return 'done';
-  if (s === 'live' && now >= f.start) return 'live'; // nothing locks before the scheduled start, so nothing is live before it
+  // nothing locks before the scheduled start, so nothing is live before it, nor until the first scorecard has a ball in it
+  if (s === 'live' && now >= f.start && l?.innings.some(i => i.balls > 0)) return 'live';
   if (now >= f.start) return 'locked';
   return f.home && f.away && now >= f.start - opens ? 'open' : 'soon';
 }

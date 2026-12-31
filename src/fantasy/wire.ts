@@ -28,6 +28,9 @@ export interface FeedState {
   matches: Record<string, MatchLine>;
   /** Players signed or moved since the season's file was made. */
   players: FantasyPlayer[];
+  /** The practice season: which time round this is, and when (by its clock) it starts over. */
+  round?: number;
+  again?: number;
 }
 
 export type FeedMsg =

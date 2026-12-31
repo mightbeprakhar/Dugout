@@ -19,11 +19,15 @@ import players2027 from '../data/fantasy/players-2027.json';
 import { Accounts, Limiter, type Me } from '../src/fantasy/accounts';
 import { answer, read, type Answer } from '../src/fantasy/api';
 import { GameCore, type SyncMsg } from '../src/fantasy/game';
+import players2026 from '../data/fantasy/players-2026.json';
+import replay2026 from '../data/fantasy/replay-2026.json';
 import { REAL, gameNow, realAt, type ClockState } from '../src/fantasy/clock';
 import { cricketData } from '../src/fantasy/cricketdata';
 import { FeedCore } from '../src/fantasy/feed';
 import { Google } from '../src/fantasy/google';
 import { cricsheet } from '../src/fantasy/finals';
+import { idle, isOverDue, playBots, practiceOpen, practiceClock, restartAt } from '../src/fantasy/practice';
+import { Replay } from '../src/fantasy/replay';
 import type { FantasyPlayer, Mode, NameGap } from '../src/fantasy/types';
 import { lineOf, type FeedMsg, type FeedState } from '../src/fantasy/wire';
 import type { RoomResult, RoomSetup } from '../src/fantasy/auction';
@@ -37,6 +41,8 @@ export interface FantasyEnv {
   AuctionRoom: DurableObjectNamespace<AuctionRoom>;
   /** wrangler.jsonc. Anything but "on" keeps the live API off, whatever the secrets say (docs/fantasy-feed.md). */
   CRICKETDATA?: string;
+  /** wrangler.jsonc. The day the practice season (IPL 2026 again, on a fast clock) closes, or "off". */
+  PRACTICE?: string;
   /** Worker secrets: npx wrangler secret put <name>. */
   CRICKETDATA_KEY?: string;
   FANTASY_ADMIN_KEY?: string;
@@ -44,32 +50,85 @@ export interface FantasyEnv {
   GOOGLE_CLIENT_ID?: string;
 }
 
-const MODES: Mode[] = ['live'];
+/** The practice season makes way for the real one: they share one free allowance. No date: it stays open. */
+const modes = (env: FantasyEnv): Mode[] => (practiceOpen(env.PRACTICE, Date.now()) ? ['live', 'practice'] : ['live']);
 const SOON = 1000;
+const playersOf = (m: Mode) => (m === 'practice' ? players2026 : players2027) as FantasyPlayer[];
+/** An object doesn't always know its own name when an alarm wakes it, so it writes it down. */
+function modeOf(ctx: DurableObjectState, store: SqlStore): Mode {
+  const kept = store.get<Mode>('mode'), named = ctx.id.name as Mode | undefined;
+  if (named && named !== kept) store.set('mode', named);
+  return named ?? kept ?? 'live';
+}
 
 export class Feed extends DurableObject<FantasyEnv> {
   core: FeedCore;
   store: SqlStore;
   mode: Mode;
   clock: ClockState;
+  /** The practice season: IPL 2026's matches, and how many times it has been round. */
+  replay: Replay | null = null;
+  round: number;
+  private visit = 0;
 
   constructor(ctx: DurableObjectState, env: FantasyEnv) {
     super(ctx, env);
     this.store = new SqlStore(ctx.storage.sql);
-    this.mode = (ctx.id.name as Mode | undefined) ?? this.store.get<Mode>('mode') ?? 'live';
-    this.clock = this.store.get<ClockState>('clock') ?? REAL;
-    // both the switch and the key: a key alone never starts the live API
-    const on = env.CRICKETDATA === 'on' && !!env.CRICKETDATA_KEY;
-    this.core = new FeedCore({
-      store: this.store, now: () => this.now(), players: players2027 as FantasyPlayer[],
-      live: on ? cricketData(env.CRICKETDATA_KEY!, (...a) => fetch(...a)) : null,
-      final: cricsheet((...a) => fetch(...a)),
-      onChange: w => this.changed(w),
-    });
+    this.mode = modeOf(ctx, this.store);
+    this.clock = this.store.get<ClockState>('clock') ?? (this.mode === 'practice' ? { ...practiceClock(Date.now()), paused: true } : REAL);
+    this.round = this.store.get<number>('round') ?? 1;
+    this.core = this.make();
     ctx.setWebSocketAutoResponse(new WebSocketRequestResponsePair('ping', 'pong')); // answered without waking up
   }
 
+  private make(): FeedCore {
+    const env = this.env, base = { store: this.store, now: () => this.now(), players: playersOf(this.mode), onChange: (w: { match?: string }) => this.changed(w) };
+    if (this.mode === 'practice') {
+      this.replay = new Replay(replay2026, base.players, base.now, `practice ${this.round}`);
+      const core = new FeedCore({ ...base, live: this.replay.live(), final: this.replay.final() });
+      // the smallest plan, so the budget has something to do
+      if (core.settings.series !== 'practice') core.setSettings({ limit: 100, cost: 1, series: 'practice' });
+      return core;
+    }
+    // both the switch and the key: a key alone never starts the live API
+    const on = env.CRICKETDATA === 'on' && !!env.CRICKETDATA_KEY;
+    return new FeedCore({ ...base, live: on ? cricketData(env.CRICKETDATA_KEY!, (...a) => fetch(...a)) : null, final: cricsheet((...a) => fetch(...a)) });
+  }
+
   now(): number { return gameNow(this.clock, Date.now()); }
+
+  // ---------- the practice season's clock ----------
+
+  /** Someone is here: the clock runs. */
+  private async here(): Promise<void> {
+    if (this.mode !== 'practice') return;
+    this.visit = Date.now();
+    await this.setClock(idle(this.clock, this.visit, this.visit));
+  }
+  private async setClock(c: ClockState): Promise<void> {
+    if (c === this.clock) return;
+    this.clock = c;
+    this.store.set('clock', c);
+    this.store.set('unsent', { ...this.store.get<object>('unsent'), all: true, cards: this.store.get<{ cards: string[] }>('unsent')?.cards ?? [] });
+    this.toAll({ t: 'clock', clock: c });
+    this.ctx.waitUntil(this.tellGame());
+    if (!c.paused) await this.wake();
+  }
+  /** When a page was last open and in view: they ping while they are, and that is answered without waking this up. */
+  private lastSeen(): number {
+    return Math.max(this.visit, ...this.ctx.getWebSockets().map(ws => this.ctx.getWebSocketAutoResponseTimestamp(ws)?.getTime() ?? (ws.deserializeAttachment() as number | null) ?? 0));
+  }
+  /** From the first match again. Teams, leagues and tables go; people keep their names. */
+  private restart(): void {
+    this.round++;
+    this.store.clear(['mode']);
+    this.store.set('round', this.round);
+    this.clock = practiceClock(Date.now());
+    this.store.set('clock', this.clock);
+    this.core = this.make();
+    this.store.set('unsent', { all: true, cards: [] });
+    this.toAll({ t: 'state', state: this.state(), cards: [] });
+  }
 
   private changed(w: { match?: string }): void {
     const due = this.store.get<{ all?: true; cards: string[] }>('unsent') ?? { cards: [] };
@@ -87,7 +146,7 @@ export class Feed extends DurableObject<FantasyEnv> {
       await gameOf(this.env, this.mode).sync({
         ...(due.all ? { fixtures: this.core.fixtures, players: this.core.changedPlayers() } : {}),
         cards: due.cards.map(id => { const k = this.core.kept(id)!; return { card: k.card, ...(k.fixed ? { fixed: k.fixed } : {}) }; }),
-      }, this.clock);
+      }, this.clock, this.round);
       // more may have changed meanwhile: then all of it goes again, which does no harm
       if (JSON.stringify(this.store.get('unsent')) === JSON.stringify(due)) this.store.del('unsent');
     } catch (e) { console.error('fantasy sync', e); }
@@ -102,6 +161,7 @@ export class Feed extends DurableObject<FantasyEnv> {
       mode: this.mode, clock: this.clock, sent: Date.now(), live: this.core.liveOn, fixtures: this.core.fixtures,
       matches: Object.fromEntries(Object.entries(this.core.cards()).map(([id, k]) => [id, lineOf(k)])),
       players: this.core.changedPlayers(),
+      ...(this.replay ? { round: this.round, again: restartAt(this.replay.matches) } : {}),
     };
   }
   /** The cards of matches being played: whoever joins now needs them at once. */
@@ -112,6 +172,11 @@ export class Feed extends DurableObject<FantasyEnv> {
   // ---------- the clock ----------
 
   async alarm(): Promise<void> {
+    if (this.replay) {
+      await this.setClock(idle(this.clock, this.lastSeen(), Date.now()));
+      if (this.clock.paused) return this.tellGame(); // whoever comes next starts it again
+      if (isOverDue(this.clock, this.replay.matches, Date.now())) this.restart();
+    }
     let next = this.now() + 60_000;
     await this.tellGame();
     try { next = await this.core.tick(); } catch (e) { console.error('feed', e); }
@@ -119,6 +184,7 @@ export class Feed extends DurableObject<FantasyEnv> {
   }
   /** The cron trigger: make sure an alarm is set, and that it isn't one that was missed. */
   async poke(): Promise<void> {
+    if (this.clock.paused) return;
     const at = await this.ctx.storage.getAlarm();
     if (at === null || at < Date.now() - 60_000) await this.ctx.storage.setAlarm(Date.now() + SOON);
   }
@@ -129,11 +195,16 @@ export class Feed extends DurableObject<FantasyEnv> {
   async fetch(): Promise<Response> {
     const { 0: client, 1: server } = new WebSocketPair();
     this.ctx.acceptWebSocket(server);
+    server.serializeAttachment(Date.now());
+    await this.here();
     server.send(JSON.stringify({ t: 'state', state: this.state(), cards: this.running() } satisfies FeedMsg));
     return new Response(null, { status: 101, webSocket: client });
   }
   webSocketMessage(ws: WebSocket): void { try { ws.close(1008, 'Nothing to say here'); } catch { /* closed */ } }
   webSocketClose(ws: WebSocket): void { try { ws.close(); } catch { /* closed */ } }
+
+  /** For whoever can't open a socket. */
+  async visitState(): Promise<FeedState> { await this.here(); return this.state(); }
 
   // ---------- the admin page ----------
 
@@ -150,6 +221,7 @@ export class Feed extends DurableObject<FantasyEnv> {
       case 'link': return after(c.link(x.source as NameGap['source'], String(x.ext), String(x.id)));
       case 'player': return no(c.addPlayer(x.player as FantasyPlayer));
       case 'recheck': c.recheck(); return after(null);
+      case 'restart': if (!this.replay) return { error: 'Only the practice season starts over' }; this.restart(); return after(null);
       default: return { error: 'Unknown action' };
     }
   }
@@ -169,14 +241,23 @@ export class Fantasy extends DurableObject<FantasyEnv> {
   constructor(ctx: DurableObjectState, env: FantasyEnv) {
     super(ctx, env);
     this.store = new SqlStore(ctx.storage.sql);
-    this.mode = (ctx.id.name as Mode | undefined) ?? 'live';
+    this.mode = modeOf(ctx, this.store);
     this.clock = this.store.get<ClockState>('clock') ?? REAL;
-    this.core = new GameCore({ store: this.store, now: () => gameNow(this.clock, Date.now()), mode: this.mode, players: players2027 as FantasyPlayer[] });
+    this.core = this.make();
     this.accounts = this.mode === 'live' ? new Accounts(this.store, () => Date.now()) : null;
     this.google = env.GOOGLE_CLIENT_ID ? new Google(env.GOOGLE_CLIENT_ID.trim(), u => fetch(u, { signal: AbortSignal.timeout(8000) })) : null;
   }
 
-  async sync(m: SyncMsg, clock: ClockState): Promise<void> {
+  private make(): GameCore { return new GameCore({ store: this.store, now: () => gameNow(this.clock, Date.now()), mode: this.mode, players: playersOf(this.mode) }); }
+
+  async sync(m: SyncMsg, clock: ClockState, round: number): Promise<void> {
+    if (this.mode === 'practice' && (this.store.get<number>('round') ?? round) !== round) {
+      // the practice season has started over, and so does everything here
+      this.store.clear(['mode']);
+      this.clock = clock;
+      this.core = this.make();
+    }
+    if (this.mode === 'practice' && this.store.get<number>('round') !== round) this.store.set('round', round);
     if (JSON.stringify(clock) !== JSON.stringify(this.clock)) { this.clock = clock; this.store.set('clock', clock); }
     this.core.sync(m);
     await this.arm();
@@ -185,6 +266,8 @@ export class Fantasy extends DurableObject<FantasyEnv> {
   /** Do what is due now, and wake up for what is next. */
   private async arm(): Promise<void> {
     const next = this.core.tick();
+    if (this.mode === 'practice' && this.core.fixtures.length) playBots(this.core, `round ${this.store.get<number>('round')}`);
+    if (this.clock.paused) return; // the Feed says when it runs again
     if (Number.isFinite(next)) await this.ctx.storage.setAlarm(Math.max(Date.now() + SOON, realAt(this.clock, next)));
   }
 
@@ -211,7 +294,7 @@ export class Fantasy extends DurableObject<FantasyEnv> {
   }
   /** The other seasons first: if one fails nothing has changed here, and doing it again there does no harm. */
   private async moveElsewhere(from: string, to: Me): Promise<string | null> {
-    try { for (const m of MODES) if (m !== this.mode) await gameOf(this.env, m).moved(from, to); return null; }
+    try { for (const m of modes(this.env)) if (m !== this.mode) await gameOf(this.env, m).moved(from, to); return null; }
     catch (e) { console.error('move', e); return 'That didn’t work. Try again'; }
   }
   moved(from: string, to: Me): void { this.known.clear(); this.core.meet(to); this.core.move(from, to.id); }
@@ -225,7 +308,7 @@ export class Fantasy extends DurableObject<FantasyEnv> {
     const was = a.user(id)?.name ?? '', r = a.settle(id, x.op === 'reportRename' ? String(x.name ?? '') : null);
     if (r && 'error' in r) return r;
     this.store.set('named', [{ at: Date.now(), u: id, was, to: r?.me.name ?? null }, ...log].slice(0, 200));
-    if (r) { this.named(r.me); for (const m of MODES) if (m !== this.mode) await gameOf(this.env, m).named(r.me); }
+    if (r) { this.named(r.me); for (const m of modes(this.env)) if (m !== this.mode) await gameOf(this.env, m).named(r.me); }
     return { ok: true };
   }
   private async openRoom(r: RoomSetup): Promise<string | null> {
@@ -279,12 +362,12 @@ export const gameOf = (env: FantasyEnv, mode: Mode) => env.Fantasy.get(env.Fanta
 /** Everything under /fantasy/. */
 export async function fantasy(request: Request, env: FantasyEnv, ctx: ExecutionContext): Promise<Response> {
   if (request.method === 'OPTIONS') return new Response(null, { status: 204, headers: CORS });
-  const url = new URL(request.url), [, , m, what] = url.pathname.split('/'), mode = MODES.find(x => x === m);
+  const url = new URL(request.url), [, , m, what] = url.pathname.split('/'), mode = modes(env).find(x => x === m);
   if (!mode) return json({ error: 'Not found' }, 404);
   const feed = feedOf(env, mode);
   if (request.method === 'GET') {
     if (what === 'live') return request.headers.get('upgrade') === 'websocket' ? feed.fetch(request) : json({ error: 'Expected a WebSocket' }, 426);
-    if (what === 'state') return cached(request, ctx, 10, () => feed.state());
+    if (what === 'state') return cached(request, ctx, 10, () => feed.visitState());
     if (what === 'card') { const id = url.searchParams.get('m') ?? ''; return /^m\d{1,3}$/.test(id) ? cached(request, ctx, 15, () => feed.card(id)) : json({ error: 'Not found' }, 404); }
   }
   if (request.method === 'GET' && what === 'read') return cached(request, ctx, url.searchParams.get('k') === 'pool' ? 60 : 20, () => gameOf(env, mode).read(url.search.slice(1, 300)) as Promise<unknown>);
@@ -309,4 +392,4 @@ export async function fantasy(request: Request, env: FantasyEnv, ctx: ExecutionC
   return json({ error: 'Not found' }, 404);
 }
 
-export const fantasyCron = (env: FantasyEnv): Promise<unknown> => Promise.all(MODES.map(m => feedOf(env, m).poke()));
+export const fantasyCron = (env: FantasyEnv): Promise<unknown> => Promise.all(modes(env).map(m => feedOf(env, m).poke()));

@@ -39,12 +39,18 @@ export function Matches() {
   return (
     <div className="grid grid-cols-[minmax(0,1fr)] gap-8">
       <section>
-        <p className="text-sm font-semibold text-cyan">{mode === 'practice' ? 'IPL 2026, played again on a faster clock' : 'IPL 2027 · 27 March to 30 May'}</p>
+        <p className="text-sm font-semibold text-cyan">{mode === 'practice' ? 'IPL 2026, played again' : 'IPL 2027 · 27 March to 30 May'}</p>
         <h1 className="mt-1 text-[40px] font-bold leading-[0.95] lg:text-[56px]">Pick eleven, every match</h1>
         <p className="copy mt-3 max-w-[56ch] text-lg text-fg-2">A hundred credits, a captain and a bench. Teams lock when the match is due to start.</p>
       </section>
       {!state.live && mode === 'live' && fixtures.length > 0 && <Note>Live scores are off for now. Points arrive after each match, from Cricsheet.</Note>}
       {!fixtures.length && <Note>The IPL 2027 fixtures aren’t out yet. Matches appear here once they are, and each opens two days before it starts.</Note>}
+      {mode === 'live' && !past.length && (
+        <Link href="/fantasy?mode=practice" className="frame flex items-center justify-between gap-4 bg-[rgb(41_182_255/0.08)] p-4 hover:bg-[rgb(24_36_96/0.9)]">
+          <span className="min-w-0"><span className="block text-[24px] font-bold leading-none">Practice season</span><span className="copy mt-1.5 block text-[15px] text-fg-2">Try all of it now: IPL 2026 replayed at sixty times the speed, with a hundred bots.</span></span>
+          <span aria-hidden="true" className="flex-none pr-2 text-3xl font-bold text-cyan">›</span>
+        </Link>
+      )}
       {near.length > 0 && (
         <section aria-label="On now">
           <SectionTitle title="On now" sub="Times are Indian time" className="mb-3" />

@@ -4,11 +4,12 @@
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { Suspense, type ReactNode } from 'react';
-import { FantasyProvider, useFantasy } from '../../client/useFantasy';
+import { FantasyProvider, useFantasy, useNow } from '../../client/useFantasy';
+import { SPEED } from '../../fantasy/clock';
 import { Backdrop } from '../Backdrop';
 import { HeaderBar, Wordmark, cx } from '../ui';
 import { AccountSheet } from './Account';
-import { Note } from './bits';
+import { Note, clockOf, dayOf, until } from './bits';
 
 export const PROMISE = 'Free to play. No money, no prizes.';
 
@@ -27,6 +28,20 @@ export function Shell({ children }: { children: ReactNode }) {
   // the admin page has its own header, and no account
   if (path.startsWith('/fantasy/admin')) return <>{children}<Promised /></>;
   return <Suspense fallback={<div className="relative min-h-dvh"><Backdrop /><Promised /></div>}><FantasyProvider><Frame path={path}>{children}</Frame></FantasyProvider></Suspense>;
+}
+
+/** Which season this is, on every page of the practice one, and how its clock runs. */
+function PracticeBar() {
+  const { state } = useFantasy(), now = useNow(), last = Math.max(0, ...(state?.fixtures ?? []).map(f => f.start)), over = !!state?.again && !!last && now > last + 4 * 3600_000;
+  return (
+    <aside aria-label="Practice season" className="mb-5 flex items-center justify-between gap-3 border-l-[3px] border-amber bg-[rgb(232_181_58/0.1)] px-3 py-1.5">
+      <div className="min-w-0">
+        <p className="text-[17px] font-bold leading-tight">Practice season</p>
+        <p className="tabular text-[14px] font-semibold text-fg-2">{!state || !now ? 'IPL 2026 again' : over ? `Starts again in ${until((state.again! - now) / SPEED)}` : `${dayOf(now)}, ${clockOf(now)} · 60× speed`}</p>
+      </div>
+      <Link href="/fantasy" className="grid min-h-11 flex-none place-items-center font-semibold text-cyan">IPL 2027 ›</Link>
+    </aside>
+  );
 }
 
 const TABS: [path: string, label: string][] = [['', 'Matches'], ['season', 'Season'], ['leagues', 'Leagues'], ['rules', 'Rules']];
@@ -51,7 +66,8 @@ function Frame({ path, children }: { path: string; children: ReactNode }) {
         </div>
       </nav>
       <main className="mx-auto w-full max-w-[1100px] flex-1 px-4 pt-5 lg:px-8">
-        {offline && <Note tone="bad" className="mb-4">Can’t reach the fantasy server. Trying again…</Note>}
+        {mode === 'practice' && <PracticeBar />}
+        {offline && <Note tone="bad" className="mb-4">{mode === 'practice' ? 'The practice season isn’t answering. It closes when the IPL starts. Trying again…' : 'Can’t reach the fantasy server. Trying again…'}</Note>}
         {children}
       </main>
       <Promised />

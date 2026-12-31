@@ -34,6 +34,8 @@ To play online rooms with phones on the same Wi‑Fi, open `http://<your-compute
 
 Players age and retire, and real newcomers arrive in the year they really did. After 2027 the purse grows 5% a year and made-up youngsters come through, tagged "Generated player" and always illustrated, never with a photo. Three careers are saved in the browser after every step; Export and Import move one as a .json file. It's solo only, and needs no room server.
 
+**Fantasy**: for IPL 2027, free to play, with no money and no prizes. Three games on one points table: a team for every match, one squad for the season, or a private league of 4 to 10 friends who buy their squads in a Dugout auction. Play without signing in (a backup code brings your teams back) or with Google. Until March there is a practice season: IPL 2026 again, sixty times faster, with a hundred bots. How it works, what to set up and what it costs to run: [docs/fantasy.md](docs/fantasy.md).
+
 **Retentions**: before the hammer, choose "As it really happened" (real squads and purses) or "Pick your own" (the default in rooms). With Pick your own, every human franchise gets last season's squad with each player's contract salary, rating and record, and decides who stays:
 
 - **Mini auctions**: keep or release each player. Kept players stay on their contract salary, which comes off the salary cap.
@@ -59,13 +61,13 @@ Online rooms run on your own Cloudflare account (the free Workers plan is enough
 2. **Web app**: on Vercel (or any Next.js host), set `NEXT_PUBLIC_ROOM_HOST` to that host, without `https://`. The old name `NEXT_PUBLIC_PARTYKIT_HOST` is still read if it's set.
 3. **Redeploy the web app**: the host is built into the client, so changing the variable only takes effect after a new deploy.
 
-Run `npm run deploy:party` again whenever room code changes (`party/`, `src/room/`, `src/engine/` or the season data); pushes to the web app don't update the Worker.
+Run `npm run deploy:party` again whenever room or fantasy code changes (`party/`, `src/room/`, `src/engine/`, `src/fantasy/`, the season data or `data/fantasy/`); pushes to the web app don't update the Worker.
 
 ## Checks
 
 ```bash
 npm test          # engine + room flow
-npm run test:layout # builds, then checks the auction screen (five laptop sizes) and every career screen (phones too) in Chromium
+npm run test:layout # builds, then checks the auction screen (five laptop sizes) every career screen and every fantasy page (phones too) in Chromium
 npm run typecheck
 npm run build
 npm run sim -- 0.7 50 2018     # AI-only auctions vs reality (season optional)
