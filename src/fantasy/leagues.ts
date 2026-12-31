@@ -70,12 +70,19 @@ export class Leagues {
     return null;
   }
 
+  /** Auction leagues both have bought a club in. Only one of the clubs can be his; the computer runs the other. */
+  both(a: string, b: string): League[] {
+    const theirs = this.codes(b);
+    return this.codes(a).filter(c => theirs.includes(c)).flatMap(c => { const l = this.get(c); return l?.kind === 'auction' && this.g.auction.get(c)?.stage !== 'lobby' ? [l] : []; });
+  }
+
   /** Move every membership of one account to another: a device's team brought into an account. */
   move(from: string, to: string): void {
+    const clubs = this.both(from, to).map(l => l.code);
     for (const code of this.codes(from)) {
       const l = this.get(code);
       if (!l) continue;
-      // in the same league twice: the account's own place stays, unless clubs were bought with it
+      if (clubs.includes(code)) { if (l.host === from) { l.host = to; this.put(l); } continue; }
       if (l.members.includes(to)) l.members = l.members.filter(x => x !== from);
       else l.members = l.members.map(x => (x === from ? to : x));
       if (l.host === from) l.host = to;

@@ -387,6 +387,19 @@ export class AuctionGame {
     return rank(sum([none, ...this.weeks(a).filter(w => this.isLocked(code, w.n)).map(w => this.weekTable(code, w))]));
   }
 
+  /** The public table: everyone with a club in any auction league, by their best one. Computer clubs aren't people. */
+  everyone(): Ranked[] {
+    const key = `${[...this.g.results].map(([m, r]) => `${m}${r.at}${r.fixed ?? ''}`).join()}|${JSON.stringify(this.dues())}`;
+    return this.g.table('auction', key, () => {
+      const best = new Map<string, Line>();
+      for (const [, a] of this.s.list<AuctionLeague>('al:')) if (a.stage === 'season') for (const { rank: _, ...l } of this.table(a.code)) {
+        const was = best.get(l.u);
+        if (!isBot(l.u) && l.at !== Infinity && (!was || byAward(l, was) < 0)) best.set(l.u, l);
+      }
+      return rank([...best.values()]);
+    });
+  }
+
   /** What each finished gameweek and the season have been won with. */
   private awards(a: AuctionLeague, table: Ranked[]): { won: Record<number, string[]>; awards: Award[] } {
     const weeks = this.weeks(a), done = weeks.filter(w => this.isLocked(a.code, w.n) && this.weekOver(w)), won: Record<number, string[]> = {}, wins = new Map<string, number>();
@@ -428,7 +441,7 @@ export class AuctionGame {
   /** One account becomes another: a device's club brought into an account. */
   move(code: string, from: string, to: string): void {
     const a = this.get(code);
-    if (!a) return;
+    if (!a || a.squads[to] || a.clubs[to]) return; // he has a club here already: this one stays as it is
     const key = <T>(o: Record<string, T>) => { if (from in o && !(to in o)) { o[to] = o[from]!; delete o[from]; } }, who = (u: string) => (u === from ? to : u);
     key(a.clubs); key(a.tickets); key(a.squads);
     a.order = a.order.map(who);

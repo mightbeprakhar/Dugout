@@ -17,6 +17,7 @@ import { saveSeat } from '../../lib/identity';
 import { BRow, BTable, Button, FramePanel, SectionTitle, cx } from '../ui';
 import { Note, Sheet, Side, clockOf, dayOf, pts, roleOf, until } from './bits';
 import { FIELD, Rules } from './Leagues';
+import { PersonSheet, ReportName } from './Report';
 import { SideView, WeekPicker } from './Season';
 
 type Named = Ranked & { name: string };
@@ -91,13 +92,14 @@ function Leave({ act, code, onLeft, shut }: { act: Do; code: string; onLeft: () 
 }
 
 function PublicLeague({ v, t, setT }: { v: View; t: string; setT: (t: string) => void }) {
-  const { state } = useFantasy(), l = v.league, now = useNow(30_000);
+  const { state } = useFantasy(), l = v.league, now = useNow(30_000), [who, setWho] = useState<Named | null>(null);
   const parts = l.kind === 'match' ? (state?.fixtures ?? []).filter(f => now >= f.start).map(f => ({ t: `m:${f.id}`, label: `${f.home ?? 'TBC'} v ${f.away ?? 'TBC'} · ${f.label}` })).reverse() : [];
   return (
     <section className="grid gap-3">
       <SectionTitle title="Table" sub={l.kind === 'match' ? 'Match contests, added up over the season' : 'Season-long squads'} />
       {parts.length > 0 && <select aria-label="Which table" value={t} onChange={e => setT(e.target.value)} className={FIELD}><option value="">The whole season</option>{parts.map(p => <option key={p.t} value={p.t}>{p.label}</option>)}</select>}
-      <Standings rows={v.table ?? []} me={v.me.id} label="League table" />
+      <Standings rows={v.table ?? []} me={v.me.id} label="League table" onOpen={setWho} />
+      <PersonSheet who={who} onClose={() => setWho(null)} />
     </section>
   );
 }
@@ -241,7 +243,7 @@ function Tables({ v, a, me, t, setT }: { v: View; a: AuctionView; me: string; t:
       {a.log.length > 0 && <section className="mt-3"><SectionTitle size="md" title="What’s happened" className="mb-2" /><ul className="grid gap-1.5">{a.log.slice().reverse().map((x, i) => <li key={i} className="copy text-[15px] text-fg-2"><span className="text-muted">{dayOf(x.at)}</span> · {x.what}</li>)}</ul></section>}
       <Sheet open={!!rival} onClose={() => setRival(null)} title={rival?.name ?? ''} sub={rival && `${a.squads[rival.u]?.length ?? 0} players`}>
         {rival && <div className="grid gap-6">{locked.length > 0 && <Weeks weeks={locked} u={rival.u} code={v.league.code} start={week ?? undefined} />}
-          <BTable cols="minmax(0,1fr) 5.5rem" head={['Squad now', 'Cost']} label="Squad">{(a.squads[rival.u] ?? []).map(p => <BRow key={p.id} className="min-h-12"><Who id={p.id} /><span className="text-right text-sm font-bold">{p.lakh ? money(p.lakh) : p.via === 'claim' ? 'Pickup' : 'Trade'}</span></BRow>)}</BTable></div>}
+          <BTable cols="minmax(0,1fr) 5.5rem" head={['Squad now', 'Cost']} label="Squad">{(a.squads[rival.u] ?? []).map(p => <BRow key={p.id} className="min-h-12"><Who id={p.id} /><span className="text-right text-sm font-bold">{p.lakh ? money(p.lakh) : p.via === 'claim' ? 'Pickup' : 'Trade'}</span></BRow>)}</BTable><ReportName u={rival.u} name={rival.name} /></div>}
       </Sheet>
     </div>
   );

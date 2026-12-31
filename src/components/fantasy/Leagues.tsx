@@ -11,6 +11,8 @@ import { KINDS, KIND_NAME, readLeagueCode, type LeagueCard, type LeagueKind } fr
 import { money } from '../../lib/format';
 import { BTable, Button, FramePanel, SectionTitle, cx } from '../ui';
 import { Note, pts } from './bits';
+import { PersonSheet } from './Report';
+import { TableView, useTable, type Row } from './Table';
 
 export const FIELD = 'min-h-12 w-full border-[1.5px] border-frame bg-slot px-4 text-lg font-bold text-white placeholder:font-semibold';
 const SAYS: Record<LeagueKind, string> = {
@@ -21,10 +23,11 @@ const SAYS: Record<LeagueKind, string> = {
 const STAGE: Record<string, string> = { lobby: 'Waiting for the auction', auction: 'Auction open', season: '' };
 
 export function Leagues() {
-  const { me, api, ask, href, mode } = useFantasy(), router = useRouter(), q = useSearchParams();
+  const { me, api, ask, href, mode, state } = useFantasy(), router = useRouter(), q = useSearchParams();
   const [list, setList] = useState<LeagueCard[] | null>(null), [error, setError] = useState(''), [code, setCode] = useState(''), [making, setMaking] = useState(false), [busy, setBusy] = useState(false), [then, setThen] = useState(0);
   const [form, setForm] = useState<{ name: string; kind: LeagueKind; squad: number; purseLakh: number }>({ name: '', kind: 'auction', ...LEAGUE_DEFAULTS });
-  const load = useCallback(() => { if (me) void api<{ leagues: LeagueCard[] }>({ op: 'leagues' }).then(r => { if (failed(r)) setError(r.error); else setList(r.leagues); }); else setList([]); }, [me?.id, api]); // eslint-disable-line react-hooks/exhaustive-deps
+  const { table } = useTable('auction', Object.values(state?.matches ?? {}).reduce((n, l) => Math.max(n, l.at), 0)), [rank, setRank] = useState<{ rank: number; p: number } | null>(null), [who, setWho] = useState<Row | null>(null);
+  const load = useCallback(() => { if (me) void api<{ leagues: LeagueCard[]; rank: { rank: number; p: number } | null }>({ op: 'leagues' }).then(r => { if (failed(r)) setError(r.error); else { setList(r.leagues); setRank(r.rank); } }); else setList([]); }, [me?.id, api]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { load(); }, [load]);
   useEffect(() => { const c = readLeagueCode(q.get('join')); if (c) setCode(c); }, [q]);
 
@@ -78,6 +81,12 @@ export function Leagues() {
           {mode === 'practice' && form.kind === 'auction' && <p className="copy text-[15px] text-fg-2">In the practice season, computer clubs fill the empty places.</p>}
           <div className="flex gap-2"><Button variant="primary" className="min-h-12 !px-6" disabled={busy || form.name.trim().length < 3} onClick={() => void make()}>{busy ? 'Starting…' : 'Start it'}</Button><Button className="min-h-12" onClick={() => setMaking(false)}>Cancel</Button></div>
         </FramePanel>)}
+
+      {!!table?.n && <section>
+        <SectionTitle title="Every auction club" sub="All fantasy auction leagues, each owner’s best club" className="mb-3" />
+        <TableView table={table} mine={rank} onOpen={setWho} label="All auction clubs" empty="" />
+        <PersonSheet who={who} onClose={() => setWho(null)} />
+      </section>}
     </div>
   );
 }

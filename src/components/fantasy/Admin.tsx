@@ -4,6 +4,8 @@
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { ask, failed, fantasyUrl } from '../../client/fantasyApi';
 import type { FeedCore, Kept } from '../../fantasy/feed';
+import type { Report } from '../../fantasy/accounts';
+import { WHY, type Why } from '../../fantasy/reports';
 import { byName } from '../../fantasy/names';
 import { istDate } from '../../fantasy/time';
 import type { Card, CardPlayer, FantasyPlayer, Fixture, Mode } from '../../fantasy/types';
@@ -81,6 +83,7 @@ export function FeedAdmin() {
         <Fixtures st={st} send={send} />
         <Scorecard st={st} send={send} read={async id => { const r = await call({ op: 'card', match: id }); return failed(r) ? null : (r as unknown as Kept).card ?? null; }} />
 
+        <Reports call={call} send={send} />
         <Panel title="Calls today" sub="Newest first">
           <Log rows={st.calls.map(c => [when(c.at), `${c.kind}${c.match ? ` ${c.match}` : ''}${c.retry ? ' (retry)' : ''}`, `${c.ok ? `cost ${c.cost}` : 'failed'}${c.note ? ` · ${c.note}` : ''}`])} empty="No calls yet today" />
         </Panel>
@@ -111,6 +114,29 @@ const Row = ({ k, children }: { k: string; children: ReactNode }) => <><dt class
 function Log({ rows, empty }: { rows: string[][]; empty: string }) {
   if (!rows.length) return <p className="copy text-sm text-muted">{empty}</p>;
   return <ul className="scroll-thin max-h-72 overflow-y-auto text-sm">{rows.map((r, i) => <li key={i} className="grid grid-cols-[7.5rem_minmax(0,1fr)] gap-x-3 border-b border-rule py-1.5"><span className="text-muted">{r[0]}</span><span className="min-w-0 break-words">{r[1]}<span className="copy block text-fg-2">{r[2]}</span></span></li>)}</ul>;
+}
+
+/** Display names people have reported. They are the same in both seasons. */
+function Reports({ call, send }: { call: (b: Record<string, unknown>) => Promise<Record<string, unknown> | { error: string }>; send: Send }) {
+  const [x, setX] = useState<{ reports: Report[]; log: { at: number; u: string; was: string; to: string | null }[] }>({ reports: [], log: [] }), [name, setName] = useState<Record<string, string>>({});
+  const load = useCallback(async () => { const r = await call({ op: 'reports' }); if (!failed(r)) setX(r as unknown as typeof x); }, [call]);
+  useEffect(() => { void load(); }, [load]);
+  const done = async (b: Record<string, unknown>) => { if (!await send(b)) await load(); };
+  return (
+    <Panel title="Reported names" sub={x.reports.length ? `${x.reports.length} to look at` : 'None to look at'}>
+      {x.reports.map(r => (
+        <div key={r.u} className="grid gap-2 border-b border-rule py-3">
+          <p className="min-w-0 break-words"><b className="text-lg">{r.name}</b> <span className="text-sm text-muted">{r.n} {r.n === 1 ? 'report' : 'reports'}, last {when(r.at)}: {Object.entries(r.why).map(([k, n]) => `${WHY[k as Why]} (${n})`).join(', ')}</span></p>
+          <div className="grid gap-2 sm:grid-cols-[minmax(0,1fr)_auto_auto]">
+            <input value={name[r.u] ?? `Player ${r.u.slice(1, 5)}`} maxLength={20} aria-label={`New name for ${r.name}`} onChange={e => setName({ ...name, [r.u]: e.target.value })} className={cx(FIELD, 'min-w-0')} />
+            <Button onClick={() => void done({ op: 'reportRename', u: r.u, name: name[r.u] ?? `Player ${r.u.slice(1, 5)}` })}>Rename</Button>
+            <Button variant="quiet" onClick={() => void done({ op: 'reportDone', u: r.u })}>Name is fine</Button>
+          </div>
+        </div>
+      ))}
+      <Log rows={x.log.map(l => [when(l.at), l.was, l.to === null ? 'Fine' : `now ${l.to}`])} empty="No answers yet" />
+    </Panel>
+  );
 }
 
 function Plan({ st, send }: { st: Status; send: Send }) {

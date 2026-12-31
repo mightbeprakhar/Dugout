@@ -256,10 +256,11 @@ export class GameCore {
   private names = new Map<string, string>();
   name(u: string): string { let n = this.names.get(u); if (n === undefined) this.names.set(u, (n = this.s.get<string>(`nm:${u}`) ?? 'Player')); return n; }
 
-  /** A table by its public name: "match", or "m:m12" for one match. */
+  /** A table by its public name: "match", "season", "auction", "m:m12" for one match, "w:3" for one gameweek. */
   tableOf(t: string): Ranked[] | null {
     if (t === 'match') return this.matchSeasonTable();
     if (t === 'season') return this.season.table();
+    if (t === 'auction') return this.auction.everyone();
     if (/^m:m\d{1,3}$/.test(t)) return this.matchTable(t.slice(2));
     if (/^w:\d{1,2}$/.test(t)) return this.season.weekTable(Number(t.slice(2)));
     return null;
@@ -274,6 +275,57 @@ export class GameCore {
   }
   /** Someone's team for a match, once nobody can copy it. */
   lockedTeam(match: string, u: string): MatchTeam | null { return this.s.get(`lk:${match}`) ? this.locked(match).find(t => t.u === u) ?? null : null; }
+
+  // ---------- two accounts made one ----------
+
+  /**
+   * Everything of `from` becomes `to`'s, wherever `to` has nothing of its own: a team for a match, the
+   * season-long squad, a place in a league. Where both have one, `to` keeps his and the other goes. The tables
+   * change with it. Doing it twice changes nothing.
+   */
+  move(from: string, to: string): void {
+    if (from === to) return;
+    this.tick();
+    for (const f of this.fixtures) this.moveKey(`t:${f.id}:${from}`, `t:${f.id}:${to}`);
+    this.moveRows(this.fixtures.map(f => [`tf:${f.id}`, `mr:${f.id}`]), 'tot:match', from, to);
+    const own = this.s.get(`s:${to}`) !== undefined, weeks = this.season.weeks();
+    this.moveKey(`s:${from}`, `s:${to}`);
+    // a season-long squad is one thing: with two, the other's gameweeks don't count either
+    this.moveRows(weeks.map(w => [`sf:${w.n}`, `sr:${w.n}`]), 'tot:season', from, own ? null : to);
+    for (const code of this.leagues.codes(from)) this.auction.move(code, from, to);
+    this.leagues.move(from, to);
+    this.tables.clear();
+  }
+  private moveKey(from: string, to: string): void {
+    const v = this.s.get(from);
+    if (v === undefined) return;
+    if (this.s.get(to) === undefined) this.s.set(to, v);
+    this.s.del(from);
+  }
+  /** In each pair, the locked teams and then their points; then the total of all the points. */
+  private moveRows(parts: [teams: string, points: string][], total: string, from: string, to: string | null): void {
+    let any = false;
+    const mine: Line[] = [];
+    for (const [teams, points] of parts) {
+      const has = to !== null && this.getChunks<{ u: string }>(teams).some(r => r.u === to), give = has ? null : to;
+      for (const name of [teams, points]) if (this.mapChunks<{ u: string }>(name, r => (r.u !== from ? r : give ? { ...r, u: give } : null))) any = true;
+      if (to) mine.push(...this.getChunks<Line>(points).filter(l => l.u === to));
+    }
+    if (!any) return;
+    const rest = this.getChunks<Line>(total).filter(l => l.u !== from && (!to || l.u !== to));
+    this.putChunks(total, [...rest, ...(to ? sum([mine]) : [])]);
+  }
+  /** Change or drop single rows of a big one, writing only the chunks they are in. */
+  private mapChunks<T>(name: string, f: (x: T) => T | null): boolean {
+    let any = false;
+    for (let i = 0, n = this.s.get<number>(`${name}#n`) ?? 0; i < n; i++) {
+      const was = this.s.get<T[]>(`${name}#${i}`) ?? [], now = was.flatMap(x => f(x) ?? []);
+      if (now.length === was.length && now.every((x, j) => x === was[j])) continue;
+      this.s.set(`${name}#${i}`, now);
+      any = true;
+    }
+    return any;
+  }
 
   // ---------- big rows ----------
 

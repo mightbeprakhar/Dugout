@@ -11,6 +11,7 @@ import type { Card, FantasyPlayer, Fixture } from '../../fantasy/types';
 import { BRow, BTable, Button, FramePanel, SectionTitle, cx } from '../ui';
 import { Breakdown, Note, Sheet, Side, ago, clockOf, dayOf, phaseOf, plus, pts, roleOf, score, until } from './bits';
 import { Badge } from './Matches';
+import { ReportName } from './Report';
 import { TableView, useTable, type Row } from './Table';
 import { TeamPicker } from './TeamPicker';
 
@@ -87,6 +88,7 @@ function After({ f, pool, card, changes, mine, table, reload }: AfterProps) {
       {tab === 'players' && <AllPlayers f={f} pool={pool} card={card} changes={changes} />}
       <Sheet open={!!rival} onClose={() => setRival(null)} title={rival?.row.name ?? ''} sub={rival && `#${rival.row.rank} · ${pts(rival.row.p)} points`}>
         {rival?.team ? <TeamView team={rival.team} f={f} pool={pool} card={card} /> : <Note>Loading the team…</Note>}
+        {rival && <ReportName u={rival.row.u} name={rival.row.name} />}
       </Sheet>
     </section>
   );

@@ -11,7 +11,8 @@ import { HOUR } from '../../fantasy/time';
 import type { Fixture } from '../../fantasy/types';
 import { FramePanel, SectionTitle, cx } from '../ui';
 import { Note, PHASE, Side, ago, clockOf, dayOf, phaseOf, pts, score, until, type Phase } from './bits';
-import { TableView, useTable } from './Table';
+import { PersonSheet } from './Report';
+import { TableView, useTable, type Row } from './Table';
 
 type Mine = Record<string, { team: MatchTeam | null; rank: { rank: number; p: number; n: number } | null }>;
 const BADGE: Record<Phase, string> = {
@@ -22,7 +23,7 @@ export const Badge = ({ phase }: { phase: Phase }) => <span className={cx('flex-
 
 export function Matches() {
   const { state, mode, me, api, href } = useFantasy(), now = useNow();
-  const [mine, setMine] = useState<Mine>({}), [myRank, setMyRank] = useState<{ rank: number; p: number } | null>(null);
+  const [mine, setMine] = useState<Mine>({}), [myRank, setMyRank] = useState<{ rank: number; p: number } | null>(null), [who, setWho] = useState<Row | null>(null);
   const { table, reload } = useTable('match');
   const fixtures = useMemo(() => (state?.fixtures ?? []).slice().sort((a, b) => a.start - b.start), [state?.fixtures]);
   const phase = (f: Fixture) => phaseOf(f, state?.matches[f.id], now, OPENS);
@@ -53,8 +54,9 @@ export function Matches() {
       {fixtures.length > 0 && (
         <section aria-label="Match contest table">
           <SectionTitle title="Match contests" sub="Every match’s points, added up" className="mb-3" />
-          <TableView table={table} mine={myRank} label="Match contest table" empty="Nobody has points yet. The table fills once the first match with teams is over." />
+          <TableView table={table} mine={myRank} onOpen={setWho} label="Match contest table" empty="Nobody has points yet. The table fills once the first match with teams is over." />
           {table && <button type="button" onClick={reload} className="mt-1 min-h-11 text-sm font-semibold text-cyan">Refresh</button>}
+          <PersonSheet who={who} onClose={() => setWho(null)} />
         </section>
       )}
       {next.length > 0 && <List title="Coming up" all={next} phase={phase} href={href} />}

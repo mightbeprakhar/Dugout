@@ -111,7 +111,7 @@ function Season({ mode, children }: { mode: Mode; children: ReactNode }) {
   const token = saved?.token ?? '';
   const api = useCallback(async <T,>(body: Record<string, unknown>) => {
     // accounts are the same in both seasons, and live with the real one
-    const home = ['create', 'restore', 'code', 'rename', 'signOut', 'google', 'attach'].includes(String(body.op)) ? 'live' : mode;
+    const home = ['create', 'restore', 'code', 'rename', 'signOut', 'google', 'account', 'unlink', 'report'].includes(String(body.op)) ? 'live' : mode;
     const r = await ask<T>(fantasyUrl(home, 'api'), { method: 'POST', headers: { 'content-type': 'application/json', ...(token ? { authorization: `Bearer ${token}` } : {}) }, body: JSON.stringify(body) });
     if (token && failed(r) && (r as { signIn?: true }).signIn) signIn(null); // the server no longer knows this device
     return r;

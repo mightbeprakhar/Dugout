@@ -1,13 +1,14 @@
 'use client';
 // Playing without signing in: a name, a backup code shown once, and bringing a team back with it.
 
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { failed } from '../../client/fantasyApi';
 import { useFantasy } from '../../client/useFantasy';
 import type { Me } from '../../fantasy/accounts';
 import { savedName } from '../../lib/identity';
 import { Button, FramePanel, SectionTitle, cx } from '../ui';
 import { Note, Sheet } from './bits';
+import { CLIENT, GoogleButton } from './Google';
 
 const FIELD = 'min-h-12 w-full border-[1.5px] border-frame bg-slot px-4 text-lg font-bold text-white placeholder:font-semibold';
 
@@ -34,7 +35,7 @@ export function BackupCode({ code, name }: { code: string; name: string }) {
 
 export function AccountSheet() {
   const { asking, ask, api, signIn, me } = useFantasy();
-  const [view, setView] = useState<'new' | 'code' | 'back'>('new');
+  const [view, setView] = useState<'new' | 'code' | 'back' | 'google'>('new'), [credential, setCredential] = useState('');
   const [name, setName] = useState(''), [code, setCode] = useState(''), [made, setMade] = useState<{ code: string; name: string } | null>(null);
   const [error, setError] = useState(''), [busy, setBusy] = useState(false);
   useEffect(() => { if (asking) { setView('new'); setError(''); setMade(null); setCode(''); setName(n => n || savedName()); } }, [asking]);
@@ -57,6 +58,17 @@ export function AccountSheet() {
     signIn({ me: r.me, token: r.token });
     ask(null); // not the save that was waiting: it would write over the team he has just brought back
   };
+  /** In with Google: straight to the account, or a name first for someone new. */
+  const google = async (c: string, as?: string) => {
+    setBusy(true); setError('');
+    const r = await api<{ me: Me; token: string } | { needName: true }>({ op: 'google', credential: c, ...(as === undefined ? {} : { name: as }) });
+    setBusy(false);
+    if (failed(r)) return setError(r.error);
+    if ('needName' in r) { setCredential(c); setView('google'); return; }
+    signIn(r);
+    // someone new carries on with the save that was waiting; someone coming back keeps the team he has
+    if (as !== undefined) done(); else ask(null);
+  };
   const title = view === 'code' ? 'Keep this code' : view === 'back' ? 'Bring your team back' : 'Your name';
   return (
     <Sheet open={!!asking && (!me || view === 'code')} onClose={() => (view === 'code' ? done() : ask(null))} title={title}
@@ -68,7 +80,16 @@ export function AccountSheet() {
           <input value={name} onChange={e => setName(e.target.value)} maxLength={20} minLength={3} aria-label="Display name" placeholder="3 to 20 characters" autoComplete="nickname" className={FIELD} />
           {error && <Note tone="bad">{error}</Note>}
           <Button variant="primary" type="submit" disabled={busy || name.trim().length < 3} className="min-h-12">Play</Button>
+          {CLIENT && <div className="grid gap-2 border-t border-rule pt-4"><GoogleButton onToken={c => void google(c)} /><p className="copy text-center text-sm text-muted">Optional. Your teams follow you to any device.</p></div>}
           <button type="button" onClick={() => { setView('back'); setError(''); }} className="min-h-11 font-semibold text-cyan">I have a backup code</button>
+        </form>
+      )}
+      {view === 'google' && (
+        <form className="grid gap-3" onSubmit={e => { e.preventDefault(); void google(credential, name); }}>
+          <p className="copy text-fg-2">You’re new here. Pick the name others see in the tables. We don’t keep your Google name, email or photo.</p>
+          <input value={name} onChange={e => setName(e.target.value)} maxLength={20} minLength={3} aria-label="Display name" placeholder="3 to 20 characters" autoComplete="nickname" className={FIELD} />
+          {error && <Note tone="bad">{error}</Note>}
+          <Button variant="primary" type="submit" disabled={busy || name.trim().length < 3} className="min-h-12">Play</Button>
         </form>
       )}
       {view === 'back' && (
@@ -84,11 +105,53 @@ export function AccountSheet() {
   );
 }
 
+interface Account { google: boolean; code: boolean; canGoogle: boolean }
+
+/** Linking this device's team to a Google account, now or later. */
+function GooglePanel({ acc, reload }: { acc: Account; reload: () => void }) {
+  const { api, signIn } = useFantasy();
+  const [two, setTwo] = useState<{ credential: string; other: string; clubs: string[] } | null>(null), [note, setNote] = useState<{ bad?: true; text: string } | null>(null), [busy, setBusy] = useState(false);
+  const send = async (credential: string, how?: 'join' | 'leave') => {
+    setBusy(true); setNote(null);
+    const r = await api<{ linked?: true; me: Me; token: string } | { other: string; clubs: string[] }>({ op: 'google', credential, ...(how ? { how } : {}) });
+    setBusy(false);
+    if (failed(r)) return setNote({ bad: true, text: r.error });
+    if ('other' in r) return setTwo({ credential, other: r.other, clubs: r.clubs });
+    setTwo(null); signIn({ me: r.me, token: r.token }); reload();
+    setNote({ text: how === 'leave' ? `You’re playing as ${r.me.name}` : 'Linked. Sign in with Google on any device to play' });
+  };
+  const unlink = async () => { const r = await api<{ ok: true }>({ op: 'unlink' }); if (failed(r)) setNote({ bad: true, text: r.error }); else { setNote({ text: 'Unlinked' }); reload(); } };
+  return (
+    <>
+    <FramePanel className="grid gap-3 p-5">
+      <SectionTitle size="md" title="Google" />
+      <p className="copy text-fg-2">{acc.google ? 'Linked. Sign in with Google on another device and your teams are there.' : 'Link a Google account and your teams follow you to any device. We don’t keep your Google name, email or photo.'}</p>
+      {acc.google ? <Button onClick={() => void unlink()}>Unlink Google</Button> : <GoogleButton onToken={c => void send(c)} />}
+      {note && <Note tone={note.bad ? 'bad' : 'good'}>{note.text}</Note>}
+    </FramePanel>
+      {/* outside the panel: its cut corners would cut the sheet too */}
+      <Sheet open={!!two} onClose={() => setTwo(null)} title="You already play" sub={two && `As ${two.other}`}>
+        <p className="copy text-fg-2">That Google account has teams here already. Bring this device’s teams and leagues into it? Where both have a team, the one saved as {two?.other} stays.</p>
+        {!!two?.clubs.length && <p className="copy mt-2 text-fg-2">You own two clubs in {two.clubs.join(' and ')}. You keep the one bought as {two.other}, and the computer runs the other.</p>}
+        {note?.bad && <Note tone="bad" className="mt-3">{note.text}</Note>}
+        <div className="mt-4 grid gap-3">
+          <Button variant="primary" disabled={busy} onClick={() => two && void send(two.credential, 'join')}>Bring them together</Button>
+          <Button disabled={busy} onClick={() => two && void send(two.credential, 'leave')}>Just switch to {two?.other}</Button>
+          {!acc.code ? null : <p className="copy text-sm text-muted">If you just switch, this device’s teams stay under its backup code.</p>}
+        </div>
+      </Sheet>
+    </>
+  );
+}
+
 /** /fantasy/me: the name, a new backup code, and leaving this device. */
 export function MyAccount() {
   const { me, api, signIn, ask } = useFantasy();
   const [name, setName] = useState(''), [note, setNote] = useState<{ bad?: true; text: string } | null>(null), [code, setCode] = useState(''), [sure, setSure] = useState<'code' | 'out' | null>(null);
+  const [acc, setAcc] = useState<Account | null>(null);
+  const load = useCallback(() => { void api<Account>({ op: 'account' }).then(r => { if (!failed(r)) setAcc(r); }); }, [api]);
   useEffect(() => { setName(me?.name ?? ''); }, [me?.name]);
+  useEffect(() => { if (me) load(); }, [me, load]);
   if (!me) return (
     <FramePanel className="grid max-w-lg gap-3 p-5">
       <SectionTitle as="h1" title="No team on this device" />
@@ -105,11 +168,11 @@ export function MyAccount() {
   const fresh = async () => {
     setSure(null);
     const r = await api<{ code: string }>({ op: 'code' });
-    if (failed(r)) setNote({ bad: true, text: r.error }); else setCode(r.code);
+    if (failed(r)) setNote({ bad: true, text: r.error }); else { setCode(r.code); load(); }
   };
   return (
     <div className="grid max-w-lg gap-4">
-      <SectionTitle as="h1" title="You" sub="Saved to this device" />
+      <SectionTitle as="h1" title="You" sub={acc?.google ? 'Linked to Google' : 'Saved to this device'} />
       <FramePanel as="form" className="grid gap-3 p-5" onSubmit={(e: React.FormEvent) => { e.preventDefault(); void rename(); }}>
         <label className="grid gap-1.5 text-sm font-semibold text-fg-2">Display name<input value={name} onChange={e => setName(e.target.value)} maxLength={20} className={FIELD} /></label>
         {note && <Note tone={note.bad ? 'bad' : 'good'}>{note.text}</Note>}
@@ -117,17 +180,18 @@ export function MyAccount() {
       </FramePanel>
       <FramePanel className="grid gap-3 p-5">
         <SectionTitle size="md" title="Backup code" />
-        <p className="copy text-fg-2">Lost it? Get a new one. The old one stops working.</p>
-        <Button onClick={() => setSure('code')}>New backup code</Button>
+        <p className="copy text-fg-2">{acc && !acc.code ? 'A code gets you back in without Google.' : 'Lost it? Get a new one. The old one stops working.'}</p>
+        <Button onClick={() => (acc && !acc.code ? void fresh() : setSure('code'))}>{acc && !acc.code ? 'Get a backup code' : 'New backup code'}</Button>
       </FramePanel>
+      {CLIENT && acc && (acc.canGoogle || acc.google) && <GooglePanel acc={acc} reload={load} />}
       <FramePanel className="grid gap-3 p-5">
         <SectionTitle size="md" title="Leave this device" />
-        <p className="copy text-fg-2">Without your backup code you can’t get your teams back.</p>
+        <p className="copy text-fg-2">{acc?.google ? 'Sign in with Google to come back.' : 'Without your backup code you can’t get your teams back.'}</p>
         <Button onClick={() => setSure('out')}>Sign out here</Button>
       </FramePanel>
       <Sheet open={!!code} onClose={() => setCode('')} title="Keep this code" foot={<Button variant="primary" className="w-full" onClick={() => setCode('')}>I’ve kept it</Button>}>{code && <BackupCode code={code} name={me.name} />}</Sheet>
       <Sheet open={!!sure} onClose={() => setSure(null)} title={sure === 'out' ? 'Sign out here?' : 'Replace your code?'}>
-        <p className="copy text-fg-2">{sure === 'out' ? 'Your teams stay on the server. You need your backup code to get back to them.' : 'The code you have now will stop working.'}</p>
+        <p className="copy text-fg-2">{sure === 'out' ? `Your teams stay on the server. ${acc?.google ? 'Sign in with Google, or use' : 'You need'} your backup code to get back to them.` : 'The code you have now will stop working.'}</p>
         <div className="mt-4 grid grid-cols-2 gap-3">
           <Button onClick={() => setSure(null)}>Cancel</Button>
           <Button variant="primary" onClick={() => { if (sure === 'code') void fresh(); else { setSure(null); void api({ op: 'signOut' }).then(() => signIn(null)); } }}>{sure === 'out' ? 'Sign out' : 'New code'}</Button>

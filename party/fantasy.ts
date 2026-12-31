@@ -22,6 +22,7 @@ import { GameCore, type SyncMsg } from '../src/fantasy/game';
 import { REAL, gameNow, realAt, type ClockState } from '../src/fantasy/clock';
 import { cricketData } from '../src/fantasy/cricketdata';
 import { FeedCore } from '../src/fantasy/feed';
+import { Google } from '../src/fantasy/google';
 import { cricsheet } from '../src/fantasy/finals';
 import type { FantasyPlayer, Mode, NameGap } from '../src/fantasy/types';
 import { lineOf, type FeedMsg, type FeedState } from '../src/fantasy/wire';
@@ -39,6 +40,8 @@ export interface FantasyEnv {
   /** Worker secrets: npx wrangler secret put <name>. */
   CRICKETDATA_KEY?: string;
   FANTASY_ADMIN_KEY?: string;
+  /** The OAuth client's id, the same as the site's NEXT_PUBLIC_GOOGLE_CLIENT_ID. Without it there is no Google sign-in. */
+  GOOGLE_CLIENT_ID?: string;
 }
 
 const MODES: Mode[] = ['live'];
@@ -160,6 +163,7 @@ export class Fantasy extends DurableObject<FantasyEnv> {
   /** Accounts belong to the real season; the practice season borrows them. */
   accounts: Accounts | null;
   limit = new Limiter();
+  google: Google | null;
   private known = new Map<string, { me: Me; until: number }>();
 
   constructor(ctx: DurableObjectState, env: FantasyEnv) {
@@ -169,6 +173,7 @@ export class Fantasy extends DurableObject<FantasyEnv> {
     this.clock = this.store.get<ClockState>('clock') ?? REAL;
     this.core = new GameCore({ store: this.store, now: () => gameNow(this.clock, Date.now()), mode: this.mode, players: players2027 as FantasyPlayer[] });
     this.accounts = this.mode === 'live' ? new Accounts(this.store, () => Date.now()) : null;
+    this.google = env.GOOGLE_CLIENT_ID ? new Google(env.GOOGLE_CLIENT_ID.trim(), u => fetch(u, { signal: AbortSignal.timeout(8000) })) : null;
   }
 
   async sync(m: SyncMsg, clock: ClockState): Promise<void> {
@@ -195,10 +200,33 @@ export class Fantasy extends DurableObject<FantasyEnv> {
   }
 
   async ask(body: Record<string, unknown>, token: string, ip: string): Promise<Answer> {
-    const r = await answer({ game: this.core, accounts: this.accounts, who: t => this.who(t), limit: this.limit, openRoom: x => this.openRoom(x) }, body, token, ip);
+    const r = await answer({
+      game: this.core, accounts: this.accounts, who: t => this.who(t), limit: this.limit, openRoom: x => this.openRoom(x),
+      ...(this.google ? { google: (c: unknown) => this.google!.sub(c) } : {}),
+      moveElsewhere: (from, to) => this.moveElsewhere(from, to),
+    }, body, token, ip);
     // an agreed trade or a claim gives the clock something new to do
     if (String(body.op).startsWith('auction')) await this.arm();
     return r;
+  }
+  /** The other seasons first: if one fails nothing has changed here, and doing it again there does no harm. */
+  private async moveElsewhere(from: string, to: Me): Promise<string | null> {
+    try { for (const m of MODES) if (m !== this.mode) await gameOf(this.env, m).moved(from, to); return null; }
+    catch (e) { console.error('move', e); return 'That didn’t work. Try again'; }
+  }
+  moved(from: string, to: Me): void { this.known.clear(); this.core.meet(to); this.core.move(from, to.id); }
+  /** A name the admin changed, for the tables. */
+  named(me: Me): void { this.known.clear(); this.core.meet(me); }
+
+  /** The admin's list of reported names, and his answers. Every answer is kept. */
+  async people(x: Record<string, unknown>): Promise<unknown> {
+    const a = this.accounts!, id = String(x.u ?? ''), log = this.store.get<{ at: number; u: string; was: string; to: string | null }[]>('named') ?? [];
+    if (x.op === 'reports') return { reports: a.reports().slice(0, 200), log };
+    const was = a.user(id)?.name ?? '', r = a.settle(id, x.op === 'reportRename' ? String(x.name ?? '') : null);
+    if (r && 'error' in r) return r;
+    this.store.set('named', [{ at: Date.now(), u: id, was, to: r?.me.name ?? null }, ...log].slice(0, 200));
+    if (r) { this.named(r.me); for (const m of MODES) if (m !== this.mode) await gameOf(this.env, m).named(r.me); }
+    return { ok: true };
   }
   private async openRoom(r: RoomSetup): Promise<string | null> {
     try { return await (await getServerByName(this.env.AuctionRoom, r.room.toLowerCase())).league(r); }
@@ -273,7 +301,10 @@ export async function fantasy(request: Request, env: FantasyEnv, ctx: ExecutionC
     if (!isAdmin(request, env)) return json({ error: env.FANTASY_ADMIN_KEY ? 'Wrong key' : 'Set the FANTASY_ADMIN_KEY secret on the Worker first' }, 403);
     const body = await request.text();
     if (body.length > 60_000) return json({ error: 'Too big' }, 413);
-    try { return json(await feed.admin(JSON.parse(body) as Record<string, unknown>)); } catch (e) { return json({ error: e instanceof SyntaxError ? 'Not JSON' : 'That didn’t work' }, 400); }
+    try {
+      const x = JSON.parse(body) as Record<string, unknown>;
+      return json(await (['reports', 'reportDone', 'reportRename'].includes(String(x.op)) ? gameOf(env, 'live').people(x) : feed.admin(x)));
+    } catch (e) { return json({ error: e instanceof SyntaxError ? 'Not JSON' : 'That didn’t work' }, 400); }
   }
   return json({ error: 'Not found' }, 404);
 }

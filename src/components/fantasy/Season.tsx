@@ -10,6 +10,7 @@ import { BOOSTS, BOOST_NAME, SEASON, cost, elevenError, moves, pickEleven, score
 import type { FantasyPlayer } from '../../fantasy/types';
 import { BRow, BTable, Button, FramePanel, IconButton, SectionTitle, cx } from '../ui';
 import { Breakdown, Note, Sheet, Side, clockOf, dayOf, plus, pts, roleOf, until, vs } from './bits';
+import { ReportName } from './Report';
 import { TableView, useTable, type Row } from './Table';
 
 type Mine = MySeason & { me: { id: string } };
@@ -248,7 +249,7 @@ function Tables({ weeks, mine }: { weeks: number[]; mine: Mine | null }) {
       {which === 'week' && weeks.length > 0 && <WeekPicker weeks={weeks} value={n} onChange={setN} />}
       <TableView table={table} mine={which === 'season' ? mine?.rank : n === last ? mine?.week : null} label="Season-long table" empty="The table starts when the first gameweek locks." onOpen={weeks.length ? setRival : undefined} />
       <button type="button" onClick={reload} className="min-h-11 justify-self-start text-sm font-semibold text-cyan">Refresh</button>
-      <Sheet open={!!rival} onClose={() => setRival(null)} title={rival?.name ?? ''} sub={rival && `Gameweek ${which === 'week' ? n : last}`}>{rival && last && <LockedTeam n={which === 'week' ? n : last} u={rival.u} />}</Sheet>
+      <Sheet open={!!rival} onClose={() => setRival(null)} title={rival?.name ?? ''} sub={rival && `Gameweek ${which === 'week' ? n : last}`}>{rival && last && <LockedTeam n={which === 'week' ? n : last} u={rival.u} />}{rival && <ReportName u={rival.u} name={rival.name} />}</Sheet>
     </div>
   );
 }
