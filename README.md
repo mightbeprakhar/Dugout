@@ -70,6 +70,7 @@ npm run build
 npm run sim -- 0.7 50 2018     # AI-only auctions vs reality (season optional)
 npm run season -- 1000 0.7 2025 # AI-only auction, then 1,000 simulated seasons
 npm run sim:draft -- 40 85,90,95 # AI-only all-time drafts at each purse (₹ Cr)
+npm run sim:career -- 15 2025 own # a career played by the AI: ratings by age, top ten and best youngsters each year
 npm run fit:ratings              # rating fit and checks: spread per season, capped players under 60 and why, top 30, check list
 ```
 

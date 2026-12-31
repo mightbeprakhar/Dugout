@@ -6,7 +6,7 @@ import { getSeason, getSeasonMeta, getSeasonModel, registerCareerSeason } from '
 import { careerId, seasonTitle, seasonYear } from '../src/data/draft';
 import { availableSeasons } from '../src/data/load';
 import { auctionSeed, finishAuction, newCareer, nextYear, playSeason, retain, review, runAuction, suggestion, type Born, type NewCareer } from '../src/career/career';
-import { FORM_CAP, ageMove, ageOn, performances, retireChance, talent, youngsters } from '../src/career/people';
+import { YEAR_CAP, ageMove, agedRating, ageOn, ceilingOf, performances, retireChance, talent, youngsters } from '../src/career/people';
 import { LAST_REAL, auctionType, capOf, clubOf, fillTo, realYear, retentionRules } from '../src/career/rules';
 import { auctionSeason, baseSeason, careerMeta, careerModel, rosterSeason, type Real } from '../src/career/season';
 import { exportSave, importSave, isCareerSave, readSlot, slotKey, writeSlot } from '../src/career/save';
@@ -15,6 +15,7 @@ import { RoomCore } from '../src/room/core';
 import { cardFor } from '../src/lib/playerCard';
 import { photoUrl } from '../src/lib/photos';
 import type { AuctionState } from '../src/engine/types';
+import { runCareer, type Look, type YearLook } from '../scripts/sim-career';
 
 const born = (bornFile as unknown as { players: Born }).players;
 const real = (y: number): Real => { const r = realYear(y); return { data: getSeason(r), model: getSeasonModel(r), meta: getSeasonMeta(r) }; };
@@ -60,7 +61,7 @@ function play(c: Career, n: number, look?: (c: Career, r: Real) => void): Year[]
     look?.(c, r);
     const before = new Map(Object.values(c.players).map(p => [p.id, p.rating]));
     review(c, r);
-    for (const p of Object.values(c.players)) expect(Math.abs(p.rating - before.get(p.id)!), `${p.name} ${c.year}`).toBeLessThanOrEqual(FORM_CAP + 0.051);
+    for (const p of Object.values(c.players)) expect(Math.abs(p.rating - before.get(p.id)!), `${p.name} ${c.year}`).toBeLessThanOrEqual(YEAR_CAP + 2.11); // and the league's level, at most 2
     look?.(c, r);
     out.push({ career: structuredClone(c), state, pool: data.pool.length });
     if (i < n - 1) nextYear(c, r, blind(c.year + 1), born);
@@ -156,7 +157,14 @@ describe('no hindsight', () => {
     play(c, 1);
     const before = structuredClone(c.players);
     nextYear(c, real(2015), real(2016), born);
-    for (const p of Object.values(c.players)) if (before[p.id]) expect({ r: p.rating, rec: p.rec, bat: p.bat }).toEqual({ r: before[p.id]!.rating, rec: before[p.id]!.rec, bat: before[p.id]!.bat });
+    const same = Object.values(c.players).filter(p => before[p.id]), by = (p: { id: string; rating: number }) => p.rating - before[p.id]!.rating;
+    for (const p of same) expect(p.rec, p.name).toEqual(before[p.id]!.rec);
+    // the only thing that moves him is the league's level: the same for all of 32 and over, and for younger ones by how good they already were
+    const veterans = same.filter(p => ageOn(p, '2015-12-16') >= 32).map(by);
+    expect(veterans.length).toBeGreaterThan(20);
+    expect(Math.max(...veterans) - Math.min(...veterans)).toBeLessThan(0.21);
+    const young = same.filter(p => ageOn(p, '2015-12-16') < 32 && p.rating < 86).sort((x, y) => before[x.id]!.rating - before[y.id]!.rating).map(by);
+    for (let i = 1; i < young.length; i++) expect(young[i]! - young[i - 1]!).toBeGreaterThan(-0.21);
     expect(Object.values(c.players).filter(p => p.since === 2016).length, 'debutants').toBeGreaterThan(10);
   });
   it('real form: the next year’s ratings are that auction’s', () => {
@@ -200,22 +208,54 @@ describe('franchises', () => {
 });
 
 describe('players over time', () => {
-  it('retires on age and rating', () => {
-    expect(retireChance(39, 60, false)).toBe(1);
-    const dhoni = retireChance(41, 75, false);
-    expect(dhoni).toBeGreaterThan(0.2);
-    expect(dhoni).toBeLessThan(0.8);
-    expect(retireChance(30, 50, true)).toBe(0);
-    expect(retireChance(45, 90, false)).toBe(1);
+  it('retires more often every year from 34, however good he is, and sooner without a team', () => {
+    expect(retireChance(33, true)).toBe(0);
+    const ages = Array.from({ length: 11 }, (_, i) => retireChance(34 + i, false));
+    for (let i = 1; i < ages.length; i++) expect(ages[i]!).toBeGreaterThan(ages[i - 1]!);
+    expect(ages[2]!).toBeGreaterThan(0.2); // 36
+    expect(ages[2]!).toBeLessThan(0.35);
+    expect(ages[6]!).toBeGreaterThan(0.7); // 40
+    expect(retireChance(36, true)).toBeGreaterThan(ages[2]!);
+    expect(retireChance(45, false)).toBe(1);
   });
-  it('young players grow a little, old ones fade, faster every year', () => {
-    expect(ageMove(60, 20, 1)).toBeGreaterThan(1);
-    expect(ageMove(60, 25, 1)).toBe(0);
-    expect(ageMove(75, 30, 1)).toBe(0);
-    expect(ageMove(75, 36, 1)).toBeLessThan(0);
-    expect(ageMove(75, 40, 1)).toBeLessThan(ageMove(75, 36, 1));
+  it('declines from 33, faster every year', () => {
+    for (const r of [60, 75, 90]) {
+      expect(ageMove(r, 32)).toBe(0);
+      expect(ageMove(r, 28)).toBe(0);
+      const lost = (from: number) => [0, 1, 2].reduce(k => k + ageMove(r + k, from), 0);
+      expect(ageMove(r, 33)).toBeLessThan(0);
+      expect(lost(36)).toBeLessThan(lost(33));
+      expect(lost(40)).toBeLessThan(lost(36));
+    }
     expect(ageOn({ born: '2000-12-17' }, '2020-12-16')).toBe(19);
+  });
+  it('young players grow towards what they have in them, slower on the bench, and are done at 27', () => {
+    const grow = (matches: number) => { let r = 56; for (let age = 19; age < 27; age++) r += ageMove(r, age, 86, matches); return r; };
+    expect(grow(14)).toBeCloseTo(86, 5);
+    expect(grow(0)).toBeLessThan(72);
+    expect(grow(6)).toBeGreaterThan(grow(0));
+    expect(grow(6)).toBeLessThan(grow(14));
+    expect(ageMove(60, 27, 86, 14)).toBe(0);
     expect(talent('s', 'a')).toBe(talent('s', 'a'));
+    // a year's intake: most stay ordinary, two or three could reach the high 80s
+    const top = Array.from({ length: 15_000 }, (_, i) => ceilingOf('s', `gen-${i}`, 55, 19));
+    const perYear = (q: number) => (top.filter(v => v >= q).length / top.length) * 150;
+    expect(top.filter(v => v < 65).length / top.length).toBeGreaterThan(0.75);
+    expect(perYear(86)).toBeGreaterThan(1);
+    expect(perYear(86)).toBeLessThan(5);
+  });
+  it('real form: age counts on top of a long record too', () => {
+    const line = getSeasonModel(2021).stats['imran-tahir']!, age = ageOn({ born: born['imran-tahir']!.born }, '2020-12-16');
+    expect(age).toBeGreaterThan(40);
+    expect(agedRating(88, age, line)).toBeLessThan(87);
+    expect(agedRating(76, age, line)).toBeLessThan(73);
+    expect(agedRating(88, 30, line)).toBe(88);
+    // and in the career itself: every real player over 33 comes in at his own auction's rating or below it
+    const c = begin({ start: 2020, team: 'CSK' });
+    play(c, 1);
+    nextYear(c, real(2020), real(2021), born);
+    const tahir = c.players['imran-tahir'], listed = getSeason(2021).retention!.teams.CSK!.players.find(p => p.id === 'imran-tahir');
+    if (tahir && listed?.rating) expect(tahir.rating).toBeLessThan(listed.rating);
   });
   it('form follows the season: the better of two equal players reads higher', () => {
     const ps = Array.from({ length: 20 }, (_, i) => ({ id: `p${i}`, role: 'BAT' as const, rating: 60 + i, club: i % 2 ? 'A' : 'B' }));
@@ -298,4 +338,44 @@ describe('saves', () => {
     expect(readSlot(boom, 1)).toBeNull();
     expect(slotKey(1)).toBe('dugout:career:1');
   });
+});
+
+// What years of it do to the league. ARCHITECTURE.md, "Career mode", has what these come from; npm run sim:career prints them.
+describe('the balance over many seasons', () => {
+  const avg = (xs: number[]) => xs.reduce((a, b) => a + b, 0) / Math.max(1, xs.length);
+  const seeds = ['audit', 'b', 'c'];
+  const own = new Map<string, YearLook[]>();
+  const runs = () => seeds.map(seed => { if (!own.has(seed)) own.set(seed, runCareer({ seed, start: 2025, form: 'own', seasons: 15 })); return own.get(seed)!; });
+  const squads = (ys: YearLook[], lo: number, hi: number): Look[] => ys.flatMap(y => y.everyone.filter(p => p.club && p.age >= lo && p.age <= hi));
+
+  it('own timeline: the average squad rating stays within a point of the first year’s', () => {
+    for (const [i, ys] of runs().entries()) for (const y of ys) expect(Math.abs(y.mean - ys[0]!.mean), `${seeds[i]} ${y.year}: ${y.mean.toFixed(1)} from ${ys[0]!.mean.toFixed(1)}`).toBeLessThanOrEqual(1);
+  }, 60_000);
+  it('own timeline: once the real ratings have worn off, players of 36 and more rate below those of 26 to 31', () => {
+    const later = runs().flatMap(ys => ys.slice(5));
+    expect(avg(squads(later, 36, 99).map(p => p.rating))).toBeLessThan(avg(squads(later, 26, 31).map(p => p.rating)));
+  }, 60_000);
+  it('own timeline: two to four generated players in the top 30 by the tenth year, and a star among them soon after', () => {
+    const counts = runs().map(ys => ys[9]!.top.filter(p => p.gen).length);
+    expect(avg(counts), counts.join(', ')).toBeGreaterThanOrEqual(2);
+    expect(avg(counts), counts.join(', ')).toBeLessThanOrEqual(4);
+    for (const ys of runs()) {
+      expect(ys.slice(0, 6).flatMap(y => y.top.slice(0, 10)).filter(p => p.gen)).toEqual([]);
+      expect(Math.max(...ys.slice(10).map(y => y.gens[0]!.rating))).toBeGreaterThanOrEqual(87);
+    }
+  }, 60_000);
+  it('own timeline: a 40-year-old rated 85 is a rarity', () => {
+    const seen = runs().flatMap(ys => ys.slice(1).flatMap(y => y.everyone.filter(p => p.age >= 40 && p.rating >= 84.5)));
+    expect(seen.length, seen.map(p => `${p.name} ${p.rating} at ${p.age}`).join(', ')).toBeLessThanOrEqual(3); // in 42 seasons
+  }, 60_000);
+  it('real form from 2016: nobody of 40 or more rates 85, and the league doesn’t drift', () => {
+    for (const seed of seeds) {
+      const ys = runCareer({ seed, start: 2016, form: 'real', seasons: 8 });
+      expect(ys.slice(1).flatMap(y => y.everyone.filter(p => p.age >= 40 && p.rating >= 84.5)).map(p => `${p.name} ${p.rating} at ${p.age}`)).toEqual([]);
+      // these are the real ratings of each year, so the average goes up and down with them, up to about 2.5: but no trend
+      const x = ys.map(y => y.year - 2019.5), slope = x.reduce((a, v, k) => a + v * ys[k]!.mean, 0) / x.reduce((a, v) => a + v * v, 0);
+      expect(Math.abs(slope), `${seed}: a year`).toBeLessThan(0.15);
+      for (const y of ys) expect(Math.abs(y.mean - ys[0]!.mean), `${seed} ${y.year}`).toBeLessThanOrEqual(2.7);
+    }
+  }, 60_000);
 });

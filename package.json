@@ -23,7 +23,9 @@
     "data:squads": "tsx scripts/data/build-squads.ts",
     "data:draft": "tsx scripts/data/build-draft.ts",
     "fit:ratings": "tsx scripts/fit-ratings.ts",
-    "sim:draft": "tsx scripts/sim-draft.ts"
+    "sim:draft": "tsx scripts/sim-draft.ts",
+    "fit:career": "tsx scripts/fit-career.ts",
+    "sim:career": "tsx scripts/sim-career.ts"
   },
   "dependencies": {
     "@fontsource/rajdhani": "^5.3.1",

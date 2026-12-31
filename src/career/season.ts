@@ -251,7 +251,7 @@ function statsFor(c: Career, p: CareerPlayer, real: Real, day: string): PlayerSt
     career: {
       note: p.gen ? 'A made-up player: rated on his age and your seasons'
         : real0 ? 'No T20 record yet: from base price and status'
-          : realForm(c, c.year) ? 'Not in this year’s real data: his last rating, moved by age' : 'Your timeline: his record, then age and form in your seasons',
+          : realForm(c, c.year) ? 'Not in this year’s real data: his last rating, moved by age' : 'Your timeline: his record, then age, form and other cricket in your seasons',
       seasons: p.seasons, ...(p.gen ? { gen: true as const } : {}),
     },
   };

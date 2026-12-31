@@ -10,7 +10,7 @@ import type { AuctionState, PlayerId, Retentions, SeasonData, SquadEntry, TeamId
 import { careerId } from '../data/draft';
 import { describe, type MatchResult } from '../sim/match';
 import { SeasonSim } from '../sim/season';
-import { ageMove, ageOn, formMove, moveRating, performances, retireChance, round1, talent, yearMove, youngsters } from './people';
+import { agedRating, ageMove, ageOn, ceilingOf, elsewhere, formMove, moveRating, performances, retireChance, round1, strength, yearMove, youngsters } from './people';
 import { LAST_REAL, auctionType, clubOf, fillTo, leagueFor, teamOf } from './rules';
 import { aiKeep, auctionSeason, baseSeason, careerModel, dayOf, hasRound, isHistory, peopleOf, realForm, skillsOf, type Newcomer, type Real } from './season';
 import type { Career, CareerPlayer, CareerSeason, Club, Cycle, Departure, FormMode, Leader, MatchLine, Signing, YearRecord } from './types';
@@ -157,8 +157,18 @@ export function finishAuction(c: Career, real: Real, s: AuctionState): void {
     } else { p.club = null; p.pay = 0; p.idle++; }
   }
   for (const b of c.bought) c.buys.push({ year: c.year, id: b.id, name: c.players[b.id]!.name, priceLakh: b.priceLakh });
+  // the level later years are held to: the last one with real ratings
+  const all = Object.values(c.players), mean = squadMean(c), str = strength(all, c.teams.length);
+  if (!c.level || realForm(c, c.year)) c.level = { mean, top: str.top };
+  else c.level.short = { ...c.level.short, [kindOf(c)]: round1((mean - str.all + 2 * shortOf(c)) / 3) };
   c.buys = c.buys.sort((a, b) => b.priceLakh - a.priceLakh || a.year - b.year).slice(0, 10);
   c.stage = 'done';
+}
+
+/** The average rating of everyone in a squad. */
+export function squadMean(c: Career): number {
+  const xs = Object.values(c.players).filter(p => p.club).map(p => p.rating);
+  return xs.reduce((a, b) => a + b, 0) / Math.max(1, xs.length);
 }
 
 /** What a real new franchise had to spend before its first picks. */
@@ -228,6 +238,24 @@ export function verdict(finish: YearRecord['finish'], pos: number, expected: num
   return `${where}, when ${exp}. The board is not amused.`;
 }
 
+/** Moves everyone by the same number of points (and what he can still grow to with him), plus `extra` for some. */
+function shiftAll(players: CareerPlayer[], by: number, extra: (p: CareerPlayer) => number = () => 0): void {
+  for (const p of players) {
+    const d = Math.max(-LEVEL_CAP, Math.min(LEVEL_CAP, by)) + extra(p);
+    moveRating(p, p.rating + d);
+    if (p.ceiling) p.ceiling = round1(p.ceiling + d);
+  }
+}
+/** Most the whole league can be moved at a time to hold its level. */
+const LEVEL_CAP = 2;
+/**
+ * How far squads fall short of the best the league could field, by kind of auction, until this career has its own
+ * number: in a mega auction everyone picks afresh, and each year of contracts after it keeps some weaker players in.
+ */
+const SHORT = { mega: -0.1, first: -0.2, later: -1.2 };
+const kindOf = (c: Career): keyof typeof SHORT => (c.type === 'mega' ? 'mega' : c.year > c.start + 1 && c.history[c.history.length - 1]?.type === 'mega' ? 'first' : 'later');
+const shortOf = (c: Career): number => c.level?.short?.[kindOf(c)] ?? SHORT[kindOf(c)];
+
 /** Look back on the season: verdict, signings, retirements, and (own form) what the season did to everyone's rating. */
 export function review(c: Career, real: Real): void {
   const s = c.season;
@@ -264,17 +292,30 @@ export function review(c: Career, real: Real): void {
   // a year older, and in our own form a season wiser
   const day = `${c.year}-12-16`, rng = { rngState: seedFrom(`${c.seed}:${c.year}:retire`) };
   const own = !realForm(c, c.year + 1);
+  const was = new Map(active.map(p => [p.id, p.rating])), full = strength(active, c.teams.length).all;
+  const away = { rngState: seedFrom(`${c.seed}:${c.year}:elsewhere`) };
+  if (own) for (const p of active) {
+    const age = ageOn(p, day), m = s.figures[p.id]?.[0] ?? 0;
+    if (age < 27) p.ceiling ??= round1(ceilingOf(c.seed, p.id, p.rating, age));
+    moveRating(p, p.rating + yearMove(ageMove(p.rating, age, p.ceiling, m) + formMove(p.rating, worth.get(p.id), m) + (p.ceiling ? 0 : elsewhere(p.rating, away))));
+    if (age >= 26) delete p.ceiling;
+  }
+  // the league as a whole neither improves nor declines: what the year added on average comes off everyone alike
+  if (own) shiftAll(active, full - strength(active, c.teams.length).all);
   for (const p of active) {
-    const age = ageOn(p, day), before = p.rating;
-    if (own) {
-      moveRating(p, p.rating + yearMove(ageMove(p.rating, age, talent(c.seed, p.id)) + formMove(p.rating, worth.get(p.id), s.figures[p.id]?.[0] ?? 0)));
-      if (p.status !== 'capped' && p.rating >= 74 && next(rng) < 0.5) p.status = 'capped'; // his country has noticed
-      if (p.club === c.club && Math.round(p.rating) !== Math.round(before)) record.moves.push({ id: p.id, name: p.name, from: Math.round(before), to: Math.round(p.rating) });
-    }
-    if (next(rng) < retireChance(age, p.rating, !p.club)) {
+    const age = ageOn(p, day), before = was.get(p.id)!;
+    if (next(rng) < retireChance(age, !p.club)) {
       record.retired.push({ id: p.id, name: p.name, age: p.born ? age : null, rating: Math.round(before), team: c.teams.find(t => t.club === p.club)?.id ?? null, ...(p.gen ? { gen: true as const } : {}) });
       if (!p.gen) c.gone.push(p.id);
       delete c.players[p.id];
+    }
+  }
+  if (own) {
+    const stay = Object.values(c.players);
+    for (const p of stay) {
+      if (p.status !== 'capped' && p.rating >= 74 && next(rng) < 0.5) p.status = 'capped'; // his country has noticed
+      const before = Math.round(was.get(p.id)!);
+      if (p.club === c.club && Math.round(p.rating) !== before) record.moves.push({ id: p.id, name: p.name, from: before, to: Math.round(p.rating) });
     }
   }
   record.moves.sort((a, b) => (b.to - b.from) - (a.to - a.from));
@@ -291,6 +332,12 @@ const PER_TEAM = 24;
 const YOUTH_MIN = 60;
 
 const stale = (p: CareerPlayer) => !p.club && (p.idle >= 3 || (p.idle >= 2 && p.rating < 64) || (p.idle >= 1 && !!p.gen && p.rating < 58));
+
+/** A real record read for the player's age (people.ts agedRating), skills with it. */
+function older(p: CareerPlayer, from: Newcomer, day: string): CareerPlayer {
+  if (p.born) moveRating(p, agedRating(p.rating, ageOn(p, day), from.stats));
+  return p;
+}
 
 /** On to the next auction: teams come and go, real debutants arrive, and ratings follow the real record if the career does. */
 export function nextYear(c: Career, last: Real, real: Real, born: Born): void {
@@ -312,20 +359,28 @@ export function nextYear(c: Career, last: Real, real: Real, born: Born): void {
     for (const p of now.values()) {
       if (gone.has(p.id)) continue;
       const was = c.players[p.id];
-      if (!was) { c.players[p.id] = enter(p, c.year, born, day); continue; }
+      if (!was) { c.players[p.id] = older(enter(p, c.year, born, day), p, day); continue; }
       if (!follow) continue;
-      const fresh = enter(p, c.year, born, day);
+      const fresh = older(enter(p, c.year, born, day), p, day);
       for (const k of ['ph', 'kp'] as const) delete was[k];
       // a cap doesn't wear off (some early squads list capped men as uncapped), until the 2025 rule for the long retired
       const status = was.status === 'capped' && c.year < 2025 ? was.status : p.status;
-      Object.assign(was, { status, role: p.role, rating: p.rating, ...skillsOf(p), rec: fresh.rec });
+      Object.assign(was, { status, role: p.role, rating: fresh.rating, ...skillsOf(p), bat: fresh.bat, bowl: fresh.bowl, rec: fresh.rec });
     }
-    if (follow) for (const p of Object.values(c.players)) if (!now.has(p.id)) moveRating(p, p.rating + yearMove(ageMove(p.rating, ageOn(p, day), 0)));
+    if (follow) for (const p of Object.values(c.players)) if (!now.has(p.id)) moveRating(p, p.rating + yearMove(ageMove(p.rating, ageOn(p, day))));
   }
   const all = Object.values(c.players);
   const need = hasData ? c.teams.length * PER_TEAM - all.length
     : Math.max(YOUTH_MIN, real.data.pool.filter(p => p.status === 'uncapped').length - all.filter(p => !p.club && p.status !== 'capped').length);
   if (need > 0) for (const p of youngsters(c, need, day)) c.players[p.id] = p;
+  // retirements, newcomers and the kind of auction change how good the squads will be: a rating means what it did when the ratings were last real
+  if (c.level && !realForm(c, c.year)) {
+    const every = Object.values(c.players);
+    const now = strength(every, c.teams.length), all = c.level.mean - (now.all + shortOf(c));
+    // the best stay as far ahead as they were: players in their prime step up when the top thins out, up to 88 or so
+    const lift = Math.max(0, Math.min(LEVEL_CAP, 0.6 * (c.level.top - (now.top + all))));
+    shiftAll(every, all, p => (ageOn(p, day) < 32 ? lift * Math.max(0, Math.min(1, (p.rating - now.all) / (now.top - now.all), (96 - p.rating) / 8)) : 0));
+  }
   for (const p of Object.values(c.players)) p.rating = round1(p.rating);
   open(c, real);
 }

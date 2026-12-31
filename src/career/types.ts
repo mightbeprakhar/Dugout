@@ -38,6 +38,8 @@ export interface CareerPlayer {
   kp?: true;
   /** IPL record: matches, runs, balls faced, outs, wickets, balls bowled, runs conceded. Real until he joined the career, simulated since. */
   rec: [number, number, number, number, number, number, number];
+  /** Still growing: the level he can reach by 27 if he plays. Never shown. */
+  ceiling?: number;
   club: Club | null;
   /** What he's paid this season. */
   pay: number;
@@ -130,6 +132,8 @@ export interface Career {
   gone: PlayerId[];
   /** Era scoring for this year's sim: the last real season before it (never its own). */
   shift: number;
+  /** What the league is held to: the average rating in its squads, and of its 30 best, when ratings were last real; and how far squads fell short of the best it could field, by kind of auction. */
+  level?: { mean: number; top: number; short?: { mega?: number; first?: number; later?: number } };
   /** Everyone's retentions this year, once the user has locked in. */
   keep?: Retentions;
   /** Signed at base price after the auction to reach the squad minimum. */

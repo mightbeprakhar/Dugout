@@ -1,7 +1,7 @@
 // Players over a career: age, form, growth, retirement, and the youngsters we make up when the real ones run out.
 // Every draw comes from the career's seed, and nothing here knows how a real player's later years went.
 
-import { CURVE, OLD, valueFromRating } from '../engine/rating';
+import { CURVE, OLD, layersOf, valueFromRating, type RatingInput } from '../engine/rating';
 import { gauss, next, seedFrom } from '../engine/rng';
 import type { Role } from '../engine/types';
 import type { Career, CareerPlayer, Figures } from './types';
@@ -21,14 +21,22 @@ export function ageOn(p: Pick<CareerPlayer, 'born' | 'guess'>, date: string): nu
 // ---------- age ----------
 
 /**
- * The measured age effect (rating.ts OLD, scripts/fit-age.ts) says players of 36 and over fall short of their
- * records by OLD.drop in the rating model's last layer, which carries 79% of their rating on average. A record is
- * about two seasons old at its middle, so each year takes half of that, and a little more every year after 36
- * (the measured group is mostly 36 to 38; nobody holds that pace into his forties).
+ * Decline, fitted on how players' T20 value changed from one year to the next (scripts/fit-career.ts): level with
+ * the under-32s until DECLINE.from, then `more` lost a year for every year past it, so it steepens all the way. The
+ * best fit is 0.008 ± 0.003; a bend at 30 or 34 fits as well, and a second one at 35 isn't there. This is a little
+ * over the best fit by choice: with 0.008 the 36-and-overs left in squads, the good ones, rate level with the 26–31s,
+ * and they should rate below. The rating curve turns it into more points in the middle of the scale than at the top.
  */
-const OLD_YEARLY = (OLD.drop * 0.79) / 2, OLD_FASTER = 0.35;
-/** Points a young player gains in a year, by age: small, and gone by 25. */
-const GROWTH: Record<number, number> = { 17: 2.2, 18: 2.2, 19: 2.2, 20: 2, 21: 1.7, 22: 1.4, 23: 1, 24: 0.6 };
+export const DECLINE = { from: 32, more: 0.0095 };
+/** Value lost between 32 and this age. */
+const lost = (age: number) => (DECLINE.more * Math.max(0, age - DECLINE.from) ** 2) / 2;
+/** A rating's record is about this many years behind the season it's for: the last year counts most, five count. */
+const RECORD_LAG = 2.5;
+/** How a young player's growth is spread over the years, by age: most of it from 21 to 26, as real players', and none after. */
+const GROWTH: Record<number, number> = { 16: 0.8, 17: 0.8, 18: 1, 19: 1, 20: 1.4, 21: 1.8, 22: 2.4, 23: 3, 24: 3.2, 25: 3, 26: 2.4 };
+const G19 = Object.entries(GROWTH).reduce((a, [k, g]) => a + (Number(k) >= 19 ? g : 0), 0);
+/** Growth still to come at an age, as a share of what a 19-year-old has ahead of him. */
+const toCome = (age: number) => Object.entries(GROWTH).reduce((a, [k, g]) => a + (Number(k) >= age ? g : 0), 0) / G19;
 
 /** Value to rating along the engine's curve, without its rounding. */
 function ratingOfValue(v: number): number {
@@ -38,28 +46,54 @@ function ratingOfValue(v: number): number {
   return y0 + ((v - x0) * (y1 - y0)) / (x1 - x0);
 }
 
-/** How fast a youngster grows next to the usual (about 1, a few reach 3 or more): drawn once per player and career. */
+/**
+ * What a youngster has in him, in points over an average newcomer's 55 at 19: drawn once per player and career.
+ * Most gain little, about one in seven 10 or more, and two or three a year 30 or more, enough for the high 80s. The long
+ * tail is real uncapped newcomers' (scripts/fit-career.ts); its size is set by how many good players the league
+ * gains a year, since far more youngsters are made up than really come in.
+ */
+const GAIN = { middle: 3.5, spread: 1, most: 38 };
 export function talent(seed: string, id: string): number {
-  return clamp(Math.exp(0.8 * gauss({ rngState: seedFrom(`${seed}:talent:${id}`) }) - 0.1), 0.2, 3.6);
+  return Math.min(GAIN.most, GAIN.middle * Math.exp(GAIN.spread * gauss({ rngState: seedFrom(`${seed}:talent:${id}`) })));
+}
+/** The higher he is already, the less is left: real youngsters under 60 gain about 10 by 25–28, those in the 60s 4, those over 76 nothing. */
+const room = (rating: number) => clamp((92 - rating) / 37, 0, 1.2);
+/** The level a player of this age and rating can grow to by 27, if he plays. */
+export const ceilingOf = (seed: string, id: string, rating: number, age: number): number => Math.min(RATING_MAX, rating + talent(seed, id) * room(rating) * toCome(age));
+/** The share of a year's growth a season brings: matches make players. Real ones under 24 gained 1 point in a year with fewer than five T20s, 6 to 9 with 16 or more. */
+export const playShare = (matches: number): number => 0.15 + 0.85 * Math.min(1, matches / 14);
+
+/** Points a player's rating moves in a year for his age alone. `ceiling` and `matches` count for those still growing. */
+export function ageMove(rating: number, age: number, ceiling = rating, matches = 0): number {
+  if (age > DECLINE.from) return ratingOfValue(valueFromRating(rating) - (lost(age) - lost(age - 1))) - rating;
+  const g = GROWTH[age];
+  return g ? Math.max(0, ceiling - rating) * (g / (toCome(age) * G19)) * playShare(matches) : 0;
 }
 
-/** Points a player's rating moves in a year for his age alone. */
-export function ageMove(rating: number, age: number, tal: number): number {
-  if (age >= OLD.age) return ratingOfValue(valueFromRating(rating) - OLD_YEARLY * (1 + OLD_FASTER * (age - OLD.age))) - rating;
-  return (GROWTH[age] ?? 0) * tal;
+/**
+ * A real record's rating as his age has it. Records look back, so an older player's is from better years; the rating
+ * model only takes that out of its last layer (rating.ts OLD), which hardly counts for a man with a long record.
+ * This takes the rest: what players lose in the years his record lags behind, less what the model already took.
+ */
+export function agedRating(rating: number, age: number, line?: RatingInput): number {
+  if (age <= DECLINE.from) return rating;
+  const l = line && layersOf(line), took = l && age >= OLD.age ? OLD.drop * (1 - l.wr) * (1 - l.wl) : 0;
+  return line ? round1(ratingOfValue(valueFromRating(rating) - Math.max(0, lost(age) - lost(age - RECORD_LAG) - took))) : rating;
 }
 
 // ---------- form ----------
 
-/** Most a rating can move in a year, up or down, form and age together: one season doesn't make or wreck anyone. */
-export const FORM_CAP = 4;
-export const yearMove = (d: number): number => clamp(d, -FORM_CAP, FORM_CAP);
+/** Most a season's form can move a rating, up or down: one season doesn't make or wreck anyone. */
+export const FORM_CAP = 5;
+/** Most a rating can move in a year, growth or decline included. */
+export const YEAR_CAP = 9;
+export const yearMove = (d: number): number => clamp(d, -YEAR_CAP, YEAR_CAP);
 /** The share of the gap between his season and his rating that a full season closes. */
-const FORM_PULL = 0.25;
+const FORM_PULL = 0.3;
 /** How far from his rating a season can read: one hot or cold year isn't his level. */
 const FORM_REACH = 14;
-/** A very high rating holds a little luck: each year it drifts this share of the way back to the middle of the league. */
-const SETTLE = 0.045, MIDDLE = 72;
+/** A very high rating holds a little luck: each year it drifts this share of the way back to the middle of the league, as real 80s do at any age. */
+const SETTLE = 0.09, MIDDLE = 72;
 const KIND: Record<Role, 'bat' | 'ar' | 'bowl'> = { BAT: 'bat', WK: 'bat', AR: 'ar', PACE: 'bowl', SPIN: 'bowl' };
 
 /** Runs a match he was worth above what a replacement would have made of the same balls. */
@@ -106,6 +140,16 @@ export function formMove(rating: number, season: number | undefined, matches: nu
   return clamp(FORM_PULL * (matches / (matches + 4)) * 1.3 * (season - rating) + settle, -FORM_CAP, FORM_CAP);
 }
 
+/**
+ * What the rest of his year did to a rating: the IPL is about a third of a player's T20s. An even swing in value,
+ * which the rating curve turns into big moves in the middle of the scale and small ones at the top. With form, ratings
+ * swing as much from year to year as real ones: 4 to 5 points from 72 to 86, 3 above.
+ */
+const ELSEWHERE = 0.085;
+export function elsewhere(rating: number, rng: { rngState: number }): number {
+  return ratingOfValue(valueFromRating(rating) + ELSEWHERE * clamp(gauss(rng), -2.5, 2.5)) - rating;
+}
+
 // ---------- skills ----------
 
 /** The best rating a career can reach by itself (real records reach 96), and the best skills the simulator has seen. */
@@ -129,17 +173,27 @@ export function moveRating(p: CareerPlayer, to: number): void {
 
 // ---------- retirement ----------
 
-/** The rating at which a player of this age is as likely to stop as to go on. */
-const enough = (age: number) => 51.4 + 4.9 * (age - 36);
-
 /**
- * The chance a player retires after a season, from his age at the next auction and his rating. Nobody under 35.
- * At 39 a 60 is sure to stop; at 41 a 75 is about as likely to go on as not.
+ * The chance a player retires after a season, by his age at the next auction: 1 in 10 at 34, 1 in 4 at 36, over half
+ * at 38, 4 in 5 at 40, however good he is. Real players' last IPL seasons (scripts/fit-career.ts) match it up to 36
+ * or so; after that it is steeper than theirs on purpose, so a 40-year-old star is a rarity. Weaker ones really
+ * leave sooner, but mostly because nobody signs them, and that the auction does here (`unsold`). Nobody under 34.
  */
-export function retireChance(age: number, rating: number, unsold: boolean): number {
-  if (age < 35) return 0;
+export function retireChance(age: number, unsold: boolean): number {
+  if (age < 34) return 0;
   if (age >= 45) return 1;
-  return clamp(0.5 + (enough(age) - rating) / 12 + (unsold ? 0.25 : 0), 0, 1);
+  return Math.min(1, 1 / (1 + Math.exp(1 - 0.6 * (age - 36))) + (unsold ? 0.25 : 0));
+}
+
+// ---------- the league's level ----------
+
+/** Squad places a team fills, and how many of them from abroad: whose ratings make up the league's level. */
+const PLACES = { india: 15, away: 8 };
+/** How good the league is: the average of the players who'd fill its squads if the best were picked, and of its 30 best. */
+export function strength(players: Pick<CareerPlayer, 'rating' | 'overseas'>[], teams: number): { all: number; top: number } {
+  const best = (xs: typeof players, n: number) => xs.map(p => p.rating).sort((a, b) => b - a).slice(0, n);
+  const avg = (xs: number[]) => xs.reduce((a, b) => a + b, 0) / Math.max(1, xs.length);
+  return { all: avg([...best(players.filter(p => !p.overseas), PLACES.india * teams), ...best(players.filter(p => p.overseas), PLACES.away * teams)]), top: avg(best(players, 3 * teams)) };
 }
 
 // ---------- generated players ----------
