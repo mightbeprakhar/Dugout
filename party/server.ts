@@ -13,7 +13,7 @@ import type { RoomListing, ServerMsg } from '../src/room/protocol';
 import { SECRET, parseClientMsg } from '../src/room/validate';
 import { fantasy, fantasyCron, type FantasyEnv } from './fantasy';
 
-export { Feed } from './fantasy';
+export { Fantasy, Feed } from './fantasy';
 
 const SAVE_EVERY_MS = 1500;
 const MAX_MSGS_PER_SEC = 20;

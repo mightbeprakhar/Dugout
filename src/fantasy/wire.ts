@@ -20,6 +20,8 @@ export interface MatchLine {
 export interface FeedState {
   mode: Mode;
   clock: ClockState;
+  /** The server's real time when it sent this: a phone's own clock can be minutes out. */
+  sent: number;
   /** False while live scores are off: points arrive once Cricsheet has the match. */
   live: boolean;
   fixtures: Fixture[];

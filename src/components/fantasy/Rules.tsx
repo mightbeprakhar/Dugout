@@ -1,0 +1,40 @@
+'use client';
+// /fantasy/rules: the points table, straight from data/fantasy/points.json, and how each game works.
+
+import type { ReactNode } from 'react';
+import { POINTS as P } from '../../fantasy/points';
+import { BENCH, BUDGET, GROUPS, GROUP_NAME, LIMITS_XI, SIDE_MAX, XI } from '../../fantasy/squad';
+import { BRow, BTable, SectionTitle } from '../ui';
+import { plus } from './bits';
+
+const Points = ({ title, rows }: { title: string; rows: [string, number][] }) => (
+  <BTable cols="minmax(0,1fr) 4.5rem" head={[title, 'Points']} label={title}>
+    {rows.map(([w, n]) => <BRow key={w} className="min-h-10"><span className="copy">{w}</span><span className="tabular text-right text-lg font-bold">{plus(n)}</span></BRow>)}
+  </BTable>
+);
+export const RuleBlock = ({ title, children }: { title: string; children: ReactNode }) => <section className="grid gap-2"><SectionTitle size="md" title={title} /><div className="copy grid gap-2 text-[16px] text-fg-2">{children}</div></section>;
+
+export function Rules() {
+  const b = P.batting, w = P.bowling, f = P.fielding;
+  const bands = (x: { below: number | null; points: number }[], unit: string): [string, number][] => x.filter(s => s.points).map((s) => { const i = x.indexOf(s), from = i ? x[i - 1]!.below : null; return [s.below === null ? `${unit} ${from} or more` : from === null ? `${unit} under ${s.below}` : `${unit} ${from} to ${s.below}`, s.points]; });
+  return (
+    <div className="grid grid-cols-[minmax(0,1fr)] gap-8">
+      <section><h1 className="text-[40px] font-bold leading-none">How it works</h1><p className="copy mt-2 text-fg-2">Dugout points, table version {P.version}. Everything is scored from the scorecard, so live points and final points use the same numbers.</p></section>
+      <div className="grid items-start gap-5 md:grid-cols-2">
+        <Points title="Batting" rows={[['Each run', b.run], ['Each four', b.four], ['Each six', b.six], ...b.milestones.map(m => [`Reaching ${m.runs} (the highest counts)`, m.points] as [string, number]), ['Out for a duck (not bowlers)', b.duck], ...b.strikeRate.bands.filter(s => s.points).map((s) => { const i = b.strikeRate.bands.indexOf(s), top = b.strikeRate.bands[i - 1]?.from; return [top === undefined ? `Strike rate ${s.from} or more` : s.from <= 0 ? `Strike rate under ${top}` : `Strike rate ${s.from} to ${top}`, s.points] as [string, number]; })]} />
+        <Points title="Bowling" rows={[['Each wicket', w.wicket], ['Bowled or LBW, extra', w.bowledLbw], ...w.hauls.map(h => [`${h.wickets} wickets (the highest counts)`, h.points] as [string, number]), ['Maiden over', w.maiden], ...bands(w.economy.bands, 'Economy')]} />
+        <Points title="Fielding" rows={[['Each catch', f.catch], ['Three catches or more, extra', f.catches3], ['Stumping', f.stumping], ['Run-out, direct hit', f.runOutDirect], ['Run-out, shared', f.runOutShared]]} />
+        <Points title="Playing" rows={[['In the XI, or in as Impact Player or concussion sub', P.appearance]]} />
+      </div>
+      <p className="copy text-fg-2">Strike rate counts from {b.strikeRate.minBalls} balls faced, economy from {w.economy.minBalls / 6} overs bowled. The captain scores ×{P.captain}, the vice-captain ×{P.vice}. Super overs score nothing. A match without a ball bowled is void; if play started, the points stand.</p>
+      <RuleBlock title="Match contests">
+        <p>{XI} players on {BUDGET} credits, at most {SIDE_MAX} from one side: {GROUPS.map(g => `${LIMITS_XI[g][0]}–${LIMITS_XI[g][1]} ${GROUP_NAME[g].toLowerCase()}`).join(', ')}. A match opens two days before it starts, and prices don’t move after that.</p>
+        <p>Teams lock at the scheduled start, by the server’s clock. Nothing can change after that.</p>
+        <p>Name {BENCH} on the bench, in order. Anyone who doesn’t play is replaced by the first of them who did: the same role first, then any role that keeps the team within its rules and credits. Someone who comes in as Impact Player has played.</p>
+        <p>If the captain doesn’t play, the vice-captain scores double.</p>
+      </RuleBlock>
+      <RuleBlock title="Tables"><p>Level points share a rank. For awards, the most captain points decide, then the team saved first.</p></RuleBlock>
+      <RuleBlock title="Corrections"><p>After a match, points are worked out again from Cricsheet’s ball-by-ball. If anything differs, the new points count, the match says “Points corrected after the match”, and each player shows what he had before.</p></RuleBlock>
+    </div>
+  );
+}

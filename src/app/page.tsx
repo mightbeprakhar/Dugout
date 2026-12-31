@@ -80,6 +80,14 @@ export default function Home() {
           <span aria-hidden="true" className="flex-none pr-2 text-3xl font-bold text-cyan">›</span>
         </Link>
 
+        <Link href="/fantasy" className="frame mt-3 flex w-full max-w-[900px] items-center justify-between gap-4 bg-[rgb(41_182_255/0.08)] p-4 hover:bg-[rgb(24_36_96/0.9)] lg:p-5">
+          <span className="min-w-0">
+            <span className="block text-[26px] font-bold leading-none lg:text-[32px]">Fantasy</span>
+            <span className="copy mt-1.5 block text-[15px] text-fg-2">IPL 2027, match by match: pick eleven on a hundred credits and follow the points. Free to play. No money, no prizes.</span>
+          </span>
+          <span aria-hidden="true" className="flex-none pr-2 text-3xl font-bold text-cyan">›</span>
+        </Link>
+
         <section className="mt-10" aria-label="Pick an auction">
           <SectionTitle title="Replay any auction" sub={all ? 'All-time draft picked' : `IPL ${meta.season} picked`} className="mb-3" />
           <SeasonPicker value={season} onChange={setSeason} />

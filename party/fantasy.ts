@@ -5,11 +5,19 @@
 //   GET  /fantasy/<mode>/live     the socket
 //   GET  /fantasy/<mode>/state    the same state, cached for a few seconds
 //   GET  /fantasy/<mode>/card?m=  one match's scorecard, cached
+//   GET  /fantasy/<mode>/read     tables, prices and locked teams, cached (src/fantasy/api.ts)
+//   POST /fantasy/<mode>/api      what a signed-in person does (src/fantasy/api.ts)
 //   POST /fantasy/<mode>/admin    the admin page, with the FANTASY_ADMIN_KEY secret
+//
+// The Fantasy Durable Object runs src/fantasy/game.ts: accounts, teams, locks and tables. The Feed tells it
+// about fixtures and scores.
 
 import { DurableObject } from 'cloudflare:workers';
 import { timingSafeEqual } from 'node:crypto';
 import players2027 from '../data/fantasy/players-2027.json';
+import { Accounts, Limiter, type Me } from '../src/fantasy/accounts';
+import { answer, read, type Answer } from '../src/fantasy/api';
+import { GameCore, type SyncMsg } from '../src/fantasy/game';
 import { REAL, gameNow, realAt, type ClockState } from '../src/fantasy/clock';
 import { cricketData } from '../src/fantasy/cricketdata';
 import { FeedCore } from '../src/fantasy/feed';
@@ -20,6 +28,7 @@ import { SqlStore } from './store';
 
 export interface FantasyEnv {
   Feed: DurableObjectNamespace<Feed>;
+  Fantasy: DurableObjectNamespace<Fantasy>;
   /** wrangler.jsonc. Anything but "on" keeps the live API off, whatever the secrets say (docs/fantasy-feed.md). */
   CRICKETDATA?: string;
   /** Worker secrets: npx wrangler secret put <name>. */
@@ -55,8 +64,25 @@ export class Feed extends DurableObject<FantasyEnv> {
   now(): number { return gameNow(this.clock, Date.now()); }
 
   private changed(w: { match?: string }): void {
+    const due = this.store.get<{ all?: true; cards: string[] }>('unsent') ?? { cards: [] };
+    if (w.match) due.cards = [...new Set([...due.cards, w.match])]; else due.all = true;
+    this.store.set('unsent', due);
+    this.ctx.waitUntil(this.tellGame());
     if (w.match) { const k = this.core.kept(w.match)!; this.toAll({ t: 'match', id: w.match, line: lineOf(k), card: k.card, ...(k.changes ? { changes: k.changes } : {}) }); }
     else this.toAll({ t: 'state', state: this.state(), cards: this.running() });
+  }
+  /** Pass fixtures and scores on to the game. What it hasn't confirmed is sent again at the next alarm. */
+  private async tellGame(): Promise<void> {
+    const due = this.store.get<{ all?: true; cards: string[] }>('unsent');
+    if (!due) return;
+    try {
+      await gameOf(this.env, this.mode).sync({
+        ...(due.all ? { fixtures: this.core.fixtures, players: this.core.changedPlayers() } : {}),
+        cards: due.cards.map(id => { const k = this.core.kept(id)!; return { card: k.card, ...(k.fixed ? { fixed: k.fixed } : {}) }; }),
+      }, this.clock);
+      // more may have changed meanwhile: then all of it goes again, which does no harm
+      if (JSON.stringify(this.store.get('unsent')) === JSON.stringify(due)) this.store.del('unsent');
+    } catch (e) { console.error('fantasy sync', e); }
   }
   private toAll(m: FeedMsg): void {
     const json = JSON.stringify(m);
@@ -65,7 +91,7 @@ export class Feed extends DurableObject<FantasyEnv> {
 
   state(): FeedState {
     return {
-      mode: this.mode, clock: this.clock, live: this.core.liveOn, fixtures: this.core.fixtures,
+      mode: this.mode, clock: this.clock, sent: Date.now(), live: this.core.liveOn, fixtures: this.core.fixtures,
       matches: Object.fromEntries(Object.entries(this.core.cards()).map(([id, k]) => [id, lineOf(k)])),
       players: this.core.changedPlayers(),
     };
@@ -79,6 +105,7 @@ export class Feed extends DurableObject<FantasyEnv> {
 
   async alarm(): Promise<void> {
     let next = this.now() + 60_000;
+    await this.tellGame();
     try { next = await this.core.tick(); } catch (e) { console.error('feed', e); }
     await this.ctx.storage.setAlarm(Math.max(Date.now() + SOON, realAt(this.clock, next)));
   }
@@ -120,9 +147,57 @@ export class Feed extends DurableObject<FantasyEnv> {
   }
 }
 
+export class Fantasy extends DurableObject<FantasyEnv> {
+  core: GameCore;
+  store: SqlStore;
+  mode: Mode;
+  clock: ClockState;
+  /** Accounts belong to the real season; the practice season borrows them. */
+  accounts: Accounts | null;
+  limit = new Limiter();
+  private known = new Map<string, { me: Me; until: number }>();
+
+  constructor(ctx: DurableObjectState, env: FantasyEnv) {
+    super(ctx, env);
+    this.store = new SqlStore(ctx.storage.sql);
+    this.mode = (ctx.id.name as Mode | undefined) ?? 'live';
+    this.clock = this.store.get<ClockState>('clock') ?? REAL;
+    this.core = new GameCore({ store: this.store, now: () => gameNow(this.clock, Date.now()), mode: this.mode, players: players2027 as FantasyPlayer[] });
+    this.accounts = this.mode === 'live' ? new Accounts(this.store, () => Date.now()) : null;
+  }
+
+  async sync(m: SyncMsg, clock: ClockState): Promise<void> {
+    if (JSON.stringify(clock) !== JSON.stringify(this.clock)) { this.clock = clock; this.store.set('clock', clock); }
+    this.core.sync(m);
+    await this.arm();
+  }
+  async alarm(): Promise<void> { await this.arm(); }
+  /** Do what is due now, and wake up for what is next. */
+  private async arm(): Promise<void> {
+    const next = this.core.tick();
+    if (Number.isFinite(next)) await this.ctx.storage.setAlarm(Math.max(Date.now() + SOON, realAt(this.clock, next)));
+  }
+
+  /** Whose token this is. The practice season asks the real one, and remembers for a few minutes. */
+  async who(token: string): Promise<Me | null> {
+    if (this.accounts) { const u = this.accounts.byToken(token); return u && { id: u.id, name: u.name }; }
+    const hit = this.known.get(token), now = Date.now();
+    if (hit && hit.until > now) return hit.me;
+    const me = await gameOf(this.env, 'live').who(token);
+    if (this.known.size > 5000) this.known.clear();
+    if (me) this.known.set(token, { me, until: now + 300_000 });
+    return me;
+  }
+
+  ask(body: Record<string, unknown>, token: string, ip: string): Promise<Answer> {
+    return answer({ game: this.core, accounts: this.accounts, who: t => this.who(t), limit: this.limit }, body, token, ip);
+  }
+  read(q: string): unknown { return read(this.core, new URLSearchParams(q)); }
+}
+
 // ---------- the Worker ----------
 
-const CORS = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': 'content-type, x-admin-key', 'Access-Control-Allow-Methods': 'GET, POST, OPTIONS', 'Access-Control-Max-Age': '86400' };
+const CORS = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': 'content-type, authorization, x-admin-key', 'Access-Control-Allow-Methods': 'GET, POST, OPTIONS', 'Access-Control-Max-Age': '86400' };
 const json = (x: unknown, status = 200, cache = 'no-store') => new Response(JSON.stringify(x), { status, headers: { ...CORS, 'Content-Type': 'application/json', 'Cache-Control': cache } });
 
 /**
@@ -131,7 +206,7 @@ const json = (x: unknown, status = 200, cache = 'no-store') => new Response(JSON
  */
 const memory = new Map<string, { until: number; body: string }>();
 async function cached(request: Request, ctx: ExecutionContext, seconds: number, make: () => Promise<unknown>): Promise<Response> {
-  const url = new URL(request.url), key = `${url.pathname}?${url.searchParams.get('m') ?? ''}`, now = Date.now(), hit = memory.get(key);
+  const url = new URL(request.url), key = `${url.pathname}?${['k', 't', 'm', 'u'].map(p => `${p}=${encodeURIComponent((url.searchParams.get(p) ?? '').slice(0, 80))}`).join('&')}`, now = Date.now(), hit = memory.get(key);
   const head = `public, max-age=${seconds}`;
   const send = (body: string) => new Response(body, { headers: { ...CORS, 'Content-Type': 'application/json', 'Cache-Control': head } });
   if (hit && hit.until > now) return send(hit.body);
@@ -157,6 +232,7 @@ function isAdmin(request: Request, env: FantasyEnv): boolean {
 }
 
 const feedOf = (env: FantasyEnv, mode: Mode) => env.Feed.get(env.Feed.idFromName(mode));
+const gameOf = (env: FantasyEnv, mode: Mode) => env.Fantasy.get(env.Fantasy.idFromName(mode));
 
 /** Everything under /fantasy/. */
 export async function fantasy(request: Request, env: FantasyEnv, ctx: ExecutionContext): Promise<Response> {
@@ -168,6 +244,16 @@ export async function fantasy(request: Request, env: FantasyEnv, ctx: ExecutionC
     if (what === 'live') return request.headers.get('upgrade') === 'websocket' ? feed.fetch(request) : json({ error: 'Expected a WebSocket' }, 426);
     if (what === 'state') return cached(request, ctx, 10, () => feed.state());
     if (what === 'card') { const id = url.searchParams.get('m') ?? ''; return /^m\d{1,3}$/.test(id) ? cached(request, ctx, 15, () => feed.card(id)) : json({ error: 'Not found' }, 404); }
+  }
+  if (request.method === 'GET' && what === 'read') return cached(request, ctx, url.searchParams.get('k') === 'pool' ? 60 : 20, () => gameOf(env, mode).read(url.search.slice(1, 300)) as Promise<unknown>);
+  if (request.method === 'POST' && what === 'api') {
+    const body = await request.text();
+    if (body.length > 8000) return json({ error: 'Too big' }, 413);
+    let x: Record<string, unknown>;
+    try { x = JSON.parse(body) as Record<string, unknown>; } catch { return json({ error: 'Not JSON' }, 400); }
+    if (!x || typeof x !== 'object') return json({ error: 'Not JSON' }, 400);
+    const token = (request.headers.get('authorization') ?? '').replace(/^Bearer /, '').slice(0, 100);
+    return json(await gameOf(env, mode).ask(x, token, request.headers.get('cf-connecting-ip') ?? 'local'));
   }
   if (request.method === 'POST' && what === 'admin') {
     if (!isAdmin(request, env)) return json({ error: env.FANTASY_ADMIN_KEY ? 'Wrong key' : 'Set the FANTASY_ADMIN_KEY secret on the Worker first' }, 403);
