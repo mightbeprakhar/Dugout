@@ -4,6 +4,7 @@
 
 import type { Bid, LogEntry, PlayerId, Retentions, TeamId } from '../engine/types';
 import type { DraftRules } from '../data/draft';
+import type { LeagueRules } from '../data/league';
 
 export type Speed = 'normal' | 'fast' | 'turbo';
 
@@ -29,6 +30,8 @@ export interface RoomSettings {
   retentions: RetentionMode;
   /** All-time draft (season 9000 on, see src/data/draft.ts): the host's squad, overseas and purse rules. */
   draft?: DraftRules;
+  /** A fantasy league's auction (src/data/league.ts): its rules, and the league its squads go to. The fantasy server sets it; no client can. */
+  league?: LeagueRules & { code: string; mode: 'live' | 'practice' };
   /** Online rooms: 'public' rooms are on the Live rooms list. Absent = private (join by code). */
   visibility?: Visibility;
   /** Online rooms: does the host approve each request to take over an AI team ('ask', the default), or is it automatic ('open')? */
@@ -46,6 +49,8 @@ export const MAX_SPECTATORS = 30;
  * franchise (from the next lot), the host role passes on, and a seat without a franchise is given up.
  */
 export const AWAY_MS = 60_000;
+/** A league's auction can only be skipped ahead once every other owner has been gone this long. */
+export const SKIP_AFTER_MS = 5 * 60_000;
 
 /** Chat: characters in a message, messages kept in the room, and the gap between one person's messages. */
 export const CHAT_MAX = 200;

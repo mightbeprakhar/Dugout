@@ -8,6 +8,8 @@ import { rank, sum, type Line, type Ranked } from './board';
 import { FORM_MATCHES, creditsFor } from './credits';
 import { POINTS, cardPoints } from './points';
 import { SeasonGame } from './season';
+import { AuctionGame } from './auction';
+import { Leagues } from './leagues';
 import { armband, matchTeamError, withBench, type MatchTeam, type Priced } from './squad';
 import type { Store } from './store';
 import { HOUR } from './time';
@@ -76,6 +78,8 @@ export class GameCore {
   fixtures: Fixture[];
   results: Map<string, Result>;
   readonly season: SeasonGame;
+  readonly leagues: Leagues;
+  readonly auction: AuctionGame;
   private tables = new Map<string, { key: string; rows: Ranked[] }>();
 
   constructor(readonly o: GameOptions) {
@@ -85,6 +89,8 @@ export class GameCore {
     this.players = this.roster(this.s.get<FantasyPlayer[]>('pl') ?? []);
     this.results = new Map(this.s.list<Result>('res:').map(([k, v]) => [k.slice(4), v]));
     this.season = new SeasonGame(this);
+    this.leagues = new Leagues(this);
+    this.auction = new AuctionGame(this);
   }
   private roster(changed: FantasyPlayer[]) { return new Map([...this.o.players, ...changed].map(p => [p.id, p])); }
 
@@ -94,7 +100,7 @@ export class GameCore {
   // ---------- from the feed ----------
 
   sync(m: SyncMsg): void {
-    if (m.fixtures) { this.fixtures = m.fixtures; this.s.set('fx', m.fixtures); }
+    if (m.fixtures) { this.fixtures = m.fixtures; this.s.set('fx', m.fixtures); this.auction.retime(); }
     if (m.players) { this.players = this.roster(m.players); this.s.set('pl', m.players); }
     for (const { card, fixed } of m.cards ?? []) {
       const r: Result = { status: card.status, at: card.at, played: card.xi || card.innings.length ? card.players.filter(p => p.xi || p.sub).map(p => p.id) : [], pts: cardPoints(card, id => this.role(id)), ...(fixed ? { fixed } : {}) };
@@ -117,7 +123,7 @@ export class GameCore {
       }
     }
     for (const [id, r] of this.results) if (isOver(r.status)) this.settle(id, r);
-    return Math.min(next, this.season.tick());
+    return Math.min(next, this.season.tick(), this.auction.tick());
   }
 
   // ---------- match contests ----------

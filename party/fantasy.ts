@@ -13,6 +13,7 @@
 // about fixtures and scores.
 
 import { DurableObject } from 'cloudflare:workers';
+import { getServerByName } from 'partyserver';
 import { timingSafeEqual } from 'node:crypto';
 import players2027 from '../data/fantasy/players-2027.json';
 import { Accounts, Limiter, type Me } from '../src/fantasy/accounts';
@@ -24,11 +25,15 @@ import { FeedCore } from '../src/fantasy/feed';
 import { cricsheet } from '../src/fantasy/finals';
 import type { FantasyPlayer, Mode, NameGap } from '../src/fantasy/types';
 import { lineOf, type FeedMsg, type FeedState } from '../src/fantasy/wire';
+import type { RoomResult, RoomSetup } from '../src/fantasy/auction';
+import type { AuctionRoom } from './server';
 import { SqlStore } from './store';
 
 export interface FantasyEnv {
   Feed: DurableObjectNamespace<Feed>;
   Fantasy: DurableObjectNamespace<Fantasy>;
+  /** A fantasy league's auction runs in an ordinary room. */
+  AuctionRoom: DurableObjectNamespace<AuctionRoom>;
   /** wrangler.jsonc. Anything but "on" keeps the live API off, whatever the secrets say (docs/fantasy-feed.md). */
   CRICKETDATA?: string;
   /** Worker secrets: npx wrangler secret put <name>. */
@@ -189,9 +194,18 @@ export class Fantasy extends DurableObject<FantasyEnv> {
     return me;
   }
 
-  ask(body: Record<string, unknown>, token: string, ip: string): Promise<Answer> {
-    return answer({ game: this.core, accounts: this.accounts, who: t => this.who(t), limit: this.limit }, body, token, ip);
+  async ask(body: Record<string, unknown>, token: string, ip: string): Promise<Answer> {
+    const r = await answer({ game: this.core, accounts: this.accounts, who: t => this.who(t), limit: this.limit, openRoom: x => this.openRoom(x) }, body, token, ip);
+    // an agreed trade or a claim gives the clock something new to do
+    if (String(body.op).startsWith('auction')) await this.arm();
+    return r;
   }
+  private async openRoom(r: RoomSetup): Promise<string | null> {
+    try { return await (await getServerByName(this.env.AuctionRoom, r.room.toLowerCase())).league(r); }
+    catch (e) { console.error('league room', e); return 'The auction room didn’t open. Try again'; }
+  }
+  /** From the room: the auction is over. */
+  async auctioned(code: string, r: RoomResult): Promise<string | null> { const no = this.core.auction.auctioned(code, r); await this.arm(); return no; }
   read(q: string): unknown { return read(this.core, new URLSearchParams(q)); }
 }
 
@@ -232,7 +246,7 @@ function isAdmin(request: Request, env: FantasyEnv): boolean {
 }
 
 const feedOf = (env: FantasyEnv, mode: Mode) => env.Feed.get(env.Feed.idFromName(mode));
-const gameOf = (env: FantasyEnv, mode: Mode) => env.Fantasy.get(env.Fantasy.idFromName(mode));
+export const gameOf = (env: FantasyEnv, mode: Mode) => env.Fantasy.get(env.Fantasy.idFromName(mode));
 
 /** Everything under /fantasy/. */
 export async function fantasy(request: Request, env: FantasyEnv, ctx: ExecutionContext): Promise<Response> {

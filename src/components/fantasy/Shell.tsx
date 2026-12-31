@@ -29,7 +29,7 @@ export function Shell({ children }: { children: ReactNode }) {
   return <Suspense fallback={<div className="relative min-h-dvh"><Backdrop /><Promised /></div>}><FantasyProvider><Frame path={path}>{children}</Frame></FantasyProvider></Suspense>;
 }
 
-const TABS: [path: string, label: string][] = [['', 'Matches'], ['season', 'Season'], ['rules', 'Rules']];
+const TABS: [path: string, label: string][] = [['', 'Matches'], ['season', 'Season'], ['leagues', 'Leagues'], ['rules', 'Rules']];
 
 function Frame({ path, children }: { path: string; children: ReactNode }) {
   const { mode, me, href, ask, offline } = useFantasy();
@@ -45,7 +45,7 @@ function Frame({ path, children }: { path: string; children: ReactNode }) {
       <nav aria-label="Fantasy" className="mx-auto w-full max-w-[1100px] px-4 lg:px-8">
         <div className="no-scrollbar -mx-1 flex overflow-x-auto">
           {TABS.map(([p, label]) => {
-            const on = at === p || (p === '' && at === 'match');
+            const on = at === p || (p === '' && at === 'match') || (p === 'leagues' && at === 'league');
             return <Link key={p} href={href(p)} aria-current={on ? 'page' : undefined} className={cx('grid min-h-12 flex-none place-items-center border-b-[3px] px-3 text-[17px] font-bold', on ? 'border-amber text-white' : 'border-transparent text-fg-2 hover:text-white')}>{label}</Link>;
           })}
         </div>

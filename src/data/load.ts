@@ -11,7 +11,9 @@ import type { RatingInput } from '../engine/rating';
 import type { PlayerStats, SeasonModel, SimFile, Venue } from '../sim/model';
 import catalog from '../../data/seasons/index.json';
 import draftCatalog from '../../data/draft/index.json';
+import { estimateRating } from '../engine/auction';
 import { isCareer, isDraft } from './draft';
+import { CLUBS, LEAGUE_DEFAULTS, isLeague, leagueData, leagueSeason, leagueYear } from './league';
 import type { T20File } from './comps';
 import venuesFile from '../../data/venues.json';
 
@@ -63,7 +65,13 @@ const skillOf = (st: PlayerStats): RatingInput => {
   return out;
 };
 
+/** A fantasy league's auction, described from the season its players come from. */
+const leagueMeta = (year: number): SeasonMeta => {
+  const m = getSeasonMeta(leagueYear(year));
+  return { ...m, season: year, type: 'mega', teams: CLUBS, pool: m.retained + m.sold, purseLakh: LEAGUE_DEFAULTS.purseLakh * CLUBS.length, retained: 0, rtm: false, soldOnly: false, blurb: 'A fantasy league’s own auction' };
+};
 export function getSeasonMeta(year: number): SeasonMeta {
+  if (isLeague(year)) return leagueMeta(year);
   const m = metas.find(x => x.season === year) ?? draftMetas.find(x => x.season === year) ?? cache.get(year)?.meta;
   if (!m) throw new Error(`No data for season ${year}`);
   return m;
@@ -168,7 +176,7 @@ const t20Cache = new Map<number, Promise<T20File>>();
 export function loadT20(year: number): Promise<T20File> {
   let p = t20Cache.get(year);
   if (!p) {
-    const loader = t20Loaders[year];
+    const loader = t20Loaders[fileOf(year)];
     p = loader ? loader() : Promise.resolve({});
     t20Cache.set(year, p);
     p.catch(() => t20Cache.delete(year));
@@ -221,7 +229,13 @@ export function registerSeason(f: SeasonFiles): void {
     playoffs: f.sim.playoffs, notes: [...f.sim.notes, ...venuesFile.notes.slice(0, 1)], stats: f.stats,
   };
   cache.set(year, { data, meta, model, sources: f.season.sources });
+  if (LEAGUES.includes(year)) {
+    const id = leagueSeason(year);
+    cache.set(id, { data: leagueData(data, p => estimateRating(data, p)), meta: leagueMeta(id), model: { ...model, season: id }, sources: f.season.sources });
+  }
 }
+/** The seasons fantasy leagues are played on: the next IPL, and the one the practice season replays. */
+const LEAGUES = [2026, 2027];
 
 /** Career mode: put a season built in the browser (src/career/season.ts) where the auction, cards and simulator look for one. */
 export function registerCareerSeason(b: { data: SeasonData; meta: SeasonMeta; model: SeasonModel }): void {
@@ -229,16 +243,19 @@ export function registerCareerSeason(b: { data: SeasonData; meta: SeasonMeta; mo
   cache.set(b.data.season, { ...b, sources: {} });
 }
 
+/** Where a season's files are: a league's auction is made from the real season's. */
+const fileOf = (year: number) => (isLeague(year) ? leagueYear(year) : year);
+
 export const isSeasonLoaded = (year: number): boolean => cache.has(year);
 
 export function loadSeason(year: number): Promise<SeasonData> {
   const hit = cache.get(year);
   if (hit) return Promise.resolve(hit.data);
-  const loader = loaders[year];
-  if (!loader) return Promise.reject(new Error(`No data for season ${year}`));
+  const loader = loaders[fileOf(year)];
+  if (!loader || (isLeague(year) && !LEAGUES.includes(leagueYear(year)))) return Promise.reject(new Error(`No data for season ${year}`));
   let p = pending.get(year);
   if (!p) {
-    p = loader().then(f => { if (!cache.has(year)) registerSeason(f); return cache.get(year)!; });
+    p = loader().then(f => { if (!cache.has(fileOf(year)) || !cache.has(year)) registerSeason(f); return cache.get(year)!; });
     pending.set(year, p);
     p.catch(() => pending.delete(year));
   }

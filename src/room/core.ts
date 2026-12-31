@@ -10,9 +10,10 @@ import { aiRetention, checkRetention, choosable, hasRetentionRound, realKeep, sq
 import { next, seedFrom } from '../engine/rng';
 import { personalityOf, reaction } from '../engine/personality';
 import { availableSeasons, getSeason, getSeasonMeta, latestSeason } from '../data/load';
-import { draftRules, draftSeasons, isDraft, withDraftRules } from '../data/draft';
+import { draftRules, draftSeasons, isDraft, withRoomRules } from '../data/draft';
 import { cleanChat } from './chat';
 import { AWAY_LOTS, AWAY_MS, CHAT_GAP_MS, CHAT_KEEP, HAMMER_MS, MAX_PLAYERS, MAX_SPECTATORS, REACTIONS, REACT_GAP_MS, RETENTION_ADD_MS, RETENTION_MAX_MS, RETENTION_MS, QUICK_REVEAL_MS, REVEAL_MS, RTM_MS } from './protocol';
+import { SKIP_AFTER_MS } from './protocol';
 import type { BlockReason, ChatMsg, ClientMsg, GameEvent, Member, Reaction, RoomListing, TakeoverRequest, PublicAuction, PublicLot, RetentionView, RoomSettings, RoomView, Speed, Stage } from './protocol';
 
 export interface Scheduler {
@@ -64,6 +65,8 @@ export interface Snapshot {
   /** Member ids the host removed for good, and the ones muted (kept even if they leave and come back). */
   banned?: string[];
   muted?: string[];
+  /** A fantasy league's auction: the league's host, who runs the room whenever he is in it. */
+  leagueHost?: string;
   /** Member ids are derived from the device's secret (party/server.ts). Absent in rooms saved before that. */
   derivedIds?: boolean;
 }
@@ -100,6 +103,7 @@ export class RoomCore {
   private presence?: unknown;
   /** Nobody is connected: the next lot waits for someone to come back. */
   private held = false;
+  private leagueHost: string | null = null;
 
   private sched: Scheduler;
   private onChange?: CoreOptions['onChange'];
@@ -133,7 +137,7 @@ export class RoomCore {
   /** The season as the auction runs it: after everyone's retentions, once they're chosen. */
   get data(): SeasonData { return auctionData(this.base, this.state); }
   /** The season as it really was, before any retention round. */
-  get base(): SeasonData { return withDraftRules(getSeason(this.settings.season), this.settings.draft); }
+  get base(): SeasonData { return withRoomRules(getSeason(this.settings.season), this.settings); }
 
   // ---------- connections ----------
 
@@ -150,11 +154,12 @@ export class RoomCore {
       if (role === 'full') return 'full';
       m = { id, name: clean, online: true, team: null, ...(role === 'spectator' ? { role } : {}) };
       this.members.push(m);
-    } else m.name = clean;
+    } else if (!(this.settings.league && m.team)) m.name = clean; // a league's owners are known by their fantasy names
     m.online = true;
     if (!this.since.has(id)) this.since.set(id, this.sched.now()); // kept through a short drop
     this.offlineAt.delete(id);
     if (!this.host()) this.hostId = m.role ? this.hostId : id;
+    if (this.leagueHost === id) this.hostId = id;
     this.settleHost();
     this.armPresence();
     this.changed(false);
@@ -185,7 +190,7 @@ export class RoomCore {
 
   /** Where a newcomer sits: with the players before the auction, else with the spectators. */
   private seatFor(watch: boolean): 'player' | 'spectator' | 'full' {
-    if (this.local || !this.members.length) return 'player';
+    if (!this.settings.league && (this.local || !this.members.length)) return 'player';
     // a full room gives up the seats of people who've left, unless they hold a franchise
     const room = (list: () => Member[], max: number) => {
       if (list().length < max) return true;
@@ -193,7 +198,7 @@ export class RoomCore {
       if (gone) this.drop(gone);
       return !!gone;
     };
-    if (!watch && this.stage === 'lobby' && room(() => this.players(), MAX_PLAYERS)) return 'player';
+    if (!watch && !this.settings.league && this.stage === 'lobby' && room(() => this.players(), MAX_PLAYERS)) return 'player';
     return room(() => this.spectators(), MAX_SPECTATORS) ? 'spectator' : 'full';
   }
 
@@ -202,6 +207,25 @@ export class RoomCore {
     this.requests = this.requests.filter(r => r.id !== m.id);
     for (const map of [this.offlineAt, this.since, this.idle, this.lastReact]) map.delete(m.id);
     delete this.votes[m.id];
+  }
+
+  /**
+   * Make this the auction of a fantasy league: its rules, and a seat with a club for every owner before anyone
+   * arrives. Nobody else can hold a club, and an owner who doesn't come is stood in for by the AI.
+   */
+  leagueAuction(o: { season: number; league: NonNullable<RoomSettings['league']>; owners: { id: string; name: string; club: TeamId; host?: boolean }[] }): string | null {
+    if (this.members.length || this.stage !== 'lobby') return 'This room is in use';
+    this.settings = { season: o.season, realism: 0, speed: 'normal', retentions: 'real', visibility: 'private', league: o.league };
+    this.members = o.owners.map(x => ({ id: x.id, name: x.name, online: false, team: x.club }));
+    this.hostId = this.leagueHost = o.owners.find(x => x.host)?.id ?? o.owners[0]?.id ?? null;
+    for (const m of this.members) this.offlineAt.set(m.id, this.sched.now());
+    this.changed(false);
+    return null;
+  }
+  /** What each club bought, once a league's auction is over. */
+  leagueSquads(): Record<TeamId, { id: PlayerId; lakh: number }[]> | null {
+    if (!this.settings.league || this.stage !== 'results' || !this.state) return null;
+    return Object.fromEntries(Object.values(this.state.teams).map(t => [t.id, t.squad.map(p => ({ id: p.playerId, lakh: p.priceLakh ?? 0 }))]));
   }
 
   // ---------- away players ----------
@@ -330,6 +354,7 @@ export class RoomCore {
 
   private spectate(m: Member): string | null {
     if (m.role) return null;
+    if (this.settings.league) return 'Your club is yours for the season';
     if (this.stage !== 'lobby') return 'You can only switch to watching in the lobby';
     if (m.id === this.hostId) return 'Hand host to someone else first';
     return this.toSpectator(m);
@@ -366,6 +391,7 @@ export class RoomCore {
       this.changed(false);
       return null;
     }
+    if (this.settings.league) return 'Clubs belong to the league’s owners';
     if (this.stage === 'lobby') return 'Claim a franchise in the lobby instead';
     if (this.stage === 'results') return 'The auction is over';
     if (m.team) return `You already run ${m.team}`;
@@ -394,6 +420,7 @@ export class RoomCore {
     const m = this.members.find(x => x.id === msg.id);
     if (!m) return 'They’ve left the room';
     if (m === host) return 'You can’t do that to yourself';
+    if (this.settings.league && m.team && (msg.t === 'remove' || msg.t === 'toSpectator')) return `${m.name} owns a club in this league`;
     switch (msg.t) {
       case 'mute':
         if (msg.on) this.muted.add(m.id); else this.muted.delete(m.id);
@@ -523,6 +550,7 @@ export class RoomCore {
   }
 
   private claim(m: Member, team: TeamId | null): string | null {
+    if (this.settings.league) return 'Clubs are fixed in a league auction';
     if (this.stage !== 'lobby') return 'Franchises are locked once the auction starts';
     if (team !== null) {
       if (!getSeasonMeta(this.settings.season).teams.some(t => t.id === team)) return 'Unknown franchise';
@@ -538,7 +566,9 @@ export class RoomCore {
     return null;
   }
 
-  private updateSettings(s: Partial<RoomSettings>): string | null {
+  private updateSettings(all: Partial<RoomSettings>): string | null {
+    // a league's rules come with it: only the speed is the host's to choose
+    const s: Partial<RoomSettings> = this.settings.league ? { ...(all.speed ? { speed: all.speed } : {}) } : all;
     if (this.stage !== 'lobby' && (s.season !== undefined || s.realism !== undefined)) return 'Season and realism are set before the auction starts';
     if (this.stage !== 'lobby' && s.draft !== undefined) return 'The draft rules are set before the auction starts';
     if (s.season !== undefined && (availableSeasons.includes(s.season) || draftSeasons().includes(s.season)) && s.season !== this.settings.season) {
@@ -895,6 +925,7 @@ export class RoomCore {
   private sim(until: 'set' | 'end'): string | null {
     const s = this.state;
     if (!s || !['bidding', 'rtm', 'hammer', 'paused'].includes(this.stage)) return 'Nothing to skip';
+    if (this.settings.league && this.members.some(m => m.team && m.id !== this.hostId && (m.online || this.sched.now() - (this.offlineAt.get(m.id) ?? 0) < SKIP_AFTER_MS))) return 'A league’s auction is played out. You can only skip ahead when every other owner has been gone for five minutes';
     this.clearTimers();
     const before = s.log.length;
     if (until === 'end') simulateUntil(this.data, s, () => false);
@@ -949,6 +980,7 @@ export class RoomCore {
   }
 
   private rematch(): string | null {
+    if (this.settings.league) return 'A league has one auction';
     this.clearTimers();
     this.stage = 'lobby';
     this.state = null;
@@ -1030,7 +1062,7 @@ export class RoomCore {
       auctionRev: this.auctionRev, seq: this.seq,
       stars: Object.fromEntries([...this.stars].map(([id, set]) => [id, [...set]])),
       ...(this.ret ? { retention: { teams: [...this.ret.teams], drafts: structuredClone(this.ret.drafts), locked: [...this.ret.locked], ...(this.ret.final ? { final: structuredClone(this.ret.final) } : {}), seed: this.ret.seed } } : {}),
-      ...(this.local ? {} : { chat: this.chat, requests: this.requests.map(r => ({ ...r })), banned: [...this.banned], muted: [...this.muted], derivedIds: true }),
+      ...(this.local ? {} : { chat: this.chat, requests: this.requests.map(r => ({ ...r })), banned: [...this.banned], muted: [...this.muted], derivedIds: true, ...(this.leagueHost ? { leagueHost: this.leagueHost } : {}) }),
     };
   }
 
@@ -1038,6 +1070,7 @@ export class RoomCore {
   restore(snap: Snapshot, opts: { keepOnline?: boolean } = {}): void {
     this.clearTimers();
     this.hostId = snap.hostId;
+    this.leagueHost = snap.leagueHost ?? null;
     this.settings = { ...snap.settings, retentions: snap.settings.retentions ?? 'real' };
     this.ret = snap.retention ? { teams: snap.retention.teams, drafts: snap.retention.drafts, locked: new Set(snap.retention.locked), ...(snap.retention.final ? { final: snap.retention.final } : {}), seed: snap.retention.seed } : null;
     this.members = snap.members.map(m => ({ ...m, online: opts.keepOnline ? m.online : false }));

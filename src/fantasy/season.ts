@@ -255,7 +255,8 @@ export class SeasonGame {
     for (const p of this.g.players.values()) if (sides.has(p.team) || sides.has('?')) left.add(p.id);
     return { by, played, left };
   }
-  private key(w: Week): string { return w.matches.map(m => { const r = this.g.results.get(m); return r ? `${r.status}${r.status === 'void' ? '' : r.at}.${r.fixed ?? ''}` : ''; }).join('|'); }
+  /** Changes whenever a score in this gameweek does. */
+  key(w: Week): string { return w.matches.map(m => { const r = this.g.results.get(m); return r ? `${r.status}${r.status === 'void' ? '' : r.at}.${r.fixed ?? ''}` : ''; }).join('|'); }
 
   lockedSides(n: number): LockedSide[] { return this.g.getChunks<LockedSide>(`sf:${n}`); }
   /** A gameweek's table, live while it is played. */

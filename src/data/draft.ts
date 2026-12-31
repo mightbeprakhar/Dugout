@@ -7,6 +7,7 @@
 // clients rebuild exactly the season the room runs from RoomSettings.
 
 import type { SeasonData } from '../engine/types';
+import { isLeague, leagueYear, withLeagueRules, type LeagueRules } from './league';
 
 export const DRAFT_PEAK = 9000;
 /** The seasons an "as of" draft can be set in. */
@@ -93,10 +94,11 @@ export function withDraftRules(base: SeasonData, r: Partial<DraftRules> | undefi
 const CAREER = 20000;
 export const careerId = (year: number): number => CAREER + year;
 export const isCareer = (season: number): boolean => season >= CAREER;
-export const seasonYear = (season: number): number => (isCareer(season) ? season - CAREER : season);
+export const seasonYear = (season: number): number => (isCareer(season) ? season - CAREER : isLeague(season) ? leagueYear(season) : season);
 
 /** How a season is named on screen: "IPL 2024", "All-time draft", or "All-time draft · 2013". */
 export function seasonTitle(season: number): string {
+  if (isLeague(season)) return `League auction · IPL ${leagueYear(season)} players`;
   if (!isDraft(season)) return `IPL ${seasonYear(season)}`;
   const y = draftYear(season);
   return y ? `All-time draft · ${y}` : 'All-time draft';
@@ -109,3 +111,6 @@ export function versionLabel(ver: { from: number; to: number; asOf?: true; pre?:
   // no three years with a real sample: his whole T20 career, rated on its sample
   return ver.whole ? `Career: ${span}` : `Peak: ${span}`;
 }
+
+/** A season under a room's own rules: the all-time draft's or a fantasy league's. */
+export const withRoomRules = (base: SeasonData, s: { draft?: Partial<DraftRules>; league?: Partial<LeagueRules> }): SeasonData => withLeagueRules(withDraftRules(base, s.draft), s.league);

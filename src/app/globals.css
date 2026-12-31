@@ -132,3 +132,6 @@ input[type='range'] { accent-color: var(--color-cyan); }
   .float-up { animation: float-fade 2.4s linear both !important; }
   @keyframes float-fade { 0%, 100% { opacity: 0; } 10%, 80% { opacity: 1; } }
 }
+
+/* A save bar fixed to the bottom of a fantasy page never covers the footer's promise. */
+body:has([data-bar]) footer { padding-bottom: calc(6.5rem + env(safe-area-inset-bottom)); }

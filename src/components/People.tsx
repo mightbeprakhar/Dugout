@@ -59,17 +59,17 @@ export function PeopleList({ client, className }: { client: RoomClient; classNam
 }
 
 function HostControls({ client, m, done }: { client: RoomClient; m: Member; done: () => void }) {
-  const [sure, setSure] = useState(false);
+  const [sure, setSure] = useState(false), owner = !!client.view?.settings.league && !!m.team; // a league's clubs stay with their owners
   useEffect(() => { if (!sure) return; const id = setTimeout(() => setSure(false), 4000); return () => clearTimeout(id); }, [sure]);
   const b = 'min-h-11 !px-3 text-[15px]';
   return (
     <div className="brow !flex flex-wrap gap-2 py-2">
       <Button className={b} onClick={() => client.send({ t: 'mute', id: m.id, on: !m.muted })}>{m.muted ? 'Unmute' : 'Mute'}</Button>
-      {!m.role && <Button className={b} onClick={() => { client.send({ t: 'toSpectator', id: m.id }); done(); }}>Move to spectators</Button>}
+      {!owner && !m.role && <Button className={b} onClick={() => { client.send({ t: 'toSpectator', id: m.id }); done(); }}>Move to spectators</Button>}
       {!m.role && m.online && <Button className={b} onClick={() => { client.send({ t: 'makeHost', id: m.id }); done(); }}>Make host</Button>}
-      <Button className={cx(b, sure && '!border-amber text-amber')} onClick={() => { if (!sure) return setSure(true); client.send({ t: 'remove', id: m.id }); done(); }}>
+      {!owner && <Button className={cx(b, sure && '!border-amber text-amber')} onClick={() => { if (!sure) return setSure(true); client.send({ t: 'remove', id: m.id }); done(); }}>
         {sure ? 'Tap again: they can’t come back' : 'Remove'}
-      </Button>
+      </Button>}
     </div>
   );
 }
@@ -98,8 +98,8 @@ export function PeopleDialog({ client, onClose }: { client: RoomClient; onClose:
             <Button autoFocus onClick={onClose}>Close</Button>
           </div>
           <PeopleList client={client} />
-          {isHost && <TakeoverChoice value={view.settings.takeovers ?? 'ask'} onChange={takeovers => client.send({ t: 'settings', settings: { takeovers } })} />}
-          {isHost && <VisibilityChoice value={view.settings.visibility ?? 'private'} onChange={visibility => client.send({ t: 'settings', settings: { visibility } })} />}
+          {isHost && !view.settings.league && <TakeoverChoice value={view.settings.takeovers ?? 'ask'} onChange={takeovers => client.send({ t: 'settings', settings: { takeovers } })} />}
+          {isHost && !view.settings.league && <VisibilityChoice value={view.settings.visibility ?? 'private'} onChange={visibility => client.send({ t: 'settings', settings: { visibility } })} />}
         </FramePanel>
       </motion.div>
     </div>

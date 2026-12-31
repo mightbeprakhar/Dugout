@@ -144,7 +144,7 @@ function Editor({ info, mine, onSaved, ask, editing }: { editing: { current: boo
       </section>
 
       <Market open={adding} onClose={() => setAdding(null)} pool={pool} players={players} squad={ps} bank={bank} moved={info.moved} onPick={add} />
-      <div className="safe-bottom fixed inset-x-0 bottom-0 z-20 border-t-[1.5px] border-frame bg-night px-4 pt-3">
+      <div data-bar="" className="safe-bottom fixed inset-x-0 bottom-0 z-20 border-t-[1.5px] border-frame bg-night px-4 pt-3">
         <div className="mx-auto flex max-w-[1100px] items-center gap-3">
           <p role="status" className={cx('copy min-w-0 flex-1 text-[15px]', error ? 'text-[#ff9a8f]' : 'text-fg-2')}>{error || bad || (dirty ? 'Ready to save' : 'Saved')}</p>
           {team && dirty && <Button onClick={() => { setD({ p: team.p, b: team.b, c: team.c, v: team.v }); setBoost(team.boost); setError(''); }}>Undo</Button>}

@@ -11,7 +11,8 @@ import { RoomCore, type Snapshot } from '../src/room/core';
 import { Directory, REPORT_EVERY_MS, type StoredListing } from '../src/room/directory';
 import type { RoomListing, ServerMsg } from '../src/room/protocol';
 import { SECRET, parseClientMsg } from '../src/room/validate';
-import { fantasy, fantasyCron, type FantasyEnv } from './fantasy';
+import type { RoomSetup } from '../src/fantasy/auction';
+import { fantasy, fantasyCron, gameOf, type FantasyEnv } from './fantasy';
 
 export { Fantasy, Feed } from './fantasy';
 
@@ -25,7 +26,6 @@ const TICK_MS = 10_000;
 const REPORT_GAP_MS = 2000;
 
 export interface Env extends FantasyEnv {
-  AuctionRoom: DurableObjectNamespace<AuctionRoom>;
   RoomDirectory: DurableObjectNamespace<RoomDirectory>;
 }
 
@@ -42,6 +42,9 @@ export class AuctionRoom extends Server<Env> {
   tick: ReturnType<typeof setInterval> | null = null;
   reported = { json: 'null', at: 0 };
   reportTimer: ReturnType<typeof setTimeout> | null = null;
+  /** A league's squads have reached the league. */
+  handed = false;
+  handing = false;
 
   async onStart() {
     this.core = new RoomCore({
@@ -53,6 +56,27 @@ export class AuctionRoom extends Server<Env> {
     });
     const snap = await this.ctx.storage.get<Snapshot>('snap');
     if (snap?.v === 1) this.core.restore(snap.derivedIds ? snap : this.withDerivedIds(snap));
+    this.handed = !!(await this.ctx.storage.get('handed'));
+  }
+
+  /** From the fantasy server: this room is a league's auction (src/fantasy/auction.ts). An owner's ticket is his secret here. */
+  async league(r: RoomSetup): Promise<string | null> {
+    const no = this.core.leagueAuction({ season: r.season, league: r.league, owners: r.owners.map(o => ({ id: this.memberId(o.ticket), name: o.name, club: o.club, host: !!o.host })) });
+    if (!no) await this.ctx.storage.put('snap', this.core.snapshot());
+    return no;
+  }
+  /** The auction is over: give the league its squads. Tried again on every tick and every visit until it has them. */
+  private async hand(): Promise<void> {
+    const squads = this.core.leagueSquads(), l = this.core.settings.league;
+    if (!squads || !l || this.handed || this.handing) return;
+    this.handing = true;
+    try {
+      const no = await gameOf(this.env, l.mode).auctioned(l.code, { room: this.name.toUpperCase(), squads });
+      if (no) console.warn('league auction', no); // a room the league has given up on: nothing more to do
+      this.handed = true;
+      await this.ctx.storage.put('handed', true);
+    } catch (e) { console.error('league auction', e); }
+    this.handing = false;
   }
 
   /**
@@ -128,6 +152,7 @@ export class AuctionRoom extends Server<Env> {
       try { conn.close(4001, 'No answer'); } catch { /* already closed */ }
     }
     this.report();
+    void this.hand();
   }
 
   private refuse(conn: Connection, reason: 'removed' | 'full') {
@@ -154,6 +179,7 @@ export class AuctionRoom extends Server<Env> {
     else for (const [conn, p] of this.peers) if (p.member) this.send(conn, { t: 'view', view: this.core.view(auctionChanged, p.member) });
     this.report();
     this.save();
+    void this.hand();
   }
 
   private save() {

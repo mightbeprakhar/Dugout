@@ -242,7 +242,7 @@ describe('names and accounts', () => {
   });
   it('checks every request at the door', async () => {
     const { g, clock } = game(), a = new Accounts(new MemoryStore(), () => clock.now);
-    const door = { game: g, accounts: a, limit: new Limiter(), who: async (t: string) => { const u = a.byToken(t); return u && { id: u.id, name: u.name }; } };
+    const door = { game: g, accounts: a, limit: new Limiter(), openRoom: async () => null, who: async (t: string) => { const u = a.byToken(t); return u && { id: u.id, name: u.name }; } };
     const ask = (b: Record<string, unknown>, token = '') => answer(door, b, token, 'ip');
     expect(await ask({ op: 'saveMatch', match: 'm38', ...team(g) })).toMatchObject({ signIn: true });
     const { token } = await ask({ op: 'create', name: 'Finisher' }) as { token: string };

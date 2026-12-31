@@ -24,11 +24,11 @@ export function abusive(name: string): boolean {
 }
 
 /** The name as it will show, or why it can't be used. */
-export function checkName(raw: unknown): { name: string } | { error: string } {
+export function checkName(raw: unknown, max = NAME_MAX): { name: string } | { error: string } {
   if (typeof raw !== 'string') return { error: 'Pick a name' };
   const name = cleanChat(raw.slice(0, 200));
   const n = [...name].length;
-  if (n < NAME_MIN || n > NAME_MAX) return { error: `Names have ${NAME_MIN} to ${NAME_MAX} characters` };
+  if (n < NAME_MIN || n > max) return { error: `Names have ${NAME_MIN} to ${max} characters` };
   if (!/^[\p{L}\p{M}\p{N} ._'’-]+$/u.test(name) || !/\p{L}/u.test(name)) return { error: 'Use letters, numbers, spaces and . _ - only' };
   if (abusive(name)) return { error: 'Pick a different name' };
   return { name };

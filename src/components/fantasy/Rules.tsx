@@ -2,6 +2,8 @@
 // /fantasy/rules: the points table, straight from data/fantasy/points.json, and how each game works.
 
 import type { ReactNode } from 'react';
+import { LEAGUE_OVERSEAS, LEAGUE_SQUAD_MAX, LEAGUE_SQUAD_MIN, MAX_OWNERS, MIN_OWNERS } from '../../data/league';
+import { TRADE_MAX } from '../../fantasy/auction';
 import { POINTS as P } from '../../fantasy/points';
 import { BOOST_NAME, SEASON as S } from '../../fantasy/season';
 import { BENCH, BUDGET, GROUPS, GROUP_NAME, LIMITS_XI, SIDE_MAX, XI } from '../../fantasy/squad';
@@ -40,6 +42,11 @@ export function Rules() {
         <p>You have {S.allowance} transfers for the season and {S.freePerWeek} free ones each gameweek. Only what goes over the free ones comes off the {S.allowance}, and free ones don’t carry over. Join late and you start with a week’s share less for each gameweek already played.</p>
         <p>Three boosters, each once, one a gameweek: {BOOST_NAME.wild} (any number of transfers), {BOOST_NAME.triple} (three times his points) and {BOOST_NAME.hit} (any squad for one gameweek, then your old one comes back).</p>
         <p>Prices move after each gameweek, by {S.price.weekMax} at most, and never more than {S.price.seasonMax.toFixed(1)} from where a player started. You buy and sell at today’s price.</p>
+      </RuleBlock>
+      <RuleBlock title="Fantasy auction">
+        <p>A private league of {MIN_OWNERS} to {MAX_OWNERS} friends buys squads in a live Dugout auction. Only players in real IPL squads are on offer, and each has one owner. Squads have {LEAGUE_SQUAD_MIN} to {LEAGUE_SQUAD_MAX} players, at most {LEAGUE_OVERSEAS} from overseas. Someone who leaves with fewer than {LEAGUE_SQUAD_MIN} is made up to that with unsold players.</p>
+        <p>Pick an eleven, a captain and a vice-captain for each gameweek. The points and the bench work as in the season-long game. If you don’t pick, your last eleven plays.</p>
+        <p>Trades swap one to {TRADE_MAX} players for the same number. Both owners agree, then the host has 24 hours to stop it. Claims on players nobody owns are settled every day at 11 am, in an order drawn after the auction: whoever gets a player goes to the back. Changes count from the next gameweek to lock.</p>
       </RuleBlock>
       <RuleBlock title="Tables"><p>Level points share a rank. For awards, the most captain points decide, then the team saved first.</p></RuleBlock>
       <RuleBlock title="Corrections"><p>After a match, points are worked out again from Cricsheet’s ball-by-ball. If anything differs, the new points count, the match says “Points corrected after the match”, and each player shows what he had before.</p></RuleBlock>

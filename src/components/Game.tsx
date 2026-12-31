@@ -215,6 +215,8 @@ function GameScreen({ client, controls, roomCode, wantsTeam = false, onExit, dat
   const mySlots = data.rules.squadMax - mySquad.length;
   const myOs = data.rules.overseasMax - mySquad.filter(p => p.overseas).length;
   const standIn = !!meMember?.standIn;
+  // a league's auction with other people in it is played to the end
+  const together = !!view.settings.league && view.members.filter(m => m.team && !m.standIn).length > 1;
   const chatTab = client.chat ? { latest: lastId(client.chat), unread: (seen: number) => unreadAfter(client.chat, seen, client.me), panel: <Chat client={client} className={three ? 'h-[max(180px,calc(100dvh-680px))]' : 'h-[calc(100dvh-290px)]'} /> } : undefined;
   const starsFor = online && controls.length ? stars : undefined;
 
@@ -242,8 +244,8 @@ function GameScreen({ client, controls, roomCode, wantsTeam = false, onExit, dat
                 <FramePanel className="grid gap-0.5 bg-[#0a1238] p-2">
                   <MenuItem onClick={() => { unlockAudio(); setSound(!sound); setSoundEnabled(!sound); }} className="sm:hidden">{sound ? 'Mute sound' : 'Turn sound on'}</MenuItem>
                   {view.online && <MenuItem onClick={() => setPeople(true)}>{isHost ? 'People and room settings' : 'People in the room'}</MenuItem>}
-                  {isHost && <MenuItem onClick={simSet} hint="S">Skip the rest of this set</MenuItem>}
-                  {isHost && <MenuItem onClick={() => requestSkip('end')}>Skip to the results</MenuItem>}
+                  {isHost && !together && <MenuItem onClick={simSet} hint="S">Skip the rest of this set</MenuItem>}
+                  {isHost && !together && <MenuItem onClick={() => requestSkip('end')}>Skip to the results</MenuItem>}
                   {isHost && <SpeedPicker value={view.settings.speed} onChange={speed => send({ t: 'settings', settings: { speed } })} />}
                   {controls.length > 0 && <CantBidPicker value={cantBid} onChange={setCantBid} />}
                   {online && controls.length === 1 && (
@@ -296,7 +298,7 @@ function GameScreen({ client, controls, roomCode, wantsTeam = false, onExit, dat
           {controls.length > 0 && !standIn && lot && (rtmControl && lot.rtm ? (
             <RtmDock data={data} lot={lot} control={rtmControl} multi={controls.length > 1} raiseTo={raiseTo} setRaiseTo={setRaiseTo} onDecide={rtm} />
           ) : (
-            <Dock data={data} client={client} controls={controls} onBid={bid} onPass={pass} canSim={isHost} onSim={simSet} purse={myPurse} slots={mySlots} os={myOs} />
+            <Dock data={data} client={client} controls={controls} onBid={bid} onPass={pass} canSim={isHost && !together} onSim={simSet} purse={myPurse} slots={mySlots} os={myOs} />
           ))}
           {myAuto && (
             <FramePanel role="status" className="flex items-center justify-between gap-3 px-4 py-2">
@@ -305,9 +307,9 @@ function GameScreen({ client, controls, roomCode, wantsTeam = false, onExit, dat
             </FramePanel>
           )}
           {squadTeam && <div className="hidden lg:block"><SquadTable data={data} auction={auction} team={squadTeam} mine /></div>}
-          {!controls.length && (view.online
+          {!controls.length && (view.online && !view.settings.league
             ? <TakeoverPanel client={client} data={data} auction={auction} startOpen={wantsTeam} />
-            : <p className="copy text-center text-sm text-muted">You’re watching. Franchises are claimed in the lobby before the auction starts.</p>)}
+            : <p className="copy text-center text-sm text-muted">{view.settings.league ? 'You’re watching. The clubs belong to the league’s owners.' : 'You’re watching. Franchises are claimed in the lobby before the auction starts.'}</p>)}
           {!wide && <InfoTabs data={data} auction={auction} focus={focus} setFocus={setFocus} mine={mine} stars={starsFor} className="mt-2" scrollClass="max-h-[460px]" />}
         </div>
         <aside className="hidden min-w-0 flex-col gap-5 lg:flex">

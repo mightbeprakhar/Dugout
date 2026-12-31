@@ -9,7 +9,8 @@ import { Lobby } from '../../../components/Lobby';
 import { useOnlineRoom } from '../../../client/useOnlineRoom';
 import { Button } from '../../../components/ui';
 import type { Control } from '../../../client/types';
-import { memberId, savedName, saveName } from '../../../lib/identity';
+import { LeagueDone, LeagueLobby } from '../../../components/fantasy/LeagueRoom';
+import { memberId, savedName, savedSeat, saveName } from '../../../lib/identity';
 
 export default function RoomPage({ params }: { params: Promise<{ code: string }> }) {
   const { code: raw } = use(params);
@@ -20,9 +21,10 @@ export default function RoomPage({ params }: { params: Promise<{ code: string }>
 
   useEffect(() => {
     setWatch(new URLSearchParams(window.location.search).get('watch') === '1');
-    setMe(memberId());
-    setName(savedName());
-  }, []);
+    const seat = savedSeat(code);
+    setMe(seat?.ticket ?? memberId());
+    setName(seat?.name || savedName());
+  }, [code]);
 
   if (name === null) return <Shell>Opening room {code}…</Shell>;
   if (!name) return <NameForm code={code} onDone={n => { saveName(n); setName(n.trim()); }} />;
@@ -68,6 +70,9 @@ function Room({ code, secret, name, watch }: { code: string; secret: string; nam
       </Shell>
     );
   }
+  const league = client.view.settings.league;
+  if (league && client.view.stage === 'lobby') return <LeagueLobby client={client} code={code} />;
+  if (league && client.view.stage === 'results' && client.auction) return <LeagueDone client={client} auction={client.auction} />;
   if (client.view.stage === 'lobby') return <Lobby client={client} code={code} onExit={() => router.push('/')} />;
   return <Game client={client} controls={controls} roomCode={code} wantsTeam={!watch} onExit={() => router.push('/')} />;
 }

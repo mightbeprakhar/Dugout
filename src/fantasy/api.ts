@@ -4,7 +4,9 @@
 
 import type { Accounts, Me } from './accounts';
 import { Limiter } from './accounts';
+import type { RoomSetup } from './auction';
 import type { GameCore } from './game';
+import { KINDS, readLeagueCode, type League } from './leagues';
 import { BOOSTS, SEASON } from './season';
 import type { MatchTeam } from './squad';
 import { MIN } from './time';
@@ -21,11 +23,14 @@ export interface Door {
   accounts: Accounts | null;
   who(token: string): Promise<Me | null>;
   limit: Limiter;
+  /** Set up a league's auction room. Returns what went wrong, or null. */
+  openRoom(r: RoomSetup): Promise<string | null>;
 }
 
 const ids = (x: unknown, max: number): string[] | null => (Array.isArray(x) && x.length <= max && x.every(i => typeof i === 'string' && i.length <= 60) ? x as string[] : null);
 const id = (x: unknown): string => (typeof x === 'string' && x.length <= 60 ? x : '');
 const MATCH = /^m\d{1,3}$/;
+const whole = (x: unknown): number | undefined => (typeof x === 'number' && Number.isInteger(x) ? x : undefined);
 
 export async function answer(d: Door, b: Body, token: string, ip: string): Promise<Answer> {
   const now = Date.now(); // limits run on the real clock, whatever the season's says
@@ -65,8 +70,55 @@ export async function answer(d: Door, b: Body, token: string, ip: string): Promi
       const no = g.season.save(me.id, { p, b: bench, c: id(b.c), v: id(b.v) }, boost);
       return no ? { error: no } : { me, now: g.now(), ...g.season.mine(me.id) };
     }
+    case 'leagues': return { me, leagues: g.leagues.mine(me.id) };
+    case 'leagueNew': {
+      const kind = KINDS.find(k => k === b.kind);
+      if (!kind) return { error: 'Pick what the league plays' };
+      const l = g.leagues.create(me.id, b.name, kind);
+      if (typeof l === 'string') return { error: l };
+      if (kind === 'auction') g.auction.start(l, { squad: whole(b.squad), purseLakh: whole(b.purseLakh) });
+      return leagueView(d, me, l, b);
+    }
+    case 'leagueJoin': { const l = g.leagues.join(me.id, readLeagueCode(b.code)); return typeof l === 'string' ? { error: l } : leagueView(d, me, l, b); }
+  }
+
+  // everything else is inside one league, for its members only
+  const l = g.leagues.get(readLeagueCode(b.code));
+  if (!l?.members.includes(me.id)) return { error: String(b.op ?? '').startsWith('league') || String(b.op ?? '').startsWith('auction') ? 'You are not in this league' : 'Unknown action' };
+  const after = (no: string | null): Answer => (no ? { error: no } : leagueView(d, me, g.leagues.get(l.code)!, b)), auction = g.auction;
+  switch (b.op) {
+    case 'league': return leagueView(d, me, l, b);
+    case 'leagueLeave': { const no = g.leagues.leave(me.id, l.code); return no ? { error: no } : { ok: true }; }
+    case 'leagueRemove': return after(g.leagues.leave(me.id, l.code, id(b.u)));
+    case 'auctionRules': return after(auction.setRules(me.id, l, { squad: whole(b.squad), purseLakh: whole(b.purseLakh) }));
+    case 'auctionOpen': {
+      const setup = auction.open(me.id, l);
+      return typeof setup === 'string' ? { error: setup } : after(await d.openRoom(setup));
+    }
+    case 'auctionSeat': return auction.seat(me.id, l.code) ?? { error: 'The auction isn’t open' };
+    case 'auctionTeam': {
+      const p = ids(b.p, 11), bench = ids(b.b, 20);
+      return p && bench ? after(auction.saveEleven(me.id, l.code, { p, b: bench, c: id(b.c), v: id(b.v) })) : { error: 'That isn’t a team' };
+    }
+    case 'auctionOffer': { const give = ids(b.give, 3), get = ids(b.get, 3); return give && get ? after(auction.offer(me.id, l.code, id(b.to), give, get)) : { error: 'That isn’t a trade' }; }
+    case 'auctionTrade': { const what = (['accept', 'decline', 'withdraw', 'veto', 'approve'] as const).find(x => x === b.answer); return what ? after(auction.trade(me.id, l, whole(b.id) ?? 0, what)) : { error: 'Unknown answer' }; }
+    case 'auctionClaim': return after(auction.claim(me.id, l.code, id(b.add), id(b.drop) || null));
+    case 'auctionUnclaim': return after(auction.unclaim(me.id, l.code, whole(b.id) ?? 0));
+    case 'auctionSide': return { team: auction.sides(l.code, whole(b.n) ?? 0).find(t => t.u === id(b.u)) ?? null };
     default: return { error: 'Unknown action' };
   }
+}
+
+/** A league as one of its members sees it. */
+function leagueView(d: Door, me: Me, l: League, b: Body): Answer {
+  const g = d.game, t = typeof b.t === 'string' && /^(match|season|m:m\d{1,3}|w:\d{1,2})$/.test(b.t) ? b.t : l.kind;
+  const weeks = l.kind === 'auction' && typeof b.t === 'string' && b.t.startsWith('w:') ? Number(b.t.slice(2)) : 0, a = l.kind === 'auction' ? g.auction.get(l.code) : undefined, w = a && g.auction.weeks(a).find(x => x.n === weeks);
+  return {
+    me, now: g.now(), league: { ...l, members: l.members.map(u => ({ u, name: g.name(u) })) },
+    ...(l.kind === 'auction'
+      ? { auction: g.auction.view(me.id, l), ...(w ? { table: g.auction.weekTable(l.code, w).map(r => ({ ...r, name: g.name(r.u) })) } : {}) }
+      : { table: g.leagues.table(l, t).map(r => ({ ...r, name: g.name(r.u) })) }),
+  };
 }
 
 /** What anyone can read, cached for everyone: tables, prices, and a rival's team once it is locked. */
