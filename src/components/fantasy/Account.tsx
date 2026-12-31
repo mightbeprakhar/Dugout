@@ -55,7 +55,7 @@ export function AccountSheet() {
     setBusy(false);
     if (failed(r)) return setError(r.error);
     signIn({ me: r.me, token: r.token });
-    done();
+    ask(null); // not the save that was waiting: it would write over the team he has just brought back
   };
   const title = view === 'code' ? 'Keep this code' : view === 'back' ? 'Bring your team back' : 'Your name';
   return (

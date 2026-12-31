@@ -7,6 +7,7 @@ import type { Me } from './accounts';
 import { rank, sum, type Line, type Ranked } from './board';
 import { FORM_MATCHES, creditsFor } from './credits';
 import { POINTS, cardPoints } from './points';
+import { SeasonGame } from './season';
 import { armband, matchTeamError, withBench, type MatchTeam, type Priced } from './squad';
 import type { Store } from './store';
 import { HOUR } from './time';
@@ -74,6 +75,7 @@ export class GameCore {
   players: Map<string, FantasyPlayer>;
   fixtures: Fixture[];
   results: Map<string, Result>;
+  readonly season: SeasonGame;
   private tables = new Map<string, { key: string; rows: Ranked[] }>();
 
   constructor(readonly o: GameOptions) {
@@ -82,6 +84,7 @@ export class GameCore {
     this.fixtures = this.s.get<Fixture[]>('fx') ?? [];
     this.players = this.roster(this.s.get<FantasyPlayer[]>('pl') ?? []);
     this.results = new Map(this.s.list<Result>('res:').map(([k, v]) => [k.slice(4), v]));
+    this.season = new SeasonGame(this);
   }
   private roster(changed: FantasyPlayer[]) { return new Map([...this.o.players, ...changed].map(p => [p.id, p])); }
 
@@ -114,7 +117,7 @@ export class GameCore {
       }
     }
     for (const [id, r] of this.results) if (isOver(r.status)) this.settle(id, r);
-    return next;
+    return Math.min(next, this.season.tick());
   }
 
   // ---------- match contests ----------
@@ -250,7 +253,9 @@ export class GameCore {
   /** A table by its public name: "match", or "m:m12" for one match. */
   tableOf(t: string): Ranked[] | null {
     if (t === 'match') return this.matchSeasonTable();
+    if (t === 'season') return this.season.table();
     if (/^m:m\d{1,3}$/.test(t)) return this.matchTable(t.slice(2));
+    if (/^w:\d{1,2}$/.test(t)) return this.season.weekTable(Number(t.slice(2)));
     return null;
   }
   publicTable(t: string): PublicTable | null {

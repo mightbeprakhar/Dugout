@@ -5,6 +5,7 @@
 import type { Accounts, Me } from './accounts';
 import { Limiter } from './accounts';
 import type { GameCore } from './game';
+import { BOOSTS, SEASON } from './season';
 import type { MatchTeam } from './squad';
 import { MIN } from './time';
 
@@ -57,6 +58,13 @@ export async function answer(d: Door, b: Body, token: string, ip: string): Promi
       const no = g.saveMatchTeam(me.id, match, team);
       return no ? { error: no } : { team: g.matchTeam(me.id, match)! };
     }
+    case 'season': return { me, now: g.now(), ...g.season.mine(me.id) };
+    case 'saveSeason': {
+      const p = ids(b.p, 11), bench = ids(b.b, SEASON.squad - 11), boost = BOOSTS.find(x => x === b.boost) ?? null;
+      if (!p || !bench) return { error: 'That isn’t a team' };
+      const no = g.season.save(me.id, { p, b: bench, c: id(b.c), v: id(b.v) }, boost);
+      return no ? { error: no } : { me, now: g.now(), ...g.season.mine(me.id) };
+    }
     default: return { error: 'Unknown action' };
   }
 }
@@ -66,6 +74,10 @@ export function read(g: GameCore, q: URLSearchParams): unknown {
   const k = q.get('k') ?? '', m = q.get('m') ?? '';
   if (k === 'pool') return MATCH.test(m) ? g.publicPool(m) : null;
   if (k === 'team') return MATCH.test(m) ? { team: g.lockedTeam(m, id(q.get('u'))) } : null;
+  const w = Number(q.get('m')) || 0;
+  if (k === 'season') return g.season.info();
+  if (k === 'week') return g.season.weekPoints(w);
+  if (k === 'side') return { team: g.season.lockedTeam(w, id(q.get('u'))) };
   if (k === 'table') return g.publicTable(q.get('t') ?? '');
   return null;
 }

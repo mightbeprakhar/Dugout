@@ -50,7 +50,7 @@ export function TeamPicker({ f, pool, form, card, start, onSaved }: { f: Fixture
 
   return (
     <section aria-label="Pick your team" className="pb-28">
-      <div className="sticky top-0 z-10 -mx-4 border-b border-frame bg-[rgb(5_8_25/0.96)] px-4 py-2.5 lg:-mx-8 lg:px-8">
+      <div className="sticky top-0 z-10 -mx-4 border-b border-frame bg-night px-4 py-2.5 lg:-mx-8 lg:px-8">
         <div className="flex items-end justify-between gap-3">
           <p className="tabular text-lg font-bold" data-testid="picked">{xi.length}<span className="text-fg-2">/{XI}</span> <span className="text-sm font-semibold text-fg-2">{[f.home, f.away].map(t => `${t} ${xi.filter(p => p.team === t).length}`).join(' · ')}</span></p>
           <p className={cx('tabular text-lg font-bold', left < 0 && 'text-[#ff9a8f]')}>{left.toFixed(1)} <span className="text-sm font-semibold text-fg-2">credits left</span></p>
@@ -98,7 +98,7 @@ export function TeamPicker({ f, pool, form, card, start, onSaved }: { f: Fixture
         </>}
       </>}
 
-      <div className="safe-bottom fixed inset-x-0 bottom-0 z-20 border-t-[1.5px] border-frame bg-[rgb(5_8_25/0.96)] px-4 pt-3">
+      <div className="safe-bottom fixed inset-x-0 bottom-0 z-20 border-t-[1.5px] border-frame bg-night px-4 pt-3">
         <div className="mx-auto flex max-w-[1100px] items-center gap-3">
           <p role="status" className={cx('copy min-w-0 flex-1 text-[15px]', error ? 'text-[#ff9a8f]' : 'text-fg-2')}>{error || (step === 0 ? xiBad ?? 'Eleven picked' : bad ?? 'Ready to save')}</p>
           {step === 0 && <Button variant="primary" className="min-h-12 flex-none px-6" disabled={!!xiBad} onClick={() => setStep(1)}>Captain ›</Button>}

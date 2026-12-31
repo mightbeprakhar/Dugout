@@ -29,7 +29,7 @@ export function Shell({ children }: { children: ReactNode }) {
   return <Suspense fallback={<div className="relative min-h-dvh"><Backdrop /><Promised /></div>}><FantasyProvider><Frame path={path}>{children}</Frame></FantasyProvider></Suspense>;
 }
 
-const TABS: [path: string, label: string][] = [['', 'Matches'], ['rules', 'Rules']];
+const TABS: [path: string, label: string][] = [['', 'Matches'], ['season', 'Season'], ['rules', 'Rules']];
 
 function Frame({ path, children }: { path: string; children: ReactNode }) {
   const { mode, me, href, ask, offline } = useFantasy();

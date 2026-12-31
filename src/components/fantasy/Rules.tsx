@@ -3,6 +3,7 @@
 
 import type { ReactNode } from 'react';
 import { POINTS as P } from '../../fantasy/points';
+import { BOOST_NAME, SEASON as S } from '../../fantasy/season';
 import { BENCH, BUDGET, GROUPS, GROUP_NAME, LIMITS_XI, SIDE_MAX, XI } from '../../fantasy/squad';
 import { BRow, BTable, SectionTitle } from '../ui';
 import { plus } from './bits';
@@ -32,6 +33,13 @@ export function Rules() {
         <p>Teams lock at the scheduled start, by the server’s clock. Nothing can change after that.</p>
         <p>Name {BENCH} on the bench, in order. Anyone who doesn’t play is replaced by the first of them who did: the same role first, then any role that keeps the team within its rules and credits. Someone who comes in as Impact Player has played.</p>
         <p>If the captain doesn’t play, the vice-captain scores double.</p>
+      </RuleBlock>
+      <RuleBlock title="Season-long">
+        <p>{S.squad} players on {S.budget} credits, at most {S.side} from one side: {GROUPS.map(g => `${S.roles[g][0]}–${S.roles[g][1]} ${GROUP_NAME[g].toLowerCase()}`).join(', ')}.</p>
+        <p>A gameweek is seven days and locks at its first match. Your eleven count in every match they play in it, and the captain’s double and the vice-captain’s 1.5 last all week. Someone who plays no match in the gameweek is replaced from the bench, in order.</p>
+        <p>You have {S.allowance} transfers for the season and {S.freePerWeek} free ones each gameweek. Only what goes over the free ones comes off the {S.allowance}, and free ones don’t carry over. Join late and you start with a week’s share less for each gameweek already played.</p>
+        <p>Three boosters, each once, one a gameweek: {BOOST_NAME.wild} (any number of transfers), {BOOST_NAME.triple} (three times his points) and {BOOST_NAME.hit} (any squad for one gameweek, then your old one comes back).</p>
+        <p>Prices move after each gameweek, by {S.price.weekMax} at most, and never more than {S.price.seasonMax.toFixed(1)} from where a player started. You buy and sell at today’s price.</p>
       </RuleBlock>
       <RuleBlock title="Tables"><p>Level points share a rank. For awards, the most captain points decide, then the team saved first.</p></RuleBlock>
       <RuleBlock title="Corrections"><p>After a match, points are worked out again from Cricsheet’s ball-by-ball. If anything differs, the new points count, the match says “Points corrected after the match”, and each player shows what he had before.</p></RuleBlock>
